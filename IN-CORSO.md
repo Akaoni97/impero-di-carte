@@ -8,3 +8,4 @@ Sorgente unico giocabile: `index.html` (standalone, si apre nel browser).
 |---|---|---|---|
 | Codex | Creazione repo + README/IN-CORSO | Fatto 21/12/2026 | Repo privata creata su richiesta di Nicholas |
 | Kael | Seed gioco `index.html` + fix banner/inquadratura PC | Fatto 21/12/2026 | Gioco caricato; HUD PC in una riga, isola intera centrata, mano nascondibile (H), tramonto leggibile. Giudizio playtest PC Nicholas pendente |
+| Claude | Cooperazione online | In corso | Fase 1: solo progetto in `COOP-ONLINE.md` (architetture + raccomandazione). `index.html` non toccato. In attesa di approvazione di Nicholas. Le modifiche a `index.html` previste (§6) vanno concordate con Kael prima |
