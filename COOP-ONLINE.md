@@ -1,6 +1,6 @@
 # COOP ONLINE — Impero di Carte
 
-Reparto: Claude · Stato: **PROPOSTA, in attesa di approvazione di Nicholas** · Fase 1: solo progetto, `index.html` non toccato.
+Reparto: Claude · Stato: **fetta 1 fatta; fetta 2 sospesa; architettura definitiva in attesa di Nicholas** · Fase 1: solo progetto, `index.html` non toccato.
 
 Obiettivo (deciso da Nicholas): Nicholas e Luca giocano ognuno da casa sua, online, sulla **stessa cittadina condivisa**. Si può entrare anche da soli; la città ricorda cosa è successo mentre uno mancava (diario "Mentre non c'eri…"). Costo: zero o quasi.
 
@@ -162,8 +162,8 @@ Ogni fetta è piccola e si prova da sola. Nessuna release senza ok di Nicholas.
 
 | # | Fetta | Come si verifica |
 |---|---|---|
-| 1 | `applyOrder` + campi UI fuori da `state` (con Kael), nessuna rete | **Fatta sul branch `coop/fetta-1`** — test headless OK, revisione Kael + MANUAL TEST REQUIRED da Nicholas prima del merge |
-| 2 | Cittadina nel cloud: carica/salva su Firebase, solo un giocatore | apro, gioco, chiudo, riapro da un altro browser: stessa città |
+| 1 | `applyOrder` + campi UI fuori da `state`, nessuna rete | **Fatta e su main** (22/12/2026), approvata da Nicholas — test headless OK |
+| 2 | **SOSPESA per decisione di Nicholas** — Cittadina nel cloud: carica/salva su Firebase, solo un giocatore | apro, gioco, chiudo, riapro da un altro browser: stessa città |
 | 3 | Host + ospite: ospite vede la città e le posizioni | due finestre sullo stesso PC, poi due case |
 | 4 | Ordini dell'ospite (carte, desideri, viandanti, scoperte, velocità) | Luca gioca una Tenda, Nicholas la vede costruire |
 | 5 | Passaggio di host alla disconnessione | chiudo l'host: l'ospite continua entro ~15 s |
