@@ -1260,10 +1260,13 @@ var BERRY_SPOTS=[[-8.6,6.4],[7.6,-6.4],[-10.1,0.2],[7.7,6.3],[-4.9,7.4],[2.2,-7.
 var RIVER_SPOTS=[[7.85,-3.4],[7.95,0.4],[7.85,3.2],[7.9,6.0]];
 
 var state=null;
+/* Stato SOLO di interfaccia, locale a ogni giocatore: non va nel salvataggio
+   e in coop non si condivide (ognuno ha la sua selezione e la sua camera). */
+var ui={selected:null,pendingLot:null,selectedHuman:null,_userCam:false};
+function resetUI(){ui.selected=null;ui.pendingLot=null;ui.selectedHuman=null;ui._userCam=false}
 function freshState(){
   return {
     started:false,muted:false,season:0,eraStage:0,
-    selected:null,pendingLot:null,selectedHuman:null,
     hand:["ugo","lia"],
     humans:{},
     projects:[],
@@ -1279,8 +1282,7 @@ function freshState(){
     ortoTimer:35,eventTimer:4,fireTimer:0,
     xp:0,level:1,pendingSpins:0,spinsDone:0,owned:{ugo:1,lia:1},seen:{ugo:1,lia:1},reserve:[],
     people:{},dog:null,prodTimer:34,firstNightDone:false,
-    obj:{},diary:[],playSec:0,happyBonus:0,
-    _userCam:false
+    obj:{},diary:[],playSec:0,happyBonus:0
   };
 }
 function diaryAdd(text){
@@ -3920,7 +3922,7 @@ function refreshProjectLabel(pr){
     +"<br><span style=\"font-weight:800;color:#f7e3c2\">"+status+"</span>"
     +"<span class=\"bar\"><i style=\"width:"+Math.round(projectProgress01(pr)*100)+"%\"</i></span>";
   var btn=v.label.querySelector("button");
-  if(btn)btn.addEventListener("click",function(){cancelProject(pr.id)});
+  if(btn)btn.addEventListener("click",function(){applyOrder({t:"annullaCantiere",id:pr.id})});
 }
 function cancelProject(id){
   var pr=projectById(id);if(!pr)return;
@@ -4339,7 +4341,7 @@ function updateBubblesAndLabels(){
     var s=projectToScreen(p.x,p.y+1.48,p.z);
     var ico=needIcon(h);
     var text=h.sayT>0?h.say:"";
-    if(!s||s.x<-70||s.x>W+70||s.y<-50||s.y>H+70||(!text&&!ico&&state.selectedHuman!==h.id)){
+    if(!s||s.x<-70||s.x>W+70||s.y<-50||s.y>H+70||(!text&&!ico&&ui.selectedHuman!==h.id)){
       h.bubble.style.display="none";return;
     }
     var html="<b>"+h.def.name+"</b>";
@@ -4413,7 +4415,6 @@ function updateDesire(dt){
 function answerDesire(accept){
   var type=state.desire.type;
   state.desire.active=false;
-  $("desireBar").classList.remove("show");
   if(accept&&type==="festa"){
     celebrate("festaFuoco");
     state.desire.cooldown=countType("cerchio")||countType("consiglio")?80:110;
@@ -4488,10 +4489,10 @@ function showDiscovery(){
     [
       {title:"Ascia di pietra",text:"«E se legassimo una pietra tagliente a un bastone?» Il legno si taglierà in metà tempo.",
        note:"Ricevi la carta: giocandola dai l’ordine di fabbricarla.",
-       fn:function(){chooseDiscovery(1,"ascia")}},
+       fn:function(){applyOrder({t:"scoperta",livello:1,card:"ascia"})}},
       {title:"Cesta di vimini",text:"«E se intrecciassimo i rami flessibili?» Trasporteranno il doppio legno e le raccolte saranno più comode.",
        note:"Ricevi la carta: giocandola dai l’ordine di fabbricarla.",
-       fn:function(){chooseDiscovery(1,"cesta")}}
+       fn:function(){applyOrder({t:"scoperta",livello:1,card:"cesta"})}}
     ]);
   SFX.unlock();
 }
@@ -4503,10 +4504,10 @@ function showDiscovery2(){
     [
       {title:"Vasi d’argilla",text:"«La terra del fiume, cotta al fuoco, tiene l’acqua.» Sblocca il Pozzo primitivo e porta argilla nelle carte.",
        note:"Ricevi la carta: loro cuoceranno i vasi prima di scavare.",
-       fn:function(){chooseDiscovery(2,"argilla")}},
+       fn:function(){applyOrder({t:"scoperta",livello:2,card:"argilla"})}},
       {title:"Semi selezionati",text:"«I semi delle piante migliori vanno conservati.» Sblocca l’Orto di prova e porta legno e grano nelle carte.",
        note:"Ricevi la carta: loro sceglieranno e conserveranno i semi.",
-       fn:function(){chooseDiscovery(2,"semi")}}
+       fn:function(){applyOrder({t:"scoperta",livello:2,card:"semi"})}}
     ]);
   SFX.unlock();
 }
@@ -4538,9 +4539,15 @@ function showWanderer(){
     [
       {title:"Accogli Bram",text:"Diventa il terzo abitante: aiuta nei cantieri, raccoglie scorte e porta storie di altre valli.",
        note:"La popolazione cresce perché avete creato le condizioni per accoglierlo.",
-       fn:function(){
-         $("choiceOverlay").classList.remove("show");
-         state.wanderer.accepted=true;
+       fn:function(){$("choiceOverlay").classList.remove("show");applyOrder({t:"viandante",accetta:true})}},
+      {title:"Non ora",text:"Gli offrite acqua e indicazioni per il fiume. Potrà tornare quando la cittadina sarà più pronta.",
+       note:"Nessuna punizione: la porta resta aperta.",
+       fn:function(){$("choiceOverlay").classList.remove("show");applyOrder({t:"viandante",accetta:false})}}
+    ]);
+  SFX.objective();
+}
+function accogliViandante(){
+  state.wanderer.accepted=true;
          var f=firePos()||{x:0,z:0};
          var bram=spawnHuman("bram",-8.6,2.4,{fame:62,sete:58,sonno:78,calore:72});
          goTo(bram,f.x+1.25,f.z+0.7,{action:"talk",fx:f.x,fz:f.z},"Bram entra nella cittadina");
@@ -4549,19 +4556,13 @@ function showWanderer(){
          gainXP(16,"viandante accolto");
          toast("Bram è dei vostri: terzo abitante, tagliapietre e conciatore.",6400);
          SFX.unlock();checkObjectives();renderAll();saveGame();
-       }},
-      {title:"Non ora",text:"Gli offrite acqua e indicazioni per il fiume. Potrà tornare quando la cittadina sarà più pronta.",
-       note:"Nessuna punizione: la porta resta aperta.",
-       fn:function(){
-         $("choiceOverlay").classList.remove("show");
-         state.wanderer.refused++;
+}
+function rimandaViandante(){
+  state.wanderer.refused++;
          state.wanderer.cooldown=150;
          diaryAdd("Un viandante è stato rimandato con cortesia. Potrà tornare.");
          toast("Bram riparte verso il fiume. Se le scorte cresceranno, potrà tornare.",5600);
          renderAll();saveGame();
-       }}
-    ]);
-  SFX.objective();
 }
 function checkObjectives(){
   OBJECTIVES.forEach(function(o){
@@ -4790,16 +4791,20 @@ function revealSlotChoices(lucky,pair){
       +'<span class="ef">'+card.eff+'</span>'
       +(dup?'<span class="dup">Doppione: si converte in risorse e ispirazione</span>'
         :(state.owned[id]?'<span class="dup">Copia extra: potrai costruirne un altro</span>':""));
-    btn.addEventListener("click",function(){pickSlotCard(id,btn)});
+    btn.addEventListener("click",function(){onSlotPickTapped(id,btn)});
     box.appendChild(btn);
   });
   diaryAdd("Slot delle Ere: "+slotState.choices.map(function(id){return CARDS[id].name}).join(", ")
     +(lucky?" — combinazione fortunata!":"."));
   checkObjectives();saveGame(true);
 }
-function pickSlotCard(id,btn){
+function onSlotPickTapped(id,btn){
   if(slotState.picksLeft<=0||btn.disabled)return;
   btn.disabled=true;btn.classList.add("picked");
+  applyOrder({t:"slotScegli",card:id});
+}
+function pickSlotCard(id){
+  if(slotState.picksLeft<=0)return;
   slotState.picksLeft--;
   var card=CARDS[id];
   if(isDuplicateChoice(id)){
@@ -4886,7 +4891,7 @@ function showAlbum(){
       var id=b.getAttribute("data-album-reserve");
       state.hand=state.hand.filter(function(x){return x!==id});
       if(state.reserve.indexOf(id)<0)state.reserve.push(id);
-      if(state.selected===id)clearSelection();
+      if(ui.selected===id)clearSelection();
       SFX.card();renderAll();showAlbum();saveGame(true);
     });
   });
@@ -5243,7 +5248,7 @@ function maxZoomDistance(){
   return clamp(homeDistance()*1.45,34,66);
 }
 function fitDistance(){
-  if(!state||!state._userCam)camDist=homeDistance();
+  if(!state||!ui._userCam)camDist=homeDistance();
   camDist=clamp(camDist,13,maxZoomDistance());
 }
 function clampTarget(){
@@ -5264,7 +5269,7 @@ function updateCamera(){
   camera.lookAt(camTarget);
 }
 function recenter(animate){
-  if(state)state._userCam=false;
+  if(state)ui._userCam=false;
   var to={az:0,pol:0.80,dist:homeDistance(),x:0,z:homeTargetZ()};
   if(animate&&!REDUCED&&camTarget){
     camAnim={t:0,from:{az:camAz,pol:camPol,dist:camDist,x:camTarget.x,z:camTarget.z},to:to};
@@ -5282,7 +5287,7 @@ function panByPixels(dx,dy){
   var fx=-Math.sin(camAz),fz=-Math.cos(camAz);  /* avanti (alto schermo), sul terreno */
   camTarget.x+=-rx*dx*k+fx*dy*k;
   camTarget.z+=-rz*dx*k+fz*dy*k;
-  if(state)state._userCam=true;
+  if(state)ui._userCam=true;
   updateCamera();
 }
 function panByWorld(rightAmt,fwdAmt){
@@ -5290,19 +5295,19 @@ function panByWorld(rightAmt,fwdAmt){
   var fx=-Math.sin(camAz),fz=-Math.cos(camAz);
   camTarget.x+=rx*rightAmt+fx*fwdAmt;
   camTarget.z+=rz*rightAmt+fz*fwdAmt;
-  if(state)state._userCam=true;
+  if(state)ui._userCam=true;
   updateCamera();
 }
 function rotateBy(dAz,dPol){
   camAz=clamp(camAz+dAz,-1.05,1.05);
   if(dPol)camPol=clamp(camPol+dPol,0.62,1.08);
-  if(state)state._userCam=true;
+  if(state)ui._userCam=true;
   updateCamera();
 }
 function zoomBy(factor,clientX,clientY){
   var old=camDist;
   camDist=clamp(camDist*factor,13,maxZoomDistance());
-  if(state)state._userCam=true;
+  if(state)ui._userCam=true;
   /* zoom verso il cursore/dito: il punto sotto resta fermo */
   if(clientX!=null&&raycaster&&renderer){
     var rect=renderer.domElement.getBoundingClientRect();
@@ -5343,12 +5348,12 @@ function bindPointer(el){
     try{el.setPointerCapture(e.pointerId)}catch(err){}
   });
   el.addEventListener("pointermove",function(e){
-    if(e.pointerType==="mouse"&&!pointers[e.pointerId]&&state&&state.selected&&state.pendingLot==null){
+    if(e.pointerType==="mouse"&&!pointers[e.pointerId]&&state&&ui.selected&&ui.pendingLot==null){
       var lot=lotAtPoint(e.clientX,e.clientY);
       if(lot!==hoverLot){
         hoverLot=lot;
-        if(lot!=null&&isValidTarget(state.selected,lot))showGhost(state.selected,lot,true);
-        else if(lot!=null)showGhost(state.selected,lot,false);
+        if(lot!=null&&isValidTarget(ui.selected,lot))showGhost(ui.selected,lot,true);
+        else if(lot!=null)showGhost(ui.selected,lot,false);
         else hideGhost();
       }
     }
@@ -5436,14 +5441,14 @@ function humanAtPoint(clientX,clientY){
 }
 function handleSceneTap(clientX,clientY){
   if(!state.started)return;
-  if(!state.selected){
+  if(!ui.selected){
     var hid=humanAtPoint(clientX,clientY);
     if(hid){selectHuman(hid);return}
   }
   var lotIndex=lotAtPoint(clientX,clientY);
   if(lotIndex==null){
-    if(state.selected)toast("Tocca un lotto del campo, quelli con l’anello ocra.");
-    else if(state.selectedHuman){state.selectedHuman=null;renderHumanPanel()}
+    if(ui.selected)toast("Tocca un lotto del campo, quelli con l’anello ocra.");
+    else if(ui.selectedHuman){ui.selectedHuman=null;renderHumanPanel()}
     return;
   }
   onLotTapped(lotIndex);
@@ -5559,7 +5564,7 @@ function frame(now){
       });
     }
     /* anelli dei lotti liberi */
-    if(state&&state.selected){
+    if(state&&ui.selected){
       var pulse=1+Math.sin(clockTime*4.5)*0.07;
       lotMeshes.forEach(function(lot,i){
         if(lot.userData.ring.visible)lot.userData.ring.scale.set(pulse,pulse,1);
@@ -6102,7 +6107,7 @@ function renderHand(){
     var card=CARDS[id];if(!card)return;
     var btn=document.createElement("button");
     btn.className="card kind-"+card.kind+" rarity-"+card.rarity
-      +(state.selected===id?" selected":"")
+      +(ui.selected===id?" selected":"")
       +(state.desire.acceptedType===id&&!countType(id)&&!projectOnLotType(id)?" wanted":"");
     btn.setAttribute("aria-label","Carta "+card.name+": "+card.eff);
     btn.innerHTML='<span class="art">'+cardArtPremium(id)+'</span>'
@@ -6136,7 +6141,7 @@ function renderAll(){
   }
   /* anelli sui lotti liberi solo quando una carta è selezionata */
   lotMeshes.forEach(function(lot,i){
-    if(lot.userData.ring)lot.userData.ring.visible=!!state.selected&&isFreeLot(i);
+    if(lot.userData.ring)lot.userData.ring.visible=!!ui.selected&&isFreeLot(i);
   });
 }
 function isFreeLot(i){return !placed[i]&&!projectOnLot(i)}
@@ -6147,8 +6152,8 @@ function isValidTarget(cardId,lotIndex){
   return isFreeLot(lotIndex);
 }
 function firstFreeLot(){
-  if(state.selected&&CARDS[state.selected]&&CARDS[state.selected].evolves){
-    for(var ti=0;ti<placed.length;ti++)if(isValidTarget(state.selected,ti))return ti;
+  if(ui.selected&&CARDS[ui.selected]&&CARDS[ui.selected].evolves){
+    for(var ti=0;ti<placed.length;ti++)if(isValidTarget(ui.selected,ti))return ti;
     return -1;
   }
   var order=[];
@@ -6162,15 +6167,15 @@ function firstFreeLot(){
 }
 function updatePlaceBar(){
   var bar=$("placeBar");
-  if(!state.selected){bar.classList.remove("show");return}
-  var card=CARDS[state.selected];
+  if(!ui.selected){bar.classList.remove("show");return}
+  var card=CARDS[ui.selected];
   bar.classList.add("show");
   if(card.kind==="evento"){
     $("placeText").textContent="Celebrare: "+card.name+"? Cibo condiviso, legami ed esperienza.";
     $("placeFirstBtn").textContent="Sì, festeggiamo";
     return;
   }
-  if(state.pendingLot!=null){
+  if(ui.pendingLot!=null){
     $("placeText").textContent=(card.kind==="umano"||card.kind==="compagno")
       ?"Mettere "+card.name+" qui?"
       :card.evolves?"Far evolvere "+CARDS[card.evolves].name+" in "+card.name+"? Loro raccoglieranno e costruiranno."
@@ -6185,7 +6190,7 @@ function updatePlaceBar(){
   }
 }
 function selectCard(id){
-  state.selected=id;state.pendingLot=null;hoverLot=null;hideGhost();
+  ui.selected=id;ui.pendingLot=null;hoverLot=null;hideGhost();
   SFX.card();
   renderAll();
   var card=CARDS[id];
@@ -6197,26 +6202,26 @@ function selectCard(id){
     :"Ordine "+card.name+": tocca un lotto. Gli abitanti raccoglieranno i materiali e costruiranno loro.",4400);
 }
 function clearSelection(){
-  state.selected=null;state.pendingLot=null;hoverLot=null;hideGhost();
+  ui.selected=null;ui.pendingLot=null;hoverLot=null;hideGhost();
   renderAll();
 }
 function onCardTapped(id){
   ensureAudio();
   if(!state.started)return;
-  if(state.selected===id&&state.pendingLot==null){clearSelection();return}
+  if(ui.selected===id&&ui.pendingLot==null){clearSelection();return}
   selectCard(id);
 }
 function onLotTapped(i){
-  if(state.selected){
-    if(!isValidTarget(state.selected,i)){
-      toast(state.selected&&CARDS[state.selected].evolves
-        ?CARDS[state.selected].name+" evolve "+CARDS[CARDS[state.selected].evolves].name+": tocca il suo lotto."
+  if(ui.selected){
+    if(!isValidTarget(ui.selected,i)){
+      toast(ui.selected&&CARDS[ui.selected].evolves
+        ?CARDS[ui.selected].name+" evolve "+CARDS[CARDS[ui.selected].evolves].name+": tocca il suo lotto."
         :placed[i]?"Lì c’è già "+(CARDS[placed[i].type]?CARDS[placed[i].type].name:placed[i].type)+". Scegli un lotto libero, con l’anello ocra."
         :"Lì c’è già un cantiere ordinato. Scegli un lotto libero, con l’anello ocra.");
       SFX.deny();return;
     }
-    state.pendingLot=i;
-    showGhost(state.selected,i,true);
+    ui.pendingLot=i;
+    showGhost(ui.selected,i,true);
     SFX.card();
     renderAll();
     return;
@@ -6233,20 +6238,22 @@ function onLotTapped(i){
   }
 }
 function confirmPlacement(){
-  var id=state.selected,lot=state.pendingLot;
+  var id=ui.selected,lot=ui.pendingLot;
   if(!id)return;
   var card=CARDS[id];
+  if(card.kind!=="evento"&&lot==null)return;
+  hideGhost();ui.selected=null;ui.pendingLot=null;
+  applyOrder({t:"gioca",card:id,lot:card.kind==="evento"?null:lot});
+}
+function doPlayCard(id,lot){
+  var card=CARDS[id];
   if(card.kind==="evento"){
-    hideGhost();state.selected=null;state.pendingLot=null;
     state.hand=state.hand.filter(function(x){return x!==id});
     if(state.desire.acceptedType===id)state.desire.acceptedType=null;
     celebrate(id);
     return;
   }
-  if(lot==null)return;
   var p=lotPos(lot);
-  hideGhost();
-  state.selected=null;state.pendingLot=null;
   if(card.kind==="compagno"){
     state.hand=state.hand.filter(function(x){return x!==id});
     spawnDog(p.x,p.z);
@@ -6321,7 +6328,7 @@ function needBar(label,ico,val,color){
 }
 function renderHumanPanel(){
   var panel=$("humanPanel");
-  var h=state.selectedHuman?humanById(state.selectedHuman):null;
+  var h=ui.selectedHuman?humanById(ui.selectedHuman):null;
   if(!h){panel.classList.remove("show");panel.innerHTML="";return}
   panel.classList.add("show");
   var prof=h.profile,stage=ageStage(prof.age);
@@ -6352,10 +6359,10 @@ function renderHumanPanel(){
     +(bondLines?'<div class="bond">'+bondLines+"</div>":"")
     +(prof.story.length?'<div class="story">'+prof.story.slice(-3).join("<br>")+"</div>":"");
   var c=$("humanClose");
-  if(c)c.addEventListener("click",function(){state.selectedHuman=null;renderHumanPanel()});
+  if(c)c.addEventListener("click",function(){ui.selectedHuman=null;renderHumanPanel()});
 }
 function selectHuman(id){
-  state.selectedHuman=id;
+  ui.selectedHuman=id;
   var h=humanById(id);
   if(h){
     say(h,pick(["Eccomi.","La valle ci sta dando molto.","Si vive e si costruisce."]),2.8);
@@ -6374,6 +6381,63 @@ function showDiary(){
     }).join("");
   }
   $("diaryOverlay").classList.add("show");
+}
+/* ================= ORDINI DEL GIOCATORE (punto unico) =================
+   Ogni azione che cambia la cittadina passa da applyOrder(ordine).
+   Un ordine è un oggetto semplice, serializzabile in JSON (niente elementi DOM):
+     {t:"gioca",card,lot}            carta dalla mano su un lotto (lot null per gli eventi)
+     {t:"annullaCantiere",id}        annulla un cantiere
+     {t:"desiderio",accetta}         risponde al desiderio attivo
+     {t:"scoperta",livello,card}     sceglie una scoperta (1: ascia/cesta, 2: argilla/semi)
+     {t:"viandante",accetta}         accoglie o rimanda il viandante
+     {t:"tempo",speed,prevSpeed}     imposta la velocità (0 = pausa)
+     {t:"slotGira"} {t:"slotScegli",card}   Slot delle Ere
+   Campo facoltativo da:"nicholas"|"luca" (per diario e coop; ora "locale").
+   Coop (fetta 3+): COOP_ROUTE potrà inoltrare l'ordine all'host invece di eseguirlo.
+   Restituisce true se l'ordine è stato eseguito, false se non era valido. */
+var COOP_ROUTE=null;
+var ORDER_LOG=[]; /* ultimi ordini eseguiti, solo in memoria (diagnostica/coop) */
+var ORDER_RULES={
+  gioca:function(o){
+    var c=CARDS[o.card];
+    if(!c||state.hand.indexOf(o.card)<0)return false;
+    if(c.kind==="evento")return true;
+    return isValidTarget(o.card,o.lot);
+  },
+  annullaCantiere:function(o){return !!projectById(o.id)},
+  desiderio:function(){return !!state.desire.active},
+  scoperta:function(o){
+    var d=o.livello===1?state.discovery:o.livello===2?state.discovery2:null;
+    var ok=o.livello===1?["ascia","cesta"]:["argilla","semi"];
+    return !!d&&!d.chosen&&ok.indexOf(o.card)>=0;
+  },
+  viandante:function(){return !state.wanderer.accepted},
+  tempo:function(o){return [0,1,2].indexOf(o.speed)>=0},
+  slotGira:function(){return !slotState.spinning&&state.pendingSpins>0},
+  slotScegli:function(o){return slotState.picksLeft>0&&!!CARDS[o.card]}
+};
+var ORDER_EXEC={
+  gioca:function(o){doPlayCard(o.card,o.lot)},
+  annullaCantiere:function(o){cancelProject(o.id)},
+  desiderio:function(o){answerDesire(!!o.accetta)},
+  scoperta:function(o){chooseDiscovery(o.livello,o.card)},
+  viandante:function(o){if(o.accetta)accogliViandante();else rimandaViandante()},
+  tempo:function(o){
+    state.time.speed=o.speed;
+    if(o.prevSpeed)state.time.prevSpeed=o.prevSpeed;
+    renderResources();saveGame(true);
+  },
+  slotGira:function(){spinSlot()},
+  slotScegli:function(o){pickSlotCard(o.card)}
+};
+function applyOrder(o){
+  if(!state||!o||!ORDER_EXEC[o.t])return false;
+  if(COOP_ROUTE&&COOP_ROUTE(o))return true;
+  if(!ORDER_RULES[o.t](o))return false;
+  ORDER_LOG.push({t:o.t,da:o.da||"locale",giorno:state.time.day});
+  if(ORDER_LOG.length>50)ORDER_LOG.shift();
+  ORDER_EXEC[o.t](o);
+  return true;
 }
 /* ---------------- Salvataggio ---------------- */
 var SAVE_KEY="impero-di-carte-diorama-save-v3-prima-fetta"; /* stessa chiave: le cittadine v3 migrano */
@@ -6426,7 +6490,7 @@ function clearWorld(){
 function restoreFromSave(data){
   clearWorld();
   var muted=state?state.muted:false;
-  state=freshState();
+  state=freshState();resetUI();
   state.muted=!!data.muted||muted;
   state.hand=data.hand||["ugo","lia"];
   state.season=data.season||0;
@@ -6498,7 +6562,7 @@ function resetGame(){
   clearSave();
   clearWorld();
   var muted=state?state.muted:false;
-  state=freshState();
+  state=freshState();resetUI();
   state.muted=muted;state.started=true;
   $("desireBar").classList.remove("show");
   $("choiceOverlay").classList.remove("show");
@@ -6546,7 +6610,7 @@ function continueGame(){
 }
 /* ---------------- Avvio ---------------- */
 function init(){
-  state=freshState();
+  state=freshState();resetUI();
   placed=new Array(COLS*ROWS).fill(null);
   try{
     initScene();
@@ -6587,7 +6651,7 @@ function init(){
   $("albumBtn").addEventListener("click",function(){ensureAudio();SFX.card();showAlbum()});
   $("albumCloseBtn").addEventListener("click",function(){$("albumOverlay").classList.remove("show");SFX.card()});
   $("slotBtn").addEventListener("click",function(){ensureAudio();maybeOpenSlot()});
-  $("slotSpinBtn").addEventListener("click",function(){ensureAudio();spinSlot()});
+  $("slotSpinBtn").addEventListener("click",function(){ensureAudio();applyOrder({t:"slotGira"})});
   $("slotLaterBtn").addEventListener("click",function(){
     $("slotOverlay").classList.remove("show");SFX.card();
     toast("La Slot delle Ere ti aspetta: il pulsante resta acceso in alto.",4200);
@@ -6598,24 +6662,23 @@ function init(){
   });
   $("speedBtn").addEventListener("click",function(){
     ensureAudio();
-    state.time.speed=state.time.speed===1?2:(state.time.speed===2?0:1);
-    if(state.time.speed>0)state.time.prevSpeed=state.time.speed;
-    renderResources();SFX.card();
+    var ns=state.time.speed===1?2:(state.time.speed===2?0:1);
+    applyOrder({t:"tempo",speed:ns,prevSpeed:ns>0?ns:state.time.prevSpeed});
+    SFX.card();
     toast(state.time.speed===0?"Tempo in pausa. La valle trattiene il fiato.":
       "Tempo a "+state.time.speed+"×: "+phaseName().toLowerCase()+" del giorno "+state.time.day+".",3400);
-    saveGame(true);
   });
   $("diaryCloseBtn").addEventListener("click",function(){$("diaryOverlay").classList.remove("show");SFX.card()});
-  $("desireYesBtn").addEventListener("click",function(){answerDesire(true)});
-  $("desireNoBtn").addEventListener("click",function(){answerDesire(false)});
+  $("desireYesBtn").addEventListener("click",function(){$("desireBar").classList.remove("show");applyOrder({t:"desiderio",accetta:true})});
+  $("desireNoBtn").addEventListener("click",function(){$("desireBar").classList.remove("show");applyOrder({t:"desiderio",accetta:false})});
   $("placeFirstBtn").addEventListener("click",function(){
-    if(!state.selected)return;
-    if(CARDS[state.selected].kind==="evento"){confirmPlacement();return}
-    if(state.pendingLot!=null){confirmPlacement();return}
+    if(!ui.selected)return;
+    if(CARDS[ui.selected].kind==="evento"){confirmPlacement();return}
+    if(ui.pendingLot!=null){confirmPlacement();return}
     var target=firstFreeLot();
     if(target<0){toast("Il prato è pieno: che cittadina è diventata!");return}
-    state.pendingLot=target;
-    showGhost(state.selected,target,true);
+    ui.pendingLot=target;
+    showGhost(ui.selected,target,true);
     renderAll();
     toast("Anteprima pronta: conferma con «Sì» o tocca un altro lotto.");
   });
@@ -6681,7 +6744,7 @@ function init(){
       clearSelection();
       $("diaryOverlay").classList.remove("show");
       $("albumOverlay").classList.remove("show");
-      state.selectedHuman=null;renderHumanPanel();
+      ui.selectedHuman=null;renderHumanPanel();
       return;
     }
     if(!state.started)return;
@@ -6694,16 +6757,15 @@ function init(){
     else if(k==="d"){showDiary()}
     else if(k==="a"){showAlbum()}
     else if(k===" "){
-      if(state.time.speed===0)state.time.speed=state.time.prevSpeed||1;
-      else{state.time.prevSpeed=state.time.speed;state.time.speed=0}
-      renderResources();saveGame(true);
+      if(state.time.speed===0)applyOrder({t:"tempo",speed:state.time.prevSpeed||1,prevSpeed:state.time.prevSpeed});
+      else applyOrder({t:"tempo",speed:0,prevSpeed:state.time.speed});
     }
     else if(/^[1-9]$/.test(k)){
       var idx=parseInt(k,10)-1;
       if(state.hand[idx])onCardTapped(state.hand[idx]);
     }
-    else if(k==="enter"&&state.pendingLot!=null){confirmPlacement()}
-    else if(k==="enter"&&state.selected){$("placeFirstBtn").click()}
+    else if(k==="enter"&&ui.pendingLot!=null){confirmPlacement()}
+    else if(k==="enter"&&ui.selected){$("placeFirstBtn").click()}
   });
   document.addEventListener("keyup",function(e){
     keysDown[(e.key||"").toLowerCase()]=false;
