@@ -8,3 +8,4 @@ Sorgente unico giocabile: `index.html` (standalone, si apre nel browser). Il fil
 |---|---|---|---|
 | Kael | Seed repo + sistema carte/evoluzione | In corso | Carica index.html appena la repo è pronta |
 | Claude | Creazione repo | In corso | Solo creazione + README/IN-CORSO + invito Luca |
+| Claude | Coop online (progettazione) | In corso | Solo proposta, nessun codice senza ok di Nicholas |
