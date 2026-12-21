@@ -162,7 +162,7 @@ Ogni fetta è piccola e si prova da sola. Nessuna release senza ok di Nicholas.
 
 | # | Fetta | Come si verifica |
 |---|---|---|
-| 1 | `applyOrder` + campi UI fuori da `state` (con Kael), nessuna rete | il gioco da solo funziona come prima — MANUAL TEST REQUIRED |
+| 1 | `applyOrder` + campi UI fuori da `state` (con Kael), nessuna rete | **Fatta sul branch `coop/fetta-1`** — test headless OK, revisione Kael + MANUAL TEST REQUIRED da Nicholas prima del merge |
 | 2 | Cittadina nel cloud: carica/salva su Firebase, solo un giocatore | apro, gioco, chiudo, riapro da un altro browser: stessa città |
 | 3 | Host + ospite: ospite vede la città e le posizioni | due finestre sullo stesso PC, poi due case |
 | 4 | Ordini dell'ospite (carte, desideri, viandanti, scoperte, velocità) | Luca gioca una Tenda, Nicholas la vede costruire |
