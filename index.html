@@ -755,6 +755,85 @@
     .steps div{font-size:12.5px;padding:6px 2px}
     .panel p{font-size:13.5px}
   }
+
+  /* ===== Banner e inquadratura PC: mondo dominante, HUD in una riga =====
+     Solo layout: sistema, carte, evoluzione e salvataggi invariati.
+     Telefono: regole sotto i 761px intatte, salvo clamp fumetti e luce. */
+  #scene canvas{width:100%!important;height:100%!important}
+  #handWrap.handHidden #hand{display:none}
+  #toast{cursor:pointer}
+  #toast:after{content:"  ×";color:#c49a58;font-weight:900}
+  @media (min-width:761px){
+    /* --- HUD superiore: UNA riga sottile --- */
+    #hud{display:flex;align-items:center;gap:10px;padding:6px 12px}
+    #hudTop{flex:1 1 auto;min-width:0;flex-wrap:nowrap;gap:6px}
+    #eraBadge{font-size:13px;padding:6px 10px;max-width:340px;overflow:hidden;text-overflow:ellipsis}
+    #resources{flex:0 1 auto;flex-wrap:nowrap;gap:5px;min-width:0}
+    .res{min-height:34px;font-size:14px;padding:3px 9px 3px 7px;gap:5px;white-space:nowrap}
+    .res svg{width:18px;height:18px}
+    #objToggle{display:grid;place-items:center;width:auto;height:34px;padding:0 11px;flex:none}
+    .iconBtn{width:36px;height:34px;flex:none}
+    #xpRow{order:2;flex:0 1 330px;min-width:170px;margin-top:0;gap:7px}
+    #xpTrack{height:12px}
+    #slotBtn{min-height:30px;padding:4px 10px;font-size:11.5px;white-space:nowrap}
+    #fps{order:3;position:static;flex:none;font-size:10px;padding:3px 7px}
+    /* obiettivi: pannello laterale richiudibile, mai riga permanente */
+    #objectives{display:none;position:absolute;left:12px;top:calc(100% + 8px);z-index:30;
+      width:min(360px,92vw);margin-top:0;padding:12px;flex-direction:column;align-items:stretch;gap:6px;
+      background:linear-gradient(180deg,rgba(43,31,19,.98),rgba(27,20,13,.98));
+      border:1px solid #8f6b35;border-radius:5px;box-shadow:0 18px 40px rgba(0,0,0,.6)}
+    #objectives.open{display:flex}
+    #objectives .objLabel{margin-bottom:2px}
+    #objectives .obj{justify-content:flex-start;font-size:13px;padding:6px 10px}
+    /* --- Mano carte bassa e proporzionata --- */
+    #handWrap{padding:6px 14px 8px}
+    #handBar{flex-wrap:nowrap;gap:7px;margin-bottom:6px;max-width:none}
+    .infoPill{min-height:32px;padding:4px 10px;font-size:12.5px}
+    #happyInfo{display:none} /* felicita' gia' nella riga HUD */
+    .tab{min-height:32px;padding:5px 12px;font-size:13px;white-space:nowrap}
+    #diaryBtn{min-height:32px;padding:5px 16px;font-size:13.5px}
+    #saveState{font-size:11.5px}
+    #hand{max-width:none;gap:9px;padding:2px 2px 4px}
+    #hand .card{flex:0 0 clamp(128px,10.5vw,168px);max-width:168px;
+      height:clamp(142px,20vh,202px);display:flex;flex-direction:column}
+    #hand .card:first-child{margin-left:auto}
+    #hand .card:last-child{margin-right:auto}
+    .card .art{height:clamp(40px,5.2vh,56px);flex:none;margin:7px 8px 0}
+    .card .name{font-size:14px;min-height:25px;padding:4px 9px 0}
+    .card .kindTag{margin:1px 9px 0;align-self:flex-start}
+    .card .cost{min-height:21px;padding:2px 9px 0;font-size:12.5px}
+    .card .eff{flex:1;min-height:0;overflow:hidden;font-size:11px;line-height:1.22;
+      margin:2px 8px 7px;padding:3px 7px 4px}
+    /* --- Avvisi laterali: mai sopra il centro del mondo --- */
+    #hint{left:12px;bottom:12px;max-width:min(520px,calc(100% - 330px));font-size:12px;padding:5px 10px}
+    #camBtns{right:12px;bottom:12px;gap:7px}
+    #camBtns button{width:42px;height:42px;font-size:19px}
+    #camBtns #camHome{padding:0 16px;font-size:14.5px}
+    #toast{left:12px;right:auto;bottom:56px;transform:translateY(10px);
+      max-width:min(440px,calc(100% - 24px));text-align:left;font-size:14px;padding:9px 14px}
+    #toast.show{transform:none}
+    #desireBar{left:12px;right:auto;bottom:118px;transform:translateY(10px);
+      max-width:min(480px,calc(100% - 24px));justify-content:flex-start;padding:10px 13px}
+    #desireBar.show{transform:none}
+    #desireText{flex:1 1 100%;font-size:14.5px}
+    #placeBar{left:12px;top:12px;transform:none;max-width:min(540px,calc(100% - 24px));
+      justify-content:flex-start;padding:8px 11px}
+    #placeBar.show{transform:none}
+    #humanPanel{left:auto;right:12px;top:12px;bottom:auto}
+  }
+  @media (min-width:761px) and (max-width:1500px){
+    .res small{display:none}
+    #eraBadge{max-width:334px;font-size:12px;letter-spacing:.03em;padding:6px 9px}
+    #xpRow{flex-basis:238px;min-width:150px}
+    #resources{gap:4px}
+  }
+  @media (min-width:761px) and (max-width:1080px){
+    #eraBadge{max-width:170px;font-size:11.5px}
+    #xpText{display:none}
+    #fps{display:none}
+    #deckInfo{display:none}
+    #hint{display:none}
+  }
 </style>
 </head>
 <body>
@@ -1556,7 +1635,7 @@ var birds=[],fireflies=null,riverSparkles=null,pathRoot=null,lanternGlows=[];
 var windmillBlades=[],wheatHeads=[],flowerMeshes=[],iceMeshes=[],seasonParticles=null;
 var chickens=[],dog=null,fishes=[],ghostGroup=null,ghostCardId=null,hoverLot=null;
 var clockTime=0;
-var sunSprite=null,sunCore=null,moonSprite=null,stars=null,dayNightKey="";
+var sunSprite=null,sunCore=null,moonSprite=null,stars=null,dayNightKey="",nightFactor=0;
 
 function canvasTexture(size,draw,repeat){
   var c=document.createElement("canvas");c.width=c.height=size;
@@ -1967,23 +2046,7 @@ function buildWorld(){
   var rim=addMesh(decorRoot,jitterGeo(new THREE.TorusGeometry(9.55,0.34,10,56),0.07),foliageMats[0],0,0.78,0,Math.PI/2,0,0);
   rim.scale.set(1.22,0.94,0.55);rim.castShadow=false;
 
-  /* montagne lontane nella foschia calda */
-  [[-36,-54,16,13],[36,-53,15,12],[-56,-36,14,10],[56,-34,13,10],[-14,-62,18,12],[16,-64,20,13]].forEach(function(m,i){
-    var mt=cone(decorRoot,m[2],m[3],i%2?MATS.mountainFar:MATS.mountain,m[0],m[3]/2-4.5,m[1],7);
-    mt.castShadow=false;mt.receiveShadow=false;
-    var cap=cone(decorRoot,m[2]*0.34,m[3]*0.3,MATS.snow,m[0],m[3]-4.5-m[3]*0.15,m[1],7);
-    cap.castShadow=false;cap.receiveShadow=false;
-  });
-  /* nuvole morbide */
-  for(var ci=0;ci<6;ci++){
-    var cl=new THREE.Group();
-    sph(cl,rand(1.4,2.2),MATS.cloud,0,0,0,1.5,0.5,1);
-    sph(cl,rand(1,1.5),MATS.cloud,1.6,0.18,0.2,1.3,0.45,1);
-    sph(cl,rand(0.9,1.3),MATS.cloud,-1.6,0.1,-0.1,1.2,0.42,1);
-    cl.position.set(rand(-30,30),rand(11,17),rand(-34,-18));
-    cl.traverse(function(o){o.castShadow=false;o.receiveShadow=false});
-    clouds.push(cl);decorRoot.add(cl);
-  }
+  /* cielo sobrio: gradiente, sole/luna e stelle. Niente geometrie fluttuanti. */
 
   /* fiume sul bordo destro, con sponde sabbiose e ponticello */
   var riverPts=[];
@@ -2097,13 +2160,13 @@ function buildWorld(){
   sunSprite=new THREE.Sprite(new THREE.SpriteMaterial({
     map:particleTex,color:0xffe9a8,transparent:true,opacity:0.95,depthWrite:false,fog:false
   }));
-  sunSprite.scale.set(17,17,1);
+  sunSprite.scale.set(11,11,1);
   sunSprite.position.set(23,9.5,-42);
   decorRoot.add(sunSprite);
   sunCore=new THREE.Sprite(new THREE.SpriteMaterial({
     map:particleTex,color:0xfff6d8,transparent:true,opacity:1,depthWrite:false,fog:false
   }));
-  sunCore.scale.set(6.5,6.5,1);
+  sunCore.scale.set(4.4,4.4,1);
   sunCore.position.set(23,9.5,-42);
   decorRoot.add(sunCore);
   moonSprite=new THREE.Sprite(new THREE.SpriteMaterial({
@@ -2174,11 +2237,12 @@ function buildWorld(){
   /* uccelli lenti nel cielo del tramonto */
   for(var bd=0;bd<7;bd++){
     var bird=new THREE.Group();
-    var wingMat=mat(0x4a3049,{rough:1});
+    var wingMat=mat(0x5d4a52,{rough:1,transparent:true,opacity:0.72});
     var wl=box(bird,0.62,0.04,0.2,wingMat,-0.3,0,0);wl.castShadow=false;
     var wr=box(bird,0.62,0.04,0.2,wingMat,0.3,0,0);wr.castShadow=false;
     sph(bird,0.11,wingMat,0,0,0.05,0.8,0.7,1.5).castShadow=false;
-    bird.userData={wl:wl,wr:wr,r:rand(15,24),h:rand(8.5,12.5),speed:rand(0.03,0.055)*(bd%2?1:-1),phase:rand(0,6.28)};
+    bird.scale.setScalar(0.42);
+    bird.userData={wl:wl,wr:wr,r:rand(19,27),h:rand(7,10),speed:rand(0.03,0.055)*(bd%2?1:-1),phase:rand(0,6.28)};
     birds.push(bird);decorRoot.add(bird);
   }
   /* lucciole calde intorno al villaggio */
@@ -4261,29 +4325,39 @@ function needIcon(h){
   if(h.needs.calore<34)return "Ha freddo";
   return "";
 }
+function clampLabel(el,x,y){
+  var stage=$("stage"),W=stage.clientWidth,H=stage.clientHeight;
+  var w=el.offsetWidth||120,h=el.offsetHeight||44;
+  el.style.left=clamp(x,w/2+6,Math.max(w/2+6,W-w/2-6))+"px";
+  el.style.top=clamp(y,h+16,Math.max(h+16,H-8))+"px";
+}
 function updateBubblesAndLabels(){
+  var stage=$("stage"),W=stage.clientWidth,H=stage.clientHeight;
   HUMANS.forEach(function(h){
     if(!h.bubble)return;
     var p=h.g.position;
     var s=projectToScreen(p.x,p.y+1.48,p.z);
     var ico=needIcon(h);
     var text=h.sayT>0?h.say:"";
-    if(!s||(!text&&!ico&&state.selectedHuman!==h.id)){h.bubble.style.display="none";return}
-    h.bubble.style.display="block";
-    h.bubble.style.left=s.x+"px";h.bubble.style.top=s.y+"px";
+    if(!s||s.x<-70||s.x>W+70||s.y<-50||s.y>H+70||(!text&&!ico&&state.selectedHuman!==h.id)){
+      h.bubble.style.display="none";return;
+    }
     var html="<b>"+h.def.name+"</b>";
     if(ico)html+="<br><span class=\"needIco\">"+ico+"</span>";
     if(text)html+="<br>"+text;
     if(h.bubble._html!==html){h.bubble.innerHTML=html;h.bubble._html=html}
+    h.bubble.style.display="block";
+    clampLabel(h.bubble,s.x,s.y);
   });
-  state.projects.forEach(function(pr){
+  state.projects.forEach(function(pr,idx){
     var v=projectVisuals[pr.id];if(!v)return;
     var p=lotPos(pr.lot);
     var s=projectToScreen(p.x,2.55,p.z);
-    if(!s){v.label.style.display="none";return}
+    if(!s||s.x<-90||s.x>W+90||s.y<-60||s.y>H+80){v.label.style.display="none";return}
     v.label.style.display="block";
-    v.label.style.left=(s.x+(state.projects.length>1?(state.projects.indexOf(pr)%2?74:-74):0))+"px";
-    v.label.style.top=Math.max(118,s.y-state.projects.indexOf(pr)*52)+"px";
+    clampLabel(v.label,
+      s.x+(state.projects.length>1?(idx%2?76:-76):0),
+      s.y-idx*14);
   });
 }
 /* ---------------- Desideri loro ---------------- */
@@ -5011,14 +5085,14 @@ function setSkyGradient(colors){
 
 
 var DAY_KEYS=[
-  {t:0.00,sky:["#10151c","#1c242c","#0c0f12"],fog:0x141a20,sun:0x8aa0b4,sunI:0.72,hemi:0.74,exp:1.0,night:1},
-  {t:0.20,sky:["#2c3540","#6d5a44","#241d16"],fog:0x4c4438,sun:0xc49a68,sunI:0.9,hemi:0.68,exp:0.99,night:0.82},
-  {t:0.30,sky:["#93a48f","#d9b47e","#5c4c34"],fog:0x8a7a5c,sun:0xe8c987,sunI:2.0,hemi:0.94,exp:1.08,night:0.12},
-  {t:0.48,sky:["#a2b29c","#d3b57e","#5a4e38"],fog:0x9a8a66,sun:0xf0d9a0,sunI:2.5,hemi:1.1,exp:1.13,night:0},
-  {t:0.66,sky:["#939a86","#c79a5c","#4c3c2c"],fog:0x8a6f4e,sun:0xe0aa62,sunI:1.9,hemi:0.82,exp:1.0,night:0.08},
-  {t:0.78,sky:["#4c443e","#9a5f36","#2c2118"],fog:0x66503a,sun:0xc47a42,sunI:1.5,hemi:0.8,exp:1.03,night:0.48},
-  {t:0.88,sky:["#161c24","#2c3038","#0e1114"],fog:0x1c2228,sun:0x8aa0b4,sunI:0.76,hemi:0.76,exp:1.01,night:1},
-  {t:1.00,sky:["#10151c","#1c242c","#0c0f12"],fog:0x141a20,sun:0x8aa0b4,sunI:0.72,hemi:0.74,exp:1.0,night:1}
+  {t:0.00,sky:["#1a222c","#2c3844","#141a20"],fog:0x232c34,sun:0xa8bcc8,sunI:1.0,hemi:0.98,exp:1.1,night:1},
+  {t:0.20,sky:["#3d4650","#8a6f4e","#33291e"],fog:0x5d5142,sun:0xd8ae78,sunI:1.25,hemi:0.92,exp:1.08,night:0.82},
+  {t:0.30,sky:["#93a48f","#d9b47e","#5c4c34"],fog:0x8a7a5c,sun:0xe8c987,sunI:2.05,hemi:0.98,exp:1.1,night:0.12},
+  {t:0.48,sky:["#a2b29c","#d3b57e","#5a4e38"],fog:0x9a8a66,sun:0xf0d9a0,sunI:2.5,hemi:1.12,exp:1.14,night:0},
+  {t:0.66,sky:["#9aa08c","#d2a468","#584632"],fog:0x9a7f58,sun:0xe8b26e,sunI:2.05,hemi:0.94,exp:1.08,night:0.08},
+  {t:0.78,sky:["#5d5148","#b5723e","#3a2c20"],fog:0x7a5f42,sun:0xd98d4e,sunI:1.85,hemi:1.02,exp:1.13,night:0.48},
+  {t:0.88,sky:["#222b36","#3d4652","#181e26"],fog:0x2c343e,sun:0xa8bcc8,sunI:1.02,hemi:0.98,exp:1.1,night:1},
+  {t:1.00,sky:["#1a222c","#2c3844","#141a20"],fog:0x232c34,sun:0xa8bcc8,sunI:1.0,hemi:0.98,exp:1.1,night:1}
 ];
 function updateDayNightVisual(force){
   if(!scene||!sunLight||!state)return;
@@ -5028,12 +5102,12 @@ function updateDayNightVisual(force){
   }
   var span=Math.max(0.0001,b.t-a.t),k=clamp((t-a.t)/span,0,1);
   k=k*k*(3-2*k);
-  var night=lerp(a.night,b.night,k);
+  var night=lerp(a.night,b.night,k);nightFactor=night;
   sunLight.color.lerpColors(new THREE.Color(a.sun),new THREE.Color(b.sun),k);
   sunLight.intensity=lerp(a.sunI,b.sunI,k);
   hemiLight.intensity=lerp(a.hemi,b.hemi,k);
   hemiLight.color.lerpColors(new THREE.Color(0x9aa8b4),new THREE.Color(0xd8c8a4),1-night);
-  hemiLight.groundColor.lerpColors(new THREE.Color(0x2c3428),new THREE.Color(0x55623e),1-night);
+  hemiLight.groundColor.lerpColors(new THREE.Color(0x3d4a38),new THREE.Color(0x55623e),1-night);
   scene.fog.color.lerpColors(new THREE.Color(a.fog),new THREE.Color(b.fog),k);
   renderer.toneMappingExposure=lerp(a.exp,b.exp,k);
   var dayK=clamp((t-0.22)/0.6,0,1);
@@ -5057,7 +5131,7 @@ function updateDayNightVisual(force){
   if(fireflies)fireflies.material.opacity=night*(0.5+Math.sin(clockTime*2.2)*0.28);
   if(sunSprite){
     sunSprite.position.set(Math.sin(sunAng)*34,3+Math.sin(dayK*Math.PI)*15,-44);
-    sunSprite.material.opacity=(1-night)*0.82;
+    sunSprite.material.opacity=(1-night)*0.72;
   }
   if(sunCore){
     sunCore.position.copy(sunSprite.position);
@@ -5068,11 +5142,11 @@ function updateDayNightVisual(force){
     moonSprite.material.opacity=night*0.9;
   }
   lanternGlows.forEach(function(gl){
-    gl.material.opacity=0.18+night*0.62;
+    gl.material.opacity=0.26+night*0.66;
   });
   birds.forEach(function(bd){bd.visible=night<0.45});
   flames.forEach(function(f){
-    if(f.light)f.light.intensity=(1.0+night*0.85)+Math.sin(clockTime*13+f.phase)*0.2;
+    if(f.light)f.light.intensity=(1.3+night*1.25)+Math.sin(clockTime*13+f.phase)*0.22;
   });
 }
 
@@ -5103,9 +5177,9 @@ function initScene(){
   sunLight.shadow.camera.near=2;sunLight.shadow.camera.far=55;
   sunLight.shadow.bias=-0.0006;
   scene.add(sunLight);
-  var fill=new THREE.DirectionalLight(0x9aa8a0,0.26);
+  var fill=new THREE.DirectionalLight(0xaeb8ae,0.44);
   fill.position.set(13,9,13);scene.add(fill);
-  var rim=new THREE.DirectionalLight(0xd8c8a4,0.34);
+  var rim=new THREE.DirectionalLight(0xd8c8a4,0.52);
   rim.position.set(4,8,-16);scene.add(rim);
 
   buildTextures();
@@ -5117,14 +5191,23 @@ function initScene(){
   setSkyGradient(SEASON_LOOK[0].bg);
   resize();
   window.addEventListener("resize",resize);
+  if(window.ResizeObserver){
+    var stageEl=$("stage");
+    new ResizeObserver(function(){
+      if(stageEl.clientWidth!==lastStageW||stageEl.clientHeight!==lastStageH)resize();
+    }).observe(stageEl);
+  }
+  if(document.fonts&&document.fonts.ready)document.fonts.ready.then(function(){resize()});
   bindPointer(renderer.domElement);
   requestAnimationFrame(frame);
 }
+var lastStageW=0,lastStageH=0;
 function resize(){
   var stage=$("stage");
   var w=stage.clientWidth||window.innerWidth;
   var h=stage.clientHeight||window.innerHeight;
-  if(w<10||h<10)return;
+  if(w<10||h<10||!renderer||!camera)return;
+  lastStageW=w;lastStageH=h;
   renderer.setSize(w,h);
   camera.aspect=w/h;
   camera.fov=camera.aspect<0.75?47:(camera.aspect<1.15?42:38);
@@ -5134,22 +5217,39 @@ function resize(){
 }
 /* Distanza che fa stare TUTTA l'isola nell'area libera reale della scena
    (tra barra risorse e mano di carte), qualunque sia lo schermo. */
+function homeTargetZ(){
+  return (camera.aspect||1)<1?0.15:0.35;
+}
 function homeDistance(){
+  /* Fit prospettico sui punti limite reali dell'isola (angoli vicini
+     ingranditi dalla prospettiva, pini lontani, bordo vicino, scogliera):
+     isola intera, grande e centrata nell'area libera della scena. */
   var a=camera.aspect||1;
-  var tanHalf=Math.tan(camera.fov*Math.PI/360);
-  var halfW=12.4;                 /* isola: raggio x ~11.7 + margine */
-  var halfH=9.6*Math.sin(Math.PI/2-camPol)+2.7; /* profondita' proiettata + altezze e scogliera */
-  var d=Math.max(halfW/(tanHalf*a),halfH/tanHalf)*(a>1.15?0.94:(a>0.75?1.08:1.2));
-  return clamp(d,17,72);
+  var tanV=Math.tan(camera.fov*Math.PI/360),tanH=tanV*a;
+  var tz=homeTargetZ(),mx=a<1?0.96:0.95,my=a<1?0.92:0.90;
+  var pts=[[-12.1,0.8,6.6],[12.1,0.8,5.5],[-12.1,1.6,0],[12.1,1.6,0],
+           [0.8,4.5,-8.1],[-8.7,3.7,-4.9],[0,0.83,9.02],[0,-1.67,6.49],[0,0.83,-9.02]];
+  var d=16;
+  pts.forEach(function(pt){
+    var dy=pt[1]-0.2,dz=pt[2]-tz;
+    var depth=dy*Math.cos(0.80)+dz*Math.sin(0.80);
+    var up=dy*Math.sin(0.80)-dz*Math.cos(0.80);
+    d=Math.max(d,depth+Math.abs(pt[0])/(mx*tanH));
+    d=Math.max(d,depth+Math.abs(up)/(my*tanV));
+  });
+  return clamp(d,16,72);
+}
+function maxZoomDistance(){
+  return clamp(homeDistance()*1.45,34,66);
 }
 function fitDistance(){
   if(!state||!state._userCam)camDist=homeDistance();
-  camDist=clamp(camDist,13,74);
+  camDist=clamp(camDist,13,maxZoomDistance());
 }
 function clampTarget(){
   if(!camTarget)return;
-  camTarget.x=clamp(camTarget.x,-9.5,9.5);
-  camTarget.z=clamp(camTarget.z,-7.5,8);
+  camTarget.x=clamp(camTarget.x,-7.5,7.5);
+  camTarget.z=clamp(camTarget.z,-6,6.5);
   camTarget.y=0.2;
 }
 function updateCamera(){
@@ -5165,7 +5265,7 @@ function updateCamera(){
 }
 function recenter(animate){
   if(state)state._userCam=false;
-  var to={az:0,pol:0.80,dist:homeDistance(),x:0,z:(camera.aspect<1?0.1:0.55)};
+  var to={az:0,pol:0.80,dist:homeDistance(),x:0,z:homeTargetZ()};
   if(animate&&!REDUCED&&camTarget){
     camAnim={t:0,from:{az:camAz,pol:camPol,dist:camDist,x:camTarget.x,z:camTarget.z},to:to};
   }else{
@@ -5194,14 +5294,14 @@ function panByWorld(rightAmt,fwdAmt){
   updateCamera();
 }
 function rotateBy(dAz,dPol){
-  camAz=clamp(camAz+dAz,-1.15,1.15);
-  if(dPol)camPol=clamp(camPol+dPol,0.55,1.2);
+  camAz=clamp(camAz+dAz,-1.05,1.05);
+  if(dPol)camPol=clamp(camPol+dPol,0.62,1.08);
   if(state)state._userCam=true;
   updateCamera();
 }
 function zoomBy(factor,clientX,clientY){
   var old=camDist;
-  camDist=clamp(camDist*factor,13,74);
+  camDist=clamp(camDist*factor,13,maxZoomDistance());
   if(state)state._userCam=true;
   /* zoom verso il cursore/dito: il punto sotto resta fermo */
   if(clientX!=null&&raycaster&&renderer){
@@ -5401,7 +5501,7 @@ function frame(now){
         f.mesh.scale.set(2-s>1.12?1.12:2-s,s,2-s>1.12?1.12:2-s);
         f.mesh.rotation.y+=dt*1.6;
       }
-      if(f.light)f.light.intensity=1.1+Math.sin(clockTime*13+f.phase)*0.22;
+      if(f.light)f.light.intensity=(1.3+nightFactor*1.25)+Math.sin(clockTime*13+f.phase)*0.22;
     });
     /* acqua che scorre */
     if(waterTex)waterTex.offset.y-=dt*0.045;
@@ -6032,7 +6132,7 @@ function renderAll(){
     else if(!countType("deposito"))hint.textContent="Ordina il Deposito: le scorte alimenteranno cantieri e pasti";
     else if(state.pendingSpins>0)hint.textContent="Slot delle Ere pronta: gira e scegli una carta tra tre";
     else if(isNight())hint.textContent="Notte nella valle: dormono, il fuoco veglia. Tempo per pausa o velocità";
-    else hint.textContent="Trascina sposta · rotella zoom · destro/Q-E ruota · WASD muovi · C ricentra · Spazio pausa";
+    else hint.textContent="Trascina sposta · rotella zoom · destro/Q-E ruota · WASD muovi · C ricentra · H carte · Spazio pausa";
   }
   /* anelli sui lotti liberi solo quando una carta è selezionata */
   lotMeshes.forEach(function(lot,i){
@@ -6458,6 +6558,7 @@ function init(){
   updateMuteBtn();
   renderAll();
   recenter(false);
+  requestAnimationFrame(function(){resize();if(!state.started)recenter(false)});
   if(window.matchMedia&&window.matchMedia("(pointer: coarse)").matches){
     $("hint").textContent="Un dito: sposta · pizzico: zoom · tocca un abitante per la scheda";
   }
@@ -6525,6 +6626,11 @@ function init(){
     recenter(true);SFX.card();
     toast("Ecco tutta l’isola, centrata.");
   });
+  $("toast").title="Tocca per chiudere";
+  $("toast").addEventListener("click",function(){
+    this.classList.remove("show");
+    if(toastTimer)clearTimeout(toastTimer);
+  });
   $("objToggle").addEventListener("click",function(){
     var o=$("objectives"),open=o.classList.toggle("open");
     this.setAttribute("aria-expanded",open?"true":"false");
@@ -6570,6 +6676,8 @@ function init(){
     keysDown[k]=true;
     if(["arrowup","arrowdown","arrowleft","arrowright"," ","enter"].indexOf(k)>=0)e.preventDefault();
     if(e.key==="Escape"){
+      $("objectives").classList.remove("open");
+      $("objToggle").setAttribute("aria-expanded","false");
       clearSelection();
       $("diaryOverlay").classList.remove("show");
       $("albumOverlay").classList.remove("show");
