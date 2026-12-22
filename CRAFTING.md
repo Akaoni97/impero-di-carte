@@ -1,6 +1,6 @@
 # CRAFTING — Impero di Carte
 
-Reparto: Claude · Stato: **APPROVATA da Nicholas (22/12/2026) · fette C1, C2 e C3 fatte e su main**.
+Reparto: Claude · Stato: **APPROVATA da Nicholas (22/12/2026) · tutte le fette (C1–C4) fatte e su main**.
 
 Scelte di Nicholas (22/12/2026):
 - **Banco da lavoro** + **materiali lavorati**.
@@ -110,7 +110,7 @@ Ogni fetta è piccola e si prova da sola. Nessuna release senza ok di Nicholas.
 | C1 | Carta Banco + edificio 3D + materiali della Pietra (fibre, selce, pelli) + scheda Banco (Materiali, Coda) + abitanti che lavorano davvero al Banco (abilità artigianato) + **attrezzi al Banco senza lotto** + salvataggio | **FATTA, su main**: test headless OK (vedi sotto), MANUAL TEST REQUIRED |
 | C2 | 4 utilità della Pietra con effetti e oggetti visibili (scheda Utilità) | **FATTA, su main**: test headless OK (vedi sotto), MANUAL TEST REQUIRED |
 | C3 | Ricette di Agricoltura e Bronzo legate a scoperte ed ere, sagome "???" | **FATTA, su main**: test headless OK (vedi sotto), MANUAL TEST REQUIRED |
-| C4 | Scorta minima automatica | imposto 3 fibre: tornano da sole quando le uso |
+| C4 | Scorta minima automatica | **FATTA, su main**: test headless OK (vedi sotto), MANUAL TEST REQUIRED |
 
 **C1 · cosa è stato verificato in headless** (sopra il commit `291dfdb` di Codex): la partita normale dà gli stessi risultati di prima. Il Banco arriva in mano con il Deposito. Senza Banco non si ordinano materiali. Un attrezzo non occupa lotti e, prima che ci sia il Banco, si fabbrica al fuoco. Gli abitanti prendono i materiali e fabbricano (3 fibre = 6 legno, uno alla volta al Banco). Le pelli restano bloccate finché non ci sono Lancia o Arco. Le quantità strane vengono rifiutate e la coda arriva al massimo a 5. Annullando, i materiali tornano nel Deposito. La coda resta dopo il salvataggio e il caricamento. Le partite vecchie si caricano e gli attrezzi vecchi già su un lotto si completano. La scheda Banco non scorre. Nessun errore.
 
@@ -122,6 +122,15 @@ Ogni fetta è piccola e si prova da sola. Nessuna release senza ok di Nicholas.
 - Produzione vera di tutti i 5 materiali nuovi e delle 5 utilità nuove, con consumi esatti.
 - Effetti misurati con e senza l'utilità: Giare, cibo 10 → 18; Cesti, cibo portato 2 → 3 per viaggio; Pane +5 felicità; Monili +4 felicità e attesa dei viandanti 1,35 volte più veloce; Utensili, cantieri 0,204 → 0,235 al secondo (+15%).
 - Le schede Materiali e Utilità ora hanno 2 pagine, sfogliabili con le frecce, senza scorrimento. Nessun errore.
+
+**C4 · cosa è stato verificato in headless:**
+- Ogni materiale ha la riga "Tieni sempre" con i pulsanti − e + (ordine `scortaMinima`).
+- Con il minimo a 3, gli abitanti fanno 3 fibre da soli. Se se ne usano 2, l'ordine automatico per 2 torna da solo e le fibre risalgono a 3.
+- Un ordine manuale già in coda conta: niente doppioni automatici.
+- Il minimo non può superare la capienza del Deposito e gli ordini automatici rispettano coda e quantità massime.
+- Senza Banco, o con la ricetta bloccata, il minimo non si imposta. Togliere il minimo cancella l'ordine automatico non ancora iniziato.
+- I minimi si ritrovano dopo il caricamento. Gli ordini automatici non riempiono diario e notifiche.
+- La scheda non scorre anche a 1366×768. Nessun errore.
 
 **Note C1:** nella barra in alto i materiali lavorati stanno in un solo riquadro "Lavorati", così la barra di Kael resta su una riga; il dettaglio è nel titolo del riquadro e nella scheda Banco. La carta Banco per ora ha il disegno di riserva: serve un'illustrazione come le altre 39 della Pietra. I gesti di Codex funzionano già al Banco (martello in mano se la cittadina ha il Martello); il pezzo in lavorazione visibile sul Banco (`showWorkpiece`) si può aggiungere più avanti.
 
