@@ -74,6 +74,15 @@ Nota: per passare all'Impero servono almeno 10 abitanti. Oggi ce ne possono esse
 ### 6. Miniature del Banco di Ferro, Città e Impero (facoltativo) ☐
 Le miniature 3D di `carbone`, `ferro`, `chiodi`, `cardini`, `lanterne`, `pentole`, `laterizi`, `vetro`, `papiro`, `tavolette`, `statue`, `vetrate`, `marmo`, `tessere`, `porpora`, `mosaici`, `fontane` e `insegne` sono mie e semplici (`thumbModel`). Puoi rifinirle se vuoi.
 
+### 7. Scoperte: scenetta eureka e Libro (nuovo, 22/12/2026) ☐
+**Perché:** Nicholas vuole un gioco incentrato sulle scoperte (`SCOPERTE.md`). Il motore c'è già (S1), ma la parte visiva è essenziale.
+
+**Cosa fare:**
+- **Scenetta eureka:** quando un abitante fa una scoperta (`ORDER_EXEC.scoperta`), oggi dice l'idea, ha una scintilla (`burst`) e compare un messaggio. Serve un gesto (si ferma e alza la mano o l'oggetto), una scintilla più bella e la carta che sale sopra la sua testa. Il fumetto dell'idea non deve essere coperto subito dalle chiacchiere normali.
+- **Illustrazioni del Libro delle Scoperte:** oggi ogni scoperta usa l'illustrazione della sua carta (`scopArt`). Una scena per scoperta sarebbe più bella (Lia che intreccia le fibre, Ugo che lega la punta al bastone…). Le 14 scoperte sono nella tabella `SCOPERTE`.
+
+**Fatto quando:** il momento eureka si nota anche senza leggere il messaggio, e il Libro ha le sue illustrazioni, senza scorrimento a 1366×768, 1280×650 e 390×844.
+
 ---
 
 ## Per sapere cosa c'è già

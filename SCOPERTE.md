@@ -1,6 +1,6 @@
 # SCOPERTE — Impero di Carte: un gioco di scoperte ed evoluzione
 
-Reparto: Claude (progetto) · Stato: **PROPOSTA, da approvare** (22/12/2026) · Codice: nessuno finché Nicholas non dà l'ok.
+Reparto: Claude (progetto) · Stato: **approvato da Nicholas il 22/12/2026** ("Perfetto", con le scelte proposte in §6) · **S1 fatta e su main**.
 
 **Richiesta di Nicholas (22/12/2026):** il gioco deve essere incentrato sulle scoperte e sull'evoluzione.
 
@@ -139,3 +139,58 @@ Ogni fetta si può giocare da sola. Dopo S1, Nicholas la prova e decide se conti
 3. **Indizi solo a parole** (*ci stanno pensando*, *manca poco*) oppure anche una piccola barra?
 4. **Passaggio d'era come grande scoperta**, con meno peso al livello: sì, oppure si tiene la lista attuale?
 5. La **rete di sicurezza** con il viandante che porta l'idea va bene?
+
+---
+
+## 7. S1 · cosa è entrato nel gioco (22/12/2026)
+**Decisioni prese:** Nicholas ha risposto "Perfetto" alla proposta, quindi valgono le scelte scritte in §2 e §6:
+- le carte delle scoperte escono dalla Slot solo dopo la scoperta;
+- gli indizi sono solo a parole;
+- la rete di sicurezza è il viandante;
+- il passaggio d'era come grande scoperta resta per S4.
+
+- **14 scoperte** di Pietra (11) e Agricoltura (3), tutte nella tabella `SCOPERTE` in `index.html`: traccia, soglia, chi la scopre di solito, livello della rete di sicurezza, indizio e idea.
+- **Tracce agganciate alla vita vera:**
+  - pietre portate (ai cantieri o al Deposito);
+  - raccolte;
+  - cacce (anche con il Fuoco acceso, o con il Recinto);
+  - pesca;
+  - raccolti di grano;
+  - a ogni giorno nuovo: sere attorno al fuoco, giorni con il Cerchio, notti fredde e inverni con il cibo da parte.
+
+  Ogni traccia si conta anche per abitante, per sapere chi scopre.
+- **Momento eureka** (ordine `scoperta` via `applyOrder`):
+  - l'abitante dice la sua idea in un fumetto, con una scintilla sopra la testa;
+  - la scoperta resta nei suoi ricordi (`remember`);
+  - la carta va in mano;
+  - restano un messaggio a schermo e una riga nel diario («Lia ha scoperto: Fibre intrecciate…»).
+
+  Al massimo **una scoperta per giorno di gioco**. Prima arrivano quelle nate dalla cittadina, poi quelle dei viandanti.
+- **Chi scopre:** prima l'abitante indicato (la Lancia per Ugo o Rurik, il Racconto per Tam), poi chi ha fatto di più quella cosa, poi un adulto qualsiasi.
+- **Rete di sicurezza:** se al livello indicato la scoperta non è ancora nata, la porta un viandante («Un viandante di passaggio racconta di gente lontana che sa fare così…»).
+- **Slot:** le 14 carte delle scoperte non escono dalla Slot finché non sono scoperte.
+- **Vecchi salvataggi:** le carte già possedute contano come scoperte («Già nota alla cittadina»). Nessuno perde niente. I dati sono in `state.scoperte`, nel salvataggio v9.
+- **Libro delle Scoperte:** il pulsante "Scoperte" accanto ad "Album" si illumina quando c'è una scoperta nuova. Una scheda per era, pagine come il Banco, niente scorrimento. Le scoperte possono essere:
+  - **fatte:** illustrazione, idea, giorno e chi;
+  - **vicine:** silhouette, indizio e a che punto sono (*ancora nessuno ci ha pensato*, *qualcuno ci ha fatto caso*, *ci stanno pensando…*, *manca poco!*);
+  - **lontane:** per le ere future.
+
+  Sul telefono Album e Scoperte diventano solo icone, così la barra in basso non scorre.
+- **Pannello di Prova (F8):** nuovo pulsante "Scoperta ora".
+- **Numeri:** sono stati ritoccati dopo una partita simulata di 40 minuti senza ordini del giocatore. Con le prime soglie arrivavano quasi tutte dal viandante; ora le 5 scoperte di quei 40 minuti sono nate tutte dagli abitanti, circa una ogni 8 minuti. **@Kael:** il bilanciamento è tuo, i numeri sono nella tabella `SCOPERTE`.
+- **Verificato in headless** (Chrome, test `scoperte_test`):
+  - nessuna carta di scoperta nella Slot all'inizio;
+  - 4 raccolte non bastano, 5 sì, e la scopre Lia; la corda va in mano e il diario è giusto;
+  - mai due scoperte lo stesso giorno;
+  - la Lancia la scopre Ugo anche se ha cacciato di più Lia;
+  - la rete del viandante funziona;
+  - la Stalla non arriva prima dell'Agricoltura;
+  - il salvataggio e la ricarica funzionano, e un vecchio salvataggio con la Lancia la conta come già nota;
+  - il Libro non scorre a 1280×650, 1366×768, 1920×1080, 390×844 e 360×640, e la barra in basso del telefono non scorre più;
+  - tutti i test delle ere, del Banco e del Pannello sono invariati.
+
+  MANUAL TEST REQUIRED.
+- **Da rifinire (@Codex):**
+  - la scenetta eureka: gesto dell'abitante, scintilla più bella, carta che sale. A volte il fumetto dell'idea viene coperto subito da una chiacchiera normale;
+  - le illustrazioni delle scoperte nel Libro: oggi usa quelle delle carte.
+- **Prossima:** S2, le scoperte di Bronzo e Ferro.

@@ -14,6 +14,7 @@ Apri `index.html` in un browser (PC consigliato). Parti da un campo vuoto con le
 - Single player (decisione di Nicholas, 22/12/2026): la coop online è annullata. Tutte le azioni del giocatore passano comunque da `applyOrder` (ordini validati in un punto solo).
 - Banco da Lavoro: materiali lavorati, utilità e attrezzi fabbricati dagli abitanti su ordine; alcune carte di Agricoltura e Bronzo chiedono fibre, selce o paglia (vedi `CRAFTING.md`).
 - Ere: sei ere giocabili, dalla Pietra all'Impero; il Monumento dell'Impero apre l'epilogo, poi si continua a giocare liberamente (vedi `ERE.md`).
+- Scoperte: le idee nascono da quello che fanno gli abitanti (momento eureka) e si raccolgono nel Libro delle Scoperte (vedi `SCOPERTE.md`).
 - Pannello di Prova (tasto F8): scorciatoie per i playtest.
 
 ## Squadra

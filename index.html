@@ -2887,6 +2887,7 @@ function freshState(){
     stocks:{legno:0,pietra:0,cibo:0,fibre:0,selce:0,pelli:0,ossa:0,vasellame:0,paglia:0,farina:0,lingotti:0,assi:0,tessuti:0,carbone:0,ferro:0,chiodi:0,laterizi:0,vetro:0,papiro:0,marmo:0,tessere:0,porpora:0},
     food:freshFood(),
     craft:{queue:[],nextId:1,util:{},minimi:{}},
+    scoperte:{fatte:{},tracce:{},chi:{},ultimoGiorno:-1,nuove:0},
     ere:{bronzo:{offered:false,chosen:null},ferro:{offered:false,chosen:null},citta:{offered:false,chosen:null},impero:{offered:false,chosen:null,epilogo:false}},
     bonds:{ugo_lia:34,ugo_bram:12,lia_bram:12},
     wanderer:{offered:false,accepted:false,refused:0,cooldown:0,valleySeed:1+Math.floor(Math.random()*4294967294)},
@@ -10076,6 +10077,7 @@ function harvestBerryNode(h,nodeIdx){
   bush.ripe=clamp(bush.ripe-(0.5+amt*0.11),0.05,1);
   node.claimedBy=null;
   state.stats.gathers=(state.stats.gathers||0)+1;
+  scopTraccia("raccolte",h);
   gainSkill(h,"raccolta",3);
   refreshBerryVisuals();
   return clamp(amt,1,5);
@@ -10831,6 +10833,7 @@ function onWorkDone(h){
     var hideGot=addStock("pelli",sp2.hide+(expertHunt&&Math.random()<0.5?1:0)),
         boneGot=addStock("ossa",sp2.bone+(expertHunt?1:0));
     state.stats.hunts++;
+    scopTraccia("cacce",h);if(firePos())scopTraccia("cacceFuoco",h);if(countType("recinto"))scopTraccia("cacceRecinto",h);
     gainSkill(h,"caccia",6);
     gainXP(5,"caccia riuscita");
     diaryAdd(h.def.name+" ha cacciato "+preyLabel+" in "+(h.hunt.zone?h.hunt.zone.name:zoneNameAt(ca.g.position.x,ca.g.position.z))+" con "+(state.tools.arco?"l'arco":"la lancia")+", seguendo le tracce controvento: carne per le provviste"+
@@ -10888,6 +10891,7 @@ function onWorkDone(h){
       if(h.fish)state.food.fish[h.fish.spot].rich=
         clamp(state.food.fish[h.fish.spot].rich-0.2,0.12,1);
       state.stats.fish++;
+      scopTraccia("pesca",h);
       gainSkill(h,"pesca",4.5);gainSkill(h,"cucina",1);
       gainXP(4,"pesca riuscita");
       var kgTxt=String(catch1.kg).replace(".",",");
@@ -10967,6 +10971,7 @@ function onWorkDone(h){
     if(Math.random()<0.3)say(h,pick(["La terra risponde, piano.","Semi buoni, mani pazienti."]),2.8);
   }
   if(kind==="wash"){h.needs.sete=clamp(h.needs.sete+26,0,100);h.needs.calore=clamp(h.needs.calore+6,0,100)}
+  if(n&&(n.action==="carryStock"||n.action==="carryBack")&&n.mat==="pietra"&&!n.fromStock)scopTraccia("pietre",h);
   if(n&&n.action==="carryStock"){
     var dep=buildingPos("deposito");
     if(!dep){h.gatherMat=null;h.mode="idle";h.timer=0.4;return}
@@ -11378,6 +11383,7 @@ function updateGame(dt){
   state.time.t=(state.time.t+dt/240)%1;
   if(state.time.t<prevT){
     state.time.day++;
+    scopNuovoGiorno();
     diaryAdd("Giorno "+state.time.day+" nella valle. La cittadina continua a crescere.");
     if(bothPlaced()){
       if(!state.firstNightDone){
@@ -11425,6 +11431,7 @@ function updateGame(dt){
       var agriBonus=HUMANS.some(function(h){return skillLevel(h.profile.skills.agricoltura)>=3})?1:0;
       produce("cibo",countType("orto")*(1+canalBoost)+agriBonus,"orto","conservato");
       produce("cibo",countType("campoGrano")*(2+canalBoost+(state.tools.aratro?1:0)+(state.tools.falce?1:0)+(state.tools.aratroFerro?2:0)+(state.tools.falceFerro?1:0)+(countType("calendario")?1:0)+(countType("acquedotto")?1:0)),"campo di grano");
+      if(countType("campoGrano"))scopTraccia("raccoltiGrano",null);
       produce("cibo",countType("stalla"),"stalla");
       produce("cibo",countType("recinto")&&Math.random()<0.5?1:0,"recinto");
       if(countType("mercatino")){
@@ -12301,6 +12308,7 @@ function cardEligible(id){
   var card=CARDS[id];
   if(!card||card.pool===false)return false;
   if(card.era>state.eraStage)return false;
+  if(scopBlocca(id))return false;
   if(!cardReqMet(card))return false;
   if(card.kind==="umano"||card.kind==="compagno"){
     if(state.humans[id]||(id==="cane"&&state.dog))return false;
@@ -16465,7 +16473,7 @@ function craftProjectOrders(){
 }
 function craftTick(dt){
   craftTickT+=dt;if(craftTickT<3)return;craftTickT=0;
-  if(state&&state.started){maybeBivioBronzo();maybeBivioFerro();maybeBivioCitta();maybeBivioImpero();maybeEpilogo()}
+  if(state&&state.started){scopTick();maybeBivioBronzo();maybeBivioFerro();maybeBivioCitta();maybeBivioImpero();maybeEpilogo()}
   if(!state||!state.craft||!countType("banco"))return;
   craftProjectOrders();
   var m=state.craft.minimi||{};
@@ -17104,6 +17112,231 @@ function maybeEpilogo(){
 })();
 Object.keys(CARDS).forEach(function(id){if(ROSTER.indexOf(id)<0)ROSTER.push(id)});
 /* ================= fine ERE E4 ================= */
+/* ================= SCOPERTE · S1 (SCOPERTE.md) =================
+   Le scoperte nascono da quello che fanno gli abitanti: ogni scoperta ha una traccia (contatore),
+   una soglia, chi la scopre di solito e una rete di sicurezza (livello oltre il quale la porta un viandante).
+   Al massimo un momento eureka per giorno di gioco. Le carte delle scoperte escono dalla Slot solo dopo.
+   I numeri sono indicativi: @Kael li bilancia qui sotto senza toccare il resto. */
+var SCOPERTE={
+  selce:{era:0,carta:"coltello",traccia:"pietre",soglia:6,rete:5,nome:"Selce scheggiata",
+    indizio:"Portando pietre, qualcuno ha notato che certe si spaccano con un bordo tagliente…",
+    idea:"E se la pietra si scheggiasse così… taglierebbe!"},
+  punta:{era:0,carta:"lancia",traccia:"cacce",soglia:3,rete:5,chi:["ugo","rurik"],nome:"La punta sul bastone",
+    indizio:"Dopo ogni caccia, i cacciatori parlano di come avvicinarsi senza farsi vedere…",
+    idea:"Una pietra appuntita in cima a un bastone: si colpisce da lontano!"},
+  fibre:{era:0,carta:"corda",traccia:"raccolte",soglia:5,rete:5,chi:["lia","sella"],nome:"Fibre intrecciate",
+    indizio:"Tra i cespugli ci sono steli lunghi e forti che non si spezzano…",
+    idea:"Se intreccio questi steli diventano una corda che regge tutto."},
+  ago:{era:0,carta:"ago",traccia:"cacce",soglia:5,rete:6,nome:"L'ago d'osso",
+    indizio:"Le ossa della caccia restano sparse vicino al fuoco: qualcuno le guarda…",
+    idea:"Un osso sottile con un buco: posso cucire le pelli!"},
+  carneFuoco:{era:0,carta:"spiedo",traccia:"cacceFuoco",soglia:2,rete:6,nome:"Carne sul fuoco",
+    indizio:"La carne vicino alle braci ha un profumo diverso…",
+    idea:"Un bastone sopra le braci e la carne si cuoce tutta, piano."},
+  freddo:{era:0,carta:"fossa",traccia:"inverno",soglia:1,rete:7,nome:"Il freddo che conserva",
+    indizio:"D'inverno il cibo nel deposito non va a male così in fretta…",
+    idea:"Se scaviamo una fossa nel ghiaccio, il cibo dura tutto l'anno!"},
+  vento:{era:0,carta:"paravento",traccia:"nottiFredde",soglia:2,rete:6,nome:"Riparo dal vento",
+    indizio:"Nelle notti fredde il vento spegne il calore del fuoco…",
+    idea:"Canne intrecciate in piedi: il vento si ferma e il fuoco scalda di più."},
+  pesci:{era:0,carta:"rete",traccia:"pesca",soglia:2,rete:5,nome:"L'acqua è piena di pesci",
+    indizio:"Al fiume i pesci passano a gruppi, tutti insieme…",
+    idea:"Una rete di fibre e ne prendiamo tanti in una volta sola!"},
+  api:{era:0,carta:"miele",traccia:"raccolte",soglia:10,rete:6,nome:"Le api nel tronco",
+    indizio:"Nel bosco delle bacche ronza qualcosa dentro un tronco cavo…",
+    idea:"Con il fumo le api si calmano: il miele è nostro!"},
+  racconto:{era:0,carta:"cerchio",traccia:"serate",soglia:3,rete:6,chi:["tam"],nome:"Il racconto",
+    indizio:"Le sere attorno al fuoco diventano sempre più lunghe e piene di storie…",
+    idea:"Sediamoci in cerchio: ogni storia raccontata resta a tutti."},
+  ocra:{era:0,carta:"pittura",traccia:"giorniCerchio",soglia:6,rete:7,nome:"Ocra sulle mani",
+    indizio:"Nel Cerchio qualcuno disegna con il dito nella terra rossa…",
+    idea:"La terra rossa resta sulle mani… e sulla roccia!"},
+  canale:{era:1,carta:"canale",traccia:"raccoltiGrano",soglia:3,rete:8,nome:"L'acqua nel campo",
+    indizio:"Dove la terra è bagnata il grano cresce più alto…",
+    idea:"Scaviamo un solco dal fiume: l'acqua arriva da sola al campo!"},
+  macina:{era:1,carta:"mulino",traccia:"raccoltiGrano",soglia:6,rete:9,nome:"Il grano diventa farina",
+    indizio:"I chicchi schiacciati tra due pietre diventano polvere bianca…",
+    idea:"Una pietra che gira sopra un'altra: farina per tutti!"},
+  animali:{era:1,carta:"stalla",traccia:"cacceRecinto",soglia:4,rete:9,nome:"Animali che restano",
+    indizio:"Gli animali vicino al recinto non scappano più così in fretta…",
+    idea:"E se li tenessimo qui, al riparo? Latte e lana ogni giorno."}
+};
+var SCOPERTE_ORDINE=Object.keys(SCOPERTE);
+var SCOP_CARTA={};SCOPERTE_ORDINE.forEach(function(id){SCOP_CARTA[SCOPERTE[id].carta]=id});
+function scopSanitize(d){
+  d=d||{};
+  var out={fatte:{},tracce:{},chi:{},ultimoGiorno:typeof d.ultimoGiorno==="number"?d.ultimoGiorno:-1,nuove:Math.max(0,d.nuove|0)};
+  if(d.fatte)for(var k in d.fatte)if(SCOPERTE[k])out.fatte[k]=d.fatte[k];
+  if(d.tracce)for(var t in d.tracce)out.tracce[t]=Math.max(0,+d.tracce[t]||0);
+  if(d.chi)for(var c in d.chi)out.chi[c]=Object.assign({},d.chi[c]);
+  return out;
+}
+function scopState(){if(!state.scoperte)state.scoperte=scopSanitize(null);return state.scoperte}
+function scopFatta(id){return !!scopState().fatte[id]}
+function scopBlocca(cardId){var sid=SCOP_CARTA[cardId];return !!sid&&!scopFatta(sid)}
+function scopTraccia(t,h){
+  if(!state||!state.started)return;
+  var sc=scopState();
+  sc.tracce[t]=(sc.tracce[t]||0)+1;
+  if(h&&h.id){sc.chi[t]=sc.chi[t]||{};sc.chi[t][h.id]=(sc.chi[t][h.id]||0)+1}
+}
+function scopNuovoGiorno(){
+  if(!state||!state.started||!bothPlaced())return;
+  if(firePos()&&HUMANS.length>=2)scopTraccia("serate",null);
+  if(countType("cerchio"))scopTraccia("giorniCerchio",null);
+  if(state.season>=2&&firePos())scopTraccia("nottiFredde",null);
+  if(state.season===3&&countType("deposito")&&state.stocks.cibo>=3)scopTraccia("inverno",null);
+}
+function scopProgresso(id){
+  var d=SCOPERTE[id];return clamp((scopState().tracce[d.traccia]||0)/d.soglia,0,1);
+}
+function scopPronta(id){
+  var d=SCOPERTE[id],card=CARDS[d.carta];
+  if(scopFatta(id)||d.era>state.eraStage||!card)return null;
+  if(!cardReqMet(card))return null;
+  if(card.evolves&&countType(card.evolves)<1)return null;
+  if(scopProgresso(id)>=1)return "traccia";
+  if(state.level>=d.rete)return "viandante";
+  return null;
+}
+function scopChi(id){
+  var d=SCOPERTE[id],adulti=HUMANS.filter(function(h){return h.profile&&h.profile.age>=12});
+  if(!adulti.length)return null;
+  if(d.chi)for(var i=0;i<d.chi.length;i++){var pref=adulti.filter(function(h){return h.id===d.chi[i]})[0];if(pref)return pref}
+  var conta=scopState().chi[d.traccia]||{},best=null,bv=0;
+  adulti.forEach(function(h){if((conta[h.id]||0)>bv){bv=conta[h.id];best=h}});
+  return best||adulti[Math.floor(Math.random()*adulti.length)];
+}
+function scopOverlayOpen(){var o=$("scopOverlay");return !!(o&&o.classList.contains("show"))}
+/* carte già possedute (vecchi salvataggi, desideri, prove) contano come scoperte, in silenzio */
+function scopAllinea(){
+  var sc=scopState();
+  SCOPERTE_ORDINE.forEach(function(id){
+    var c=SCOPERTE[id].carta;
+    if(!sc.fatte[id]&&(state.owned[c]||state.tools[c]||countType(c)>0))sc.fatte[id]={giorno:null,chi:null,prima:true};
+  });
+}
+function scopTick(){
+  if(!state||!state.started||!bothPlaced())return;
+  scopAllinea();
+  var sc=scopState();
+  if(sc.ultimoGiorno===state.time.day)return;
+  if(anyOverlayOpen()||scopOverlayOpen())return;
+  /* prima le idee nate dalla vita della cittadina, poi quelle portate dai viandanti */
+  var pronte=SCOPERTE_ORDINE.filter(function(id){return scopPronta(id)==="traccia"});
+  if(!pronte.length)pronte=SCOPERTE_ORDINE.filter(function(id){return scopPronta(id)==="viandante"});
+  if(pronte.length)applyOrder({t:"scoperta",id:pronte[0]});
+}
+ORDER_RULES.scoperta=function(o){
+  return !!SCOPERTE[o.id]&&!!scopPronta(o.id)&&scopState().ultimoGiorno!==state.time.day;
+};
+ORDER_EXEC.scoperta=function(o){
+  var d=SCOPERTE[o.id],card=CARDS[d.carta],sc=scopState(),viandante=scopPronta(o.id)==="viandante";
+  var h=viandante?null:scopChi(o.id);
+  sc.fatte[o.id]={giorno:state.time.day,chi:h?h.id:null,viandante:viandante};
+  sc.ultimoGiorno=state.time.day;sc.nuove++;
+  var gia=(card.tool&&state.tools[d.carta])||(card.unique&&state.owned[d.carta]);
+  if(!gia)grantCard(d.carta,"scoperta: "+d.nome,true);
+  if(h){
+    say(h,d.idea,5.5);
+    var pp=h.g.position;burst(pp.x,1.9,pp.z,0xffe08a,18,1.2,1.1,0.14,0.4);
+    try{remember(h,"scoperta","la scoperta: "+d.nome.toLowerCase(),6,{})}catch(e){}
+    diaryAdd(h.def.name+" ha scoperto: "+d.nome+". "+d.idea);
+    toast("Scoperta! "+h.def.name+": "+d.nome+". Nuova carta in mano: "+card.name+".",6400);
+  }else{
+    diaryAdd("Un viandante di passaggio racconta di gente lontana che sa fare così: "+d.nome+". Ora lo sa fare anche la cittadina.");
+    toast("Un viandante ha portato un'idea: "+d.nome+". Nuova carta in mano: "+card.name+".",6400);
+  }
+  SFX.unlock();gainXP(12,"scoperta");
+  scopBadge();renderAll();saveGame(true);
+};
+
+/* ---------- Libro delle Scoperte: una scheda per era, pagine, niente scorrimento ---------- */
+var scopUI={era:0,page:0};
+function scopArt(cardId){
+  var face=(typeof stoneFaces!=="undefined"&&stoneFaces[cardId])?'<img src="'+stoneFaces[cardId]+'" alt="">':cardArtPremium(cardId);
+  return '<div class="scArt">'+face+'</div>';
+}
+function scopStadio(id){
+  var p=scopProgresso(id);
+  return p<=0?"Ancora nessuno ci ha pensato.":p<0.5?"Qualcuno ci ha fatto caso.":p<0.85?"Ci stanno pensando…":"Manca poco!";
+}
+function scopCard(id){
+  var d=SCOPERTE[id],card=CARDS[d.carta],f=scopState().fatte[id];
+  if(f){
+    var chi=f.chi&&humanById(f.chi)?humanById(f.chi).def.name:null;
+    var quando=f.prima?"Già nota alla cittadina":f.viandante?"Giorno "+f.giorno+" · portata da un viandante":"Giorno "+f.giorno+(chi?" · "+chi:"");
+    return '<div class="bCard scCard fatta era'+d.era+'">'+scopArt(d.carta)
+      +'<div class="bHead"><div class="bNm">'+d.nome+'</div><div class="bMeta">'+ERA_SHORT[d.era]+' · porta: '+card.name+'</div></div>'
+      +'<div class="bEf">«'+d.idea+'»</div><div class="bHave">'+quando+'</div></div>';
+  }
+  if(d.era>state.eraStage)
+    return '<div class="bCard scCard lontana locked era'+d.era+'">'+scopArt(d.carta)
+      +'<div class="bHead"><div class="bNm">? ? ?</div><div class="bMeta">'+ERA_SHORT[d.era]+' · lontana</div></div>'
+      +'<div class="bHave">Un\'era nuova porterà altre idee.</div></div>';
+  return '<div class="bCard scCard vicina era'+d.era+'">'+scopArt(d.carta)
+    +'<div class="bHead"><div class="bNm">? ? ?</div><div class="bMeta">'+ERA_SHORT[d.era]+' · da scoprire</div></div>'
+    +'<div class="bEf">'+d.indizio+'</div><div class="bHave">'+scopStadio(id)+'</div></div>';
+}
+function scopEre(){var e=[];SCOPERTE_ORDINE.forEach(function(id){var x=SCOPERTE[id].era;if(e.indexOf(x)<0)e.push(x)});return e.sort()}
+function renderScoperte(){
+  var ere=scopEre();if(ere.indexOf(scopUI.era)<0)scopUI.era=ere[0];
+  var fatte=SCOPERTE_ORDINE.filter(scopFatta).length;
+  $("scopNow").textContent="La cittadina ha fatto "+fatte+" scoperte su "+SCOPERTE_ORDINE.length+". Le idee nascono da quello che fanno gli abitanti: continua a vivere e arriveranno.";
+  $("scopTabs").innerHTML=ere.map(function(e){
+    var ids=SCOPERTE_ORDINE.filter(function(id){return SCOPERTE[id].era===e});
+    return '<button class="tab'+(scopUI.era===e?" active":"")+'" data-act="era" data-v="'+e+'">'+ERA_SHORT[e]+'<span class="n">'+ids.filter(scopFatta).length+'/'+ids.length+'</span></button>';
+  }).join("");
+  var ids=SCOPERTE_ORDINE.filter(function(id){return SCOPERTE[id].era===scopUI.era});
+  var size=benchPageSize(),pages=Math.max(1,Math.ceil(ids.length/size));
+  scopUI.page=clamp(scopUI.page,0,pages-1);
+  $("scopBody").innerHTML='<div class="benchGrid">'+ids.slice(scopUI.page*size,scopUI.page*size+size).map(scopCard).join("")+'</div>';
+  $("scopPager").innerHTML=pages>1
+    ?'<button class="bBtn" data-act="page" data-d="-1"'+(scopUI.page<=0?" disabled":"")+' aria-label="Pagina precedente">◀</button><span>'+(scopUI.page+1)+' / '+pages+'</span><button class="bBtn" data-act="page" data-d="1"'+(scopUI.page>=pages-1?" disabled":"")+' aria-label="Pagina successiva">▶</button>'
+    :"";
+}
+function openScoperte(){
+  if(!state||!state.started)return;
+  scopUI.era=Math.min(state.eraStage,scopEre()[scopEre().length-1]);scopUI.page=0;
+  scopState().nuove=0;scopBadge();
+  renderScoperte();$("scopOverlay").classList.add("show");
+}
+function scopBadge(){var b=$("scopBtn");if(b)b.classList.toggle("hasNew",!!(state&&state.scoperte&&state.scoperte.nuove))}
+(function(){
+  document.body.insertAdjacentHTML("beforeend",
+    '<div class="overlay" id="scopOverlay" role="dialog" aria-modal="true" aria-labelledby="scopTitle">'
+    +'<div class="panel benchPanel"><div class="sub">Le idee nate dalla vita della cittadina</div>'
+    +'<h2 id="scopTitle">Libro delle Scoperte</h2><div class="benchRule" aria-hidden="true"></div>'
+    +'<div class="benchNow" id="scopNow"></div><div class="benchTabs" id="scopTabs"></div>'
+    +'<div id="scopBody"></div><div class="benchPager" id="scopPager"></div>'
+    +'<button class="bigBtn" id="scopCloseBtn">Torna alla cittadina</button></div></div>');
+  var css=document.createElement("style");
+  css.textContent='.scCard .scArt{height:62px;border-radius:7px;overflow:hidden;margin-bottom:6px;border:1px solid rgba(255,235,200,.18)}'
+    +'.scCard .scArt img,.scCard .scArt svg{width:100%;height:100%;object-fit:cover;display:block}'
+    +'.scCard.vicina .scArt{filter:grayscale(1) brightness(.42)}.scCard.lontana .scArt{filter:brightness(0) opacity(.4)}'
+    +'.scCard.fatta{box-shadow:0 0 0 1px rgba(255,224,138,.35),inset 0 0 18px rgba(255,224,138,.08)}'
+    +'#scopOverlay .scCard .bEf{font-style:italic;display:-webkit-box;-webkit-line-clamp:3;padding-top:4px}'+'@media (max-width:760px){#scopOverlay .scCard .bEf{font-size:11px;line-height:1.25;padding:3px 6px 0}}'
+    +'#scopBtn.hasNew{box-shadow:0 0 0 2px #ffe08a,0 0 14px rgba(255,224,138,.55)}'
+    +'@media (max-width:760px){.scCard .scArt{height:44px}#scopBtn,#albumBtn{font-size:0;gap:0;padding-left:11px;padding-right:11px}#scopBtn svg,#albumBtn svg{width:19px;height:19px;margin:0}}';
+  document.head.appendChild(css);
+  var ab=$("albumBtn");
+  if(ab){
+    var b=ab.cloneNode(true);b.id="scopBtn";b.title="Libro delle Scoperte: le idee nate dalla vita della cittadina";
+    b.innerHTML='<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 3a6 6 0 0 1 3.5 10.9V17h-7v-3.1A6 6 0 0 1 12 3Z" fill="none" stroke="currentColor" stroke-width="1.8"/><path d="M9.5 20h5" stroke="currentColor" stroke-width="1.8" stroke-linecap="round"/></svg>Scoperte';
+    ab.parentNode.insertBefore(b,ab.nextSibling);
+    b.addEventListener("click",function(){ensureAudio();SFX.card();openScoperte()});
+  }
+  $("scopCloseBtn").addEventListener("click",function(){$("scopOverlay").classList.remove("show")});
+  $("scopOverlay").addEventListener("click",function(e){
+    var t=e.target.closest&&e.target.closest("button[data-act]");if(!t||t.disabled)return;
+    var act=t.getAttribute("data-act");
+    if(act==="era"){scopUI.era=+t.getAttribute("data-v");scopUI.page=0;SFX.card()}
+    else if(act==="page"){scopUI.page+=parseInt(t.getAttribute("data-d"),10);SFX.card()}
+    renderScoperte();
+  });
+})();
+/* ================= fine SCOPERTE S1 ================= */
+
 
 
 
@@ -17190,6 +17423,10 @@ var DEV_ACTIONS=[
     ["Bisogni al massimo",function(){HUMANS.forEach(function(h){for(var k in h.needs)h.needs[k]=100})}],
     ["Viandante ora",function(){state.wanderer.cooldown=0;if(!state.wanderer.accepted){$("devOverlay").classList.remove("show");showWanderer();return "skip"}}],
     ["Desiderio ora",function(){state.desire.cooldown=0}],
+    ["Scoperta ora",function(){var sc=scopState();sc.ultimoGiorno=-1;
+      var id=SCOPERTE_ORDINE.filter(function(k){var d=SCOPERTE[k];return !scopFatta(k)&&d.era<=state.eraStage&&cardReqMet(CARDS[d.carta])&&!(CARDS[d.carta].evolves&&countType(CARDS[d.carta].evolves)<1)})[0];
+      if(id)sc.tracce[SCOPERTE[id].traccia]=Math.max(sc.tracce[SCOPERTE[id].traccia]||0,SCOPERTE[id].soglia);
+      $("devOverlay").classList.remove("show");scopTick();return "skip"}],
     ["Salva ora",function(){saveGame(true)}]]}
 ];
 function renderDev(){
@@ -17242,7 +17479,7 @@ function saveGame(silent){
       projects:state.projects,nextProjectId:state.nextProjectId,
       tools:state.tools,discovery:state.discovery,discovery2:state.discovery2,obj:state.obj,
       diary:state.diary,playSec:state.playSec,happyBonus:state.happyBonus,stats:state.stats,
-      stocks:state.stocks,craft:state.craft,ere:state.ere,bonds:state.bonds,wanderer:state.wanderer,time:state.time,
+      stocks:state.stocks,craft:state.craft,ere:state.ere,scoperte:state.scoperte,bonds:state.bonds,wanderer:state.wanderer,time:state.time,
       turns:placed.map(function(p){return p?turns(p.turn):0}),
       desireCooldown:state.desire.cooldown,desireLastFesta:state.desire.lastFesta,desireWho:state.desire.who,
       placed:placed.map(function(p){return p?p.type:null})
@@ -17303,6 +17540,7 @@ function restoreFromSave(data){
   state.food=foodSanitize(data.food,state.stocks.cibo);
   state.craft=craftSanitize(data.craft);
   state.ere=ereSanitize(data.ere);
+  state.scoperte=scopSanitize(data.scoperte);
   state.bonds=Object.assign({ugo_lia:34,ugo_bram:12,lia_bram:12},data.bonds||{});
   state.wanderer=Object.assign(state.wanderer,data.wanderer||{});
   state.time=Object.assign({day:1,t:0.34,speed:1,prevSpeed:1},data.time||{});
