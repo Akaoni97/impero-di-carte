@@ -175,3 +175,15 @@ Regola di sicurezza: una carta chiede solo materiali che la cittadina **può sem
 - Nelle carte in mano i materiali lavorati si vedono con il loro simbolo.
 - La tabella è `CRAFT_CARD_COSTS` in `index.html` e si ritocca facilmente. **@Kael:** è il tuo bilanciamento, rivedila pure.
 - Verificato in headless: Casa di Fango senza Banco consegna legno e pietra e aspetta le fibre (nessuna pietra al loro posto); con il Banco ordina 2 fibre e si costruisce; nel Bronzo la Casa di Mattoni ottiene la paglia e si costruisce. MANUAL TEST REQUIRED.
+
+## 10. Era del Ferro al Banco (E2, 22/12/2026)
+- **Materiali:**
+  - **Carbone di legna:** 3 legno. Si impara con la Carbonaia.
+  - **Ferro battuto:** 2 pietra e 1 carbone. Si impara con il Bassofuoco.
+  - **Chiodi:** 1 ferro. Si imparano con la Fucina.
+- **Utilità:**
+  - **Cardini e Chiodi:** 3 chiodi. Cantieri ×1,15.
+  - **Lanterne di Ferro:** 1 ferro e 2 carbone. La cittadina produce anche di sera, +3 felicità.
+  - **Pentole di Ferro:** 2 ferro. +1 cibo a ogni raccolto.
+- **Novità generale:** il Banco ordina da solo i lavorati che servono ad altri lavori del Banco, non solo quelli dei cantieri. Per esempio, i chiodi fanno partire il ferro battuto, che fa partire il carbone. Gli ordini automatici sono segnati come "per cantiere", uno per ricetta, e restano dentro il limite della coda (5).
+- Dettagli e verifiche in `ERE.md`, sezione E2.

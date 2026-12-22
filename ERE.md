@@ -1,6 +1,6 @@
 # ERE — Impero di Carte: dall'età della pietra all'impero
 
-Reparto: Claude (progetto) · Stato: **E1 (Bronzo completo) FATTA e su main**; Ferro, Città e Impero da fare.
+Reparto: Claude (progetto) · Stato: **E1 (Bronzo completo) ed E2 (Ferro) FATTE e su main**; Città e Impero da fare.
 
 **Decisione di Nicholas (22/12/2026): 6 ere.** Età della Pietra → Agricoltura → Bronzo → Ferro → Città → Impero. L'Età del Rame è storicamente reale, ma è esclusa perché nel gioco sarebbe troppo simile al Bronzo.
 
@@ -58,7 +58,7 @@ Campi, pozzo, forno, case di fango e paglia, mulino a mano, mercatino. Territori
 - **Territorio:** C1 Cave orientali (rame e stagno) e C3 Foce e approdo.
 - **Passaggio al Ferro:** livello 9 + Forgia + Casa di Mattoni + Porto o Carro + scoperta "la pietra rossa" (minerale di ferro).
 
-### 4 · Ferro (nuova: ~16 carte)
+### 4 · Ferro (**fatto in E2, 22/12/2026**: 15 carte, vedi sotto)
 - **Tema:** il ferro forgiato rende tutto più robusto: campi più ricchi, villaggio fortificato, prime monete vere.
 - **Carte:** Fucina del Fabbro, Bassofuoco (forno per il ferro), Carbonaia, Aratro di Ferro, Falce di Ferro, Mulino ad Acqua, Casa di Pietra, Mura di Pietra, Torre di Guardia, Ponte di Pietra, Pascolo Recintato, Zecca, Fiera del Ferro (evento), il Fabbro Errante (viandante).
 - **Scoperta-bivio:** *Ferro Dolce* (attrezzi e cantieri più veloci) oppure *Acqua che Muove* (mulini ad acqua: farina e assi senza fatica).
@@ -103,7 +103,53 @@ Nicholas ha detto di procedere con le proposte del documento. Rispetto alla list
 - **Banco:** il materiale **Tessuti** (2 fibre, serve il Tessitore) e l'utilità **Vesti di lana** (3 tessuti: il calore scende circa il 28% più piano).
 - **Modelli 3D:** costruiti a partire da quelli esistenti (forno, casa, mattoni, pozzo, stalla, totem, strada, porto). **@Codex:** sono da rifinire e servono le illustrazioni delle carte.
 - **Verificato in headless:** le carte compaiono nella Slot solo dal Bronzo, si costruiscono tutte, gli effetti sono misurati con e senza l'edificio, il bivio si offre dopo la Forgia, non si sceglie due volte ed è salvato, e Tessuti e Vesti vengono fabbricati davvero. Il resto del gioco è invariato. MANUAL TEST REQUIRED.
-- **Nota:** il passaggio dal Bronzo al Ferro arriverà con E2.
+- **Nota:** il passaggio dal Bronzo al Ferro è arrivato con E2.
+- **Correzione in E2:** le 7 carte del Bronzo che escono dalla Slot non entravano nel registro `ROSTER`, che si costruisce prima di loro. Quindi la Slot non le proponeva e l'Album non le mostrava: si ottenevano solo dal bivio. Ora il registro si completa alla fine e le include tutte, Banco compreso. Il test di E1 controllava la carta da sola e non il registro: per questo non l'aveva visto.
+
+### E2 · cosa è entrato nel gioco (22/12/2026)
+Nicholas ha detto di procedere. **Passaggio dal Bronzo:** livello 9, Forgia, Casa di Mattoni, Porto oppure Carro. All'arrivo c'è la scoperta "la pietra rossa": banner, diario, esperienza e un giro di Slot. Il Fabbro Errante (viandante) è assegnato a Codex, in `LAVORI-CODEX.md`.
+
+**Catena garantita del ferro** (carte che arrivano da sole, così l'era non si blocca mai):
+1. all'arrivo dell'era: Carbonaia e Bassofuoco;
+2. quando sono costruite tutte e due: Fucina del Fabbro;
+3. dopo la Fucina: Mulino ad Acqua.
+
+| Carta | Costo | Effetto |
+|---|---|---|
+| Carbonaia (garantita) | 6 legno, 2 pietra | Banco: Carbone di legna |
+| Bassofuoco (garantita) | 6 pietra, 2 selce, 1 paglia | Banco: Ferro battuto |
+| Fucina del Fabbro (garantita) | 4 legno, 6 pietra, 2 carbone | Banco: Chiodi; sblocca le carte di ferro; +2 felicità |
+| Mulino ad Acqua (garantita) | 7 legno, 5 pietra, 2 chiodi | +3 cibo a ogni raccolto |
+| Aratro di Ferro (attrezzo) | 2 legno, 2 ferro | +2 cibo per campo di grano |
+| Falce di Ferro (attrezzo) | 1 legno, 1 ferro | +1 cibo per campo di grano |
+| Casa di Pietra (si ripete) | 3 legno, 8 pietra, 1 chiodi | +3 felicità ciascuna |
+| Mura di Pietra | 10 pietra, 1 ferro | +6 felicità |
+| Torre di Guardia | 4 legno, 6 pietra, 1 selce | Viandanti più spesso (×1,2), +2 felicità |
+| Ponte di Pietra | 8 pietra, 1 selce | Cantieri più rapidi (×1,1) |
+| Pascolo Recintato | 6 legno, 2 fibre | +2 cibo a ogni raccolto, a volte pelli, +2 felicità |
+| Zecca | 6 pietra, 2 ferro | Il mercatino rende 2 in più |
+| Fiera del Ferro (evento) | — | Cibo condiviso, legami, esperienza |
+| Ferro Dolce (bivio) | 1 legno, 2 ferro | Cantieri ×1,2 e Banco il 20% più svelto |
+| Ruota ad Acqua (bivio) | 6 legno, 4 pietra, 2 chiodi | +1 farina e +1 assi a ogni raccolto |
+
+- Le carte che costano ferro o chiodi escono solo dopo la Fucina, quindi il Banco sa sempre farli. Sono tutte nella Slot dall'era 3, tranne le garantite e quelle del bivio.
+- **Bivio del Ferro:** dopo la Fucina si sceglie tra *Ferro Dolce* e *L'Acqua che Muove* (ordine `bivio` con `era:"ferro"`, salvato in `state.ere.ferro`).
+- **Banco:**
+  - materiali: **Carbone** (3 legno), **Ferro battuto** (2 pietra e 1 carbone), **Chiodi** (1 ferro);
+  - utilità: **Cardini e Chiodi** (cantieri ×1,15), **Lanterne di Ferro** (la cittadina produce anche di sera, +3 felicità), **Pentole di Ferro** (+1 cibo a ogni raccolto).
+- **Il Banco ora chiede da solo anche i lavorati che servono ad altri lavori del Banco.** Prima lo faceva solo per i cantieri. Esempio: se ordini dei chiodi senza ferro, si mette in coda il ferro battuto e, se manca, anche il carbone.
+- **Aspetto:** carte in ferro brunito (cornice grigia, cuciture chiare), Altare di Ferro Brunito nella Slot, "Ferro" nella barra in alto e al Banco.
+- **Modelli 3D:** provvisori, montati sugli edifici esistenti. **@Codex:** vedi `LAVORI-CODEX.md`.
+- **Pannello di Prova (F8):** nuovi pulsanti "Ferro" (salto d'era) e "Bivio Ferro"; "Tutte le ricette" costruisce anche la catena del ferro.
+- **Verificato in headless** (Chrome, test `ferro_test`):
+  - 15/15 carte nel registro; nessuna nella Slot prima del Ferro; nella Slot del Ferro le 9 previste;
+  - il passaggio non scatta senza Porto né Carro e scatta con il Porto; la catena garantita arriva nell'ordine giusto e tutti gli 11 edifici si costruiscono;
+  - effetti misurati con e senza: felicità 47 → 62, Mulino +3 cibo, Ruota +1 farina e +1 assi, Aratro +2, Falce +1, Pentole +1, Lanterne 0 → 10 cibo di notte, Zecca +2;
+  - chiodi ordinati da zero: il Banco mette in coda da solo ferro e carbone e li consegna;
+  - l'Aratro di Ferro viene fabbricato davvero; la Fiera funziona;
+  - il bivio non si offre prima della Fucina, non si sceglie due volte e resta dopo la ricarica.
+- **Verificato a schermo:** Pannello di Prova senza scorrimento a 1280×650 e 390×844. Test di Pietra, Bronzo, costi e scorta minima invariati.
+- **Non misurati ma presenti nel codice:** Cardini, Ferro Dolce e Ponte di Pietra (velocità dei cantieri), Torre di Guardia (viandanti). MANUAL TEST REQUIRED.
 
 ## 5. Ritmo indicativo (da bilanciare con Kael)
 | Era | Livelli | Carte | Durata di gioco (stima) |
@@ -133,4 +179,4 @@ Fette: E1 completare il Bronzo → E2 Ferro → E3 Città → E4 Impero → E5 e
 2. Vanno bene le **scoperte-bivio** (Ruota/Vela, Ferro Dolce/Acqua che Muove, Scrittura/Legge, Strade/Mare)?
 3. **Finale**: va bene il Monumento dell'Impero con l'epilogo, e poi il gioco libero?
 4. **Territori**: le ere aprono i territori della tavola (da concordare con Kael)?
-5. ~~Da dove partiamo~~: E1 fatta. Prossima: **E2 Ferro**.
+5. ~~Da dove partiamo~~: E1 ed E2 fatte. Prossima: **E3 Città**.
