@@ -18,7 +18,7 @@ Apri `index.html` in un browser (PC consigliato). Parti da un campo vuoto con le
 - Pannello di Prova (tasto F8): scorciatoie per i playtest.
 
 ## Squadra
-Istruzioni per le IA in `AGENTS.md`, registro in `IN-CORSO.md`. Lavori assegnati a Codex: `LAVORI-CODEX.md`.
+Istruzioni per le IA in `AGENTS.md`, registro in `IN-CORSO.md`. Lavori assegnati: `LAVORI-CODEX.md` (Codex) e `LAVORI-KAEL.md` (Kael).
 
 ## Stato
 Prototipo in sviluppo attivo: diorama 3D low poly materico, circa 120 carte dalla Pietra all'Impero, con epilogo, giorno/notte, stagioni, scorte fisiche, salvataggio locale.

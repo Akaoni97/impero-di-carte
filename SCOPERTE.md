@@ -313,3 +313,34 @@ Nicholas ha scelto di procedere con S4. **Ogni passaggio d'era ora chiede un num
   I test delle ere sono stati aggiornati: segnano le scoperte come fatte, perché ora servono per passare. Tutti gli altri test sono invariati. MANUAL TEST REQUIRED.
 - **@Kael:** il ritmo delle ere è cambiato (livelli e scoperte richieste). È nella tua area: rivedi la tabella qui sopra.
 - **Resta:** S5, l'evoluzione visibile (case sul posto, strade, vestiti), con Codex e Kael.
+
+## 11. S5 · l'evoluzione che si vede, divisa fra tre (22/12/2026)
+Nicholas: «dividi il lavoro per tutte e tre e lavoriamo sulla S5».
+
+| Chi | Cosa | Dove | Stato |
+|---|---|---|---|
+| **Claude** | Logica: case e strade che crescono sul posto, scena di rinnovo al passaggio, agganci per gli altri | `index.html`, blocco `SCOPERTE · S5` | **Fatto, su main** |
+| **Codex** | Vestiti e attrezzi per era, case che crescono riconoscibili, strade in tre materiali, scena di rinnovo più bella | `LAVORI-CODEX.md`, lavoro 8 | Da fare |
+| **Kael** | Abitanti che invecchiano e figli che prendono il mestiere (K1), sentieri del terreno che cambiano materiale (K2), bilanciamento di ere, scoperte e crescite (K3) | `LAVORI-KAEL.md` | Da fare |
+
+**La parte di Claude, nel gioco:**
+- **Crescita sul posto (`cresceSu`):** queste carte si giocano su un lotto libero oppure sopra l'edificio da cui crescono, e il cantiere nasce sullo stesso lotto:
+  - Casa di Pietra sopra la Casa di Mattoni;
+  - Casa a Due Piani sopra la Casa di Pietra;
+  - Strada Lastricata sopra Strada di Pietra o Sentiero;
+  - Strada Consolare sopra la Strada Lastricata.
+
+  Con le evoluzioni che c'erano già (Tenda → Capanna → Casa di Fango → Casa di Mattoni, Sentiero → Strada di Pietra) la casa di una famiglia può crescere dalla tenda alla casa a due piani senza cambiare posto. Il testo della carta lo spiega.
+- **Scena di rinnovo:** al passaggio d'era la telecamera fa un giro lento sulla cittadina (circa 3,6 s) e compaiono scintille del colore dell'era su ogni edificio. Poi arriva la pagina della grande scoperta.
+- **Agganci per Codex e Kael:**
+  - l'evento `impero:era` (`detail.era`, `detail.vestiti`);
+  - l'evento `impero:scoperta` (`detail.id`, `carta`, `chi`, `viandante`);
+  - `eraVestiti()` (0–5).
+- **Verificato in headless** (test `s5_test`):
+  - la Casa di Pietra si può giocare sopra la Casa di Mattoni e su un lotto libero, ma non sopra la Fucina;
+  - giocata dalla mano, il cantiere nasce sul lotto della casa; finito, il lotto ha la Casa di Pietra e la Casa di Mattoni non c'è più;
+  - la Casa a Due Piani cresce sopra la Casa di Pietra;
+  - la Strada Lastricata si può giocare sul Sentiero;
+  - la telecamera parte con il giro e i due eventi arrivano.
+
+  I test delle scoperte, delle ere e del Pannello sono invariati. Il giro di telecamera va visto a mano: in headless i fotogrammi sono lenti. MANUAL TEST REQUIRED.

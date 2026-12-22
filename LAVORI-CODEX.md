@@ -83,6 +83,21 @@ Le miniature 3D di `carbone`, `ferro`, `chiodi`, `cardini`, `lanterne`, `pentole
 
 **Fatto quando:** il momento eureka si nota anche senza leggere il messaggio, e il Libro ha le sue illustrazioni, senza scorrimento a 1366×768, 1280×650 e 390×844.
 
+### 8. S5 · L'evoluzione che si vede (nuovo, 22/12/2026) ☐
+**Perché:** Nicholas ha chiesto di dividere S5 tra tutti e tre (`SCOPERTE.md` §11). Tu fai la parte visiva, Claude ha fatto la logica, Kael fa persone, strade del terreno e bilanciamento (`LAVORI-KAEL.md`).
+
+**Cosa fare:**
+- **Vestiti e attrezzi per era sugli abitanti:** pelli (Pietra), lana grezza (Agricoltura), tessuti tinti e bronzo (Bronzo), ferro e cuoio (Ferro), tuniche (Città), porpora e oro (Impero). Usa `eraVestiti()` (0–5) e ascolta l'evento `impero:era` su `document` per aggiornarli al passaggio. Vale anche per i 6 viandanti comuni e per la galleria del menu.
+- **Case che crescono sul posto:** la catena è Tenda → Capanna → Casa di Fango → Casa di Mattoni → Casa di Pietra → Casa a Due Piani. Le ultime due si possono giocare sopra la casa precedente (`cresceSu`). Quando una casa cresce si deve riconoscere che è la stessa che si è ingrandita: stessa pianta, stesso orientamento, piano o materiali aggiunti. I modelli sono nei blocchi `ERE · E2` ed `ERE · E3`, insieme al lavoro 3.
+- **Strade per materiale:** terra battuta, pietra e lastricato. Kael decide dove e quando i sentieri del terreno cambiano (K2), tu come si vedono. Anche le carte strada (Strada di Pietra, Strada Lastricata, Strada Consolare) si giocano una sopra l'altra.
+- **Scena di rinnovo:** al passaggio d'era Claude ha messo un giro di telecamera di circa 3,6 s e scintille sugli edifici (`scenaRinnovo`). Se vuoi, aggiungi la parte bella: tetti e muri che cambiano materiale mentre la camera gira, luce calda.
+
+**Fatto quando:**
+- con F8 (salti d'era) gli abitanti cambiano vestiti a ogni era;
+- una casa cresciuta si riconosce come la stessa casa;
+- le strade hanno tre materiali;
+- tutto resta fluido sul PC di Nicholas (grafica integrata) e sul Redmi.
+
 ---
 
 ## Per sapere cosa c'è già

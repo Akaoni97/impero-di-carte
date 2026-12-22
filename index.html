@@ -14275,7 +14275,7 @@ function frame(now){if(document.getElementById('lifeView')?.open){lastFrame=now;
     lastFrame=now;clockTime+=dt;
     /* animazione Ricentra + movimento da tastiera (PC) */
     if(camAnim){
-      camAnim.t+=dt/0.65;
+      camAnim.t+=dt/(camAnim.dur||0.65);
       var ct=Math.min(1,camAnim.t),ce=ct*ct*(3-2*ct);
       camAz=lerp(camAnim.from.az,camAnim.to.az,ce);
       camPol=lerp(camAnim.from.pol,camAnim.to.pol,ce);
@@ -15145,6 +15145,7 @@ function isValidTarget(cardId,lotIndex,order){
   if(!order&&ui.source!=null)return lotIndex===ui.source||isFreeLot(lotIndex);
   var card=CARDS[cardId];
   if(card&&card.evolves)return !!(placed[lotIndex]&&placed[lotIndex].type===card.evolves&&!projectOnLot(lotIndex));
+  if(card&&card.cresceSu&&placed[lotIndex]&&card.cresceSu.indexOf(placed[lotIndex].type)>=0&&!projectOnLot(lotIndex))return true;
   return isFreeLot(lotIndex);
 }
 /* ---- Posizionamento Codex adattato alla tavola 60x60: lotti di terra/nucleo,
@@ -17503,6 +17504,45 @@ renderScoperte=function(){
   document.head.appendChild(css);
 })();
 /* ================= fine SCOPERTE S4 ================= */
+/* ================= SCOPERTE · S5 (parte di Claude): l'evoluzione si vede =================
+   - Case e strade crescono sul posto: la carta si può giocare su un lotto libero oppure sopra l'edificio
+     da cui cresce (stesso lotto, stessa famiglia). Catena delle case: Tenda → Capanna → Casa di Fango →
+     Casa di Mattoni → Casa di Pietra → Casa a Due Piani. Strade: Sentiero → Strada di Pietra → Strada
+     Lastricata → Strada Consolare.
+   - Al passaggio d'era la telecamera fa un giro lento sulla cittadina e scintille sugli edifici.
+   - Agganci per Codex: eventi "impero:era" e "impero:scoperta" su document, e eraVestiti(). */
+var CRESCITE={casaPietra:["mattoni"],casaDuePiani:["casaPietra"],stradaLastricata:["strada","sentiero"],stradaConsolare:["stradaLastricata"]};
+Object.keys(CRESCITE).forEach(function(id){
+  var c=CARDS[id];if(!c)return;
+  c.cresceSu=CRESCITE[id];
+  c.eff+=" Si gioca su un lotto libero, oppure sopra "+CRESCITE[id].map(function(t){return CARDS[t]?CARDS[t].name:t}).join(" o ")+": cresce sul posto.";
+});
+function eraVestiti(){return state?Math.min(5,state.eraStage):0}
+function impEvento(nome,dati){try{document.dispatchEvent(new CustomEvent(nome,{detail:dati}))}catch(e){}}
+function scenaRinnovo(n){
+  var c=firePos()||buildingPos("foro")||buildingPos("palazzo")||{x:0,z:0};
+  if(!REDUCED&&camTarget){
+    ui._userCam=true;
+    camAnim={t:0,dur:3.6,from:{az:camAz,pol:camPol,dist:camDist,x:camTarget.x,z:camTarget.z},
+      to:{az:camAz+1.15,pol:0.66,dist:clamp(24,9,maxZoomDistance()),x:c.x,z:c.z}};
+  }
+  var col=[0xd9a45b,0xc9b860,0xc98a3d,0x9aa4b0,0xf0ece2,0xe8c060][n]||0xffe08a;
+  placed.forEach(function(p,i){
+    if(!p)return;
+    setTimeout(function(){var lp=lotPos(i);burst(lp.x,1.4,lp.z,col,10,1.0,1.0,0.14,0.6)},400+Math.random()*2600);
+  });
+  impEvento("impero:era",{era:n,vestiti:eraVestiti()});
+}
+var _scopGrande=scopGrande;
+scopGrande=function(n){scenaRinnovo(n);_scopGrande(n)};
+var _scopExec=ORDER_EXEC.scoperta;
+ORDER_EXEC.scoperta=function(o){
+  _scopExec(o);
+  var f=scopState().fatte[o.id];
+  impEvento("impero:scoperta",{id:o.id,carta:SCOPERTE[o.id].carta,chi:f&&f.chi,viandante:!!(f&&f.viandante)});
+};
+/* ================= fine SCOPERTE S5 (Claude) ================= */
+
 
 
 
