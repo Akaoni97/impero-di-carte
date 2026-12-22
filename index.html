@@ -905,8 +905,10 @@
     <div id="scene" aria-label="Campo vuoto in miniatura: metti in campo i primi due umani e dai loro ordini con le carte"></div>
     <div id="bubbles" aria-hidden="true"></div>
     <div id="siteLabels"></div>
+    <style>#turnBtn[hidden]{display:none!important} #placeBar #placeText{font-size:14px;flex:1 1 190px;line-height:1.28} #placeBar.show{width:min(535px,95%);gap:7px} #placeBar button{padding:8px 11px;font-size:14px;min-height:36px} #placeBar #turnBtn{color:#ffd78b;min-width:66px}</style>
     <div id="placeBar">
       <span id="placeText"></span>
+      <button class="ghostBtn" id="turnBtn" title="Ruota di 90° (R)" aria-label="Ruota di 90 gradi">↻ 0°</button>
       <button class="bigBtn" id="placeFirstBtn">Primo lotto libero</button>
       <button class="ghostBtn" id="cancelPlaceBtn">Annulla</button>
     </div>
@@ -1324,7 +1326,7 @@ var state=null;
 /* Stato SOLO di interfaccia, locale a ogni giocatore: non va nel salvataggio
    e in coop non si condivide (ognuno ha la sua selezione e la sua camera). */
 var ui={selected:null,pendingLot:null,selectedHuman:null,_userCam:false};
-function resetUI(){ui.selected=null;ui.pendingLot=null;ui.selectedHuman=null;ui._userCam=false}
+function resetUI(){ui.source=null;ui.turn=0;ui.selected=null;ui.pendingLot=null;ui.selectedHuman=null;ui._userCam=false}
 function freshState(){
   return {
     started:false,muted:false,season:0,eraStage:0,
@@ -2633,9 +2635,13 @@ function buildWorld(){
     lot.userData.lotIndex=i;
     decorRoot.add(lot);
     lotMeshes.push(lot);
-    var ring=addMesh(decorRoot,new THREE.TorusGeometry(LOT*0.44,0.035,8,36),
-      mat(0xc49a58,{emissive:0x8f6b35,ei:0.55,transparent:true,opacity:0.9}),
-      p.x,0.97,p.z,Math.PI/2,0,0);
+    var ring=addMesh(decorRoot,cachedGeo("lotFrame",function(){
+      var s=new THREE.Shape(),h=new THREE.Path(),r=LOT*.489,b=r-.019;
+      s.moveTo(-r,-r);s.lineTo(-r,r);s.lineTo(r,r);s.lineTo(r,-r);s.closePath();
+      h.moveTo(-b,-b);h.lineTo(b,-b);h.lineTo(b,b);h.lineTo(-b,b);h.closePath();s.holes.push(h);
+      return new THREE.ShapeGeometry(s);
+    }),new THREE.MeshBasicMaterial({color:0xffdd94,transparent:true,opacity:.48,depthWrite:false,side:THREE.DoubleSide}),
+      p.x,.947,p.z,-Math.PI/2,0,0);
     ring.visible=false;ring.castShadow=false;
     lot.userData.ring=ring;
   }
@@ -2810,10 +2816,7 @@ function makeCampfire(scale,opts){
     sph(g,0.045,mat(0xff7a2a,{emissive:0xe85a10,ei:1.7,rough:.9}),
       Math.cos(lg[0])*0.1,lg[1]+0.02,Math.sin(lg[0])*0.1).castShadow=false;
   });
-  /* legna di riserva a fianco */
-  logMesh(g,0.72,0.075,-0.82,0.08,0.5,0.7);
-  logMesh(g,0.66,0.068,-0.78,0.22,0.46,0.85);
-  logMesh(g,0.7,0.07,0.84,0.08,-0.46,1.1);
+
   var flame=makeFlameGroup(1,rand(0,20));
   flame.position.y=0.14;
   g.add(flame);
@@ -2834,56 +2837,8 @@ function makeCampfire(scale,opts){
 
 /* ---------------- Edifici in miniatura ---------------- */
 var houseRoofColors=[0xd9552c,0x1f8a9e,0x7d5ba6,0xc0392b,0xe07b2a];
-function buildFuoco(){return makeCampfire(1,{seats:true})}
-function buildTenda(){
-  var g=new THREE.Group();
-  g.scale.setScalar(1.24);
-  var rug=cyl(g,0.64,0.7,0.045,MATS.hide,0,0.025,0.34,22);rug.castShadow=false;rug.scale.z=0.9;
-  /* terra battuta davanti all'ingresso */
-  var earth=cyl(g,0.52,0.58,0.03,MATS.path,0,0.02,0.78,20);earth.castShadow=false;earth.scale.z=0.75;
-  /* falde di pelli cucite, leggermente imbarcate */
-  var left=box(g,1.12,0.06,1.34,MATS.hide,-0.37,0.54,0);left.rotation.z=0.84;
-  var right=box(g,1.12,0.06,1.34,MATS.hide,0.37,0.54,0);right.rotation.z=-0.84;
-  var leftLow=box(g,0.5,0.05,1.3,mat(0x8a6238,{map:TEX.hide,rough:1}),-0.62,0.2,0);leftLow.rotation.z=0.5;
-  var rightLow=box(g,0.5,0.05,1.3,mat(0x7d5636,{map:TEX.hide,rough:1}),0.62,0.2,0);rightLow.rotation.z=-0.5;
-  var back=prism(g,1.32,1.02,0.07,MATS.hide,0,0.02,-0.62);
-  /* ingresso: buio interno, lembo di pelle sollevato, luce calda */
-  var door=prism(g,0.6,0.78,0.05,MATS.dark,0,0.02,0.64);
-  var glowDoor=prism(g,0.42,0.58,0.03,mat(0xd98d4e,{emissive:0xa85f24,ei:0.85,rough:.9}),0,0.03,0.66);
-  glowDoor.castShadow=false;
-  var flap=box(g,0.4,0.72,0.04,mat(0xa9713d,{map:TEX.hide,rough:1}),0.38,0.42,0.68);
-  flap.rotation.z=-0.32;flap.rotation.y=0.35;
-  /* pali incrociati e colmo */
-  beamBetween(g,-0.72,0.02,0.66,0.14,1.22,0.66,0.04,MATS.woodDark,9);
-  beamBetween(g,0.72,0.02,0.66,-0.14,1.22,0.66,0.04,MATS.woodDark,9);
-  beamBetween(g,-0.72,0.02,-0.66,0.14,1.22,-0.66,0.04,MATS.woodDark,9);
-  beamBetween(g,0.72,0.02,-0.66,-0.14,1.22,-0.66,0.04,MATS.woodDark,9);
-  var ridge=logMesh(g,1.62,0.045,0,1.1,0,Math.PI/2);
-  /* corde ai picchetti */
-  [[-0.66,0.6,-1.0,0.95],[0.66,0.6,1.0,0.95],[-0.66,-0.6,-1.0,-0.95],[0.66,-0.6,1.0,-0.95]].forEach(function(rp){
-    beamBetween(g,rp[0],0.42,rp[1],rp[2],0.03,rp[3],0.013,MATS.dark,6);
-    var peg=cyl(g,0.032,0.045,0.34,MATS.woodDark,rp[2],0.12,rp[3],8);
-    peg.rotation.z=rp[2]>0?-0.4:0.4;
-  });
-  /* toppe e cuciture sulle falde */
-  var patch=box(g,0.32,0.025,0.36,mat(0xa9713d,{map:TEX.hide,rough:1}),0.44,0.76,0.28);patch.rotation.z=-0.84;
-  var patch2=box(g,0.26,0.025,0.3,mat(0x6e4a28,{map:TEX.hide,rough:1}),-0.48,0.68,-0.3);patch2.rotation.z=0.84;
-  for(var si=0;si<4;si++){
-    var seam=box(g,0.02,0.02,1.24,MATS.dark,-0.18-si*0.17,0.92-si*0.15,0);
-    seam.rotation.z=0.84;seam.castShadow=false;
-    var seam2=box(g,0.02,0.02,1.24,MATS.dark,0.18+si*0.17,0.92-si*0.15,0);
-    seam2.rotation.z=-0.84;seam2.castShadow=false;
-  }
-  /* bordo di pelliccia alla base, cesto e lanterna */
-  [-0.72,0.72].forEach(function(x){
-    var fur=logMesh(g,1.3,0.07,x,0.07,0,Math.PI/2);fur.material=MATS.fur;
-  });
-  cyl(g,0.16,0.12,0.26,mat(0x8a6838,{map:TEX.thatch,rough:1}),-0.62,0.13,0.72,12);
-  sph(g,0.05,MATS.berry,-0.68,0.29,0.72);sph(g,0.05,MATS.berry,-0.56,0.29,0.68);
-  rock(g,0.13,0.66,0.07,0.78);
-  lantern(g,0.6,0.82,0.55);
-  return g;
-}
+function buildFuoco(){return fireCircle()}
+function buildTenda(){return skinTent()}
 function buildTotem(){
   var g=new THREE.Group();
   var earth=cyl(g,0.62,0.68,0.04,MATS.path,0,0.02,0,22);earth.castShadow=false;
@@ -3008,16 +2963,25 @@ function buildCampo(){
 function buildPozzo(){
   var g=new THREE.Group();
   var pave=cyl(g,0.68,0.72,0.05,MATS.stone,0,0.025,0,22);pave.castShadow=false;
-  cyl(g,0.44,0.5,0.52,MATS.stone,0,0.29,0,18);
-  var rimT=addMesh(g,new THREE.TorusGeometry(0.44,0.07,10,24),MATS.rock,0,0.56,0,Math.PI/2,0,0);
-  var water=cyl(g,0.37,0.37,0.04,mat(0x2e8fb5,{rough:0.2}),0,0.52,0,20);water.castShadow=false;
+  for(var row=0;row<3;row++)for(var seg=0;seg<12;seg++){
+    var a=(seg+row*.5)*Math.PI/6;
+    box(g,.224,.164,.132,(seg+row)%3?MATS.rock:MATS.stone,Math.sin(a)*.435,.141+row*.169,Math.cos(a)*.435,a);
+  }
+  cyl(g,.389,.39,.025,mat(0x34676f,{rough:.24}),0,.369,0,20);
+  addMesh(g,new THREE.TorusGeometry(.441,.055,7,24),MATS.rock,0,.569,0,Math.PI/2);
   cyl(g,0.055,0.065,1.15,MATS.woodDark,-0.48,0.58,0,10);
   cyl(g,0.055,0.065,1.15,MATS.woodDark,0.48,0.58,0,10);
   var beam=logMesh(g,1.1,0.055,0,1.12,0,0);
   prism(g,1.3,0.42,0.95,MATS.thatch,0,1.22,0);
   cyl(g,0.016,0.016,0.42,MATS.dark,0,0.9,0,6);
   cyl(g,0.13,0.1,0.2,MATS.wood,0,0.64,0,12);
-  cyl(g,0.16,0.19,0.3,MATS.wood,0.58,0.15,0.42,12);
+  addMesh(g,new THREE.TorusGeometry(.113,.013,6,16,Math.PI),MATS.iron,0,.728,0);
+  for(var i=0;i<2;i++)addMesh(g,new THREE.TorusGeometry(.121,.014,5,16),MATS.iron,0,.58+i*.128,0,Math.PI/2);
+  for(var i=0;i<7;i++)addMesh(g,new THREE.TorusGeometry(.069,.014,6,12),MATS.wheat,-.09+i*.03,1.12,0,0,Math.PI/2);
+  [-1,1].forEach(function(d){
+    beamBetween(g,d*.48,.86,0,d*.23,1.21,0,.031,MATS.woodDark);
+    for(var i=0;i<6;i++)beamBetween(g,0,1.644,-.46+i*.18,d*.66,1.216,-.46+i*.18,.023,MATS.wheat);
+  });
   sph(g,0.2,foliageMats[0],-0.58,0.16,0.4,1,0.7,1);
   sph(g,0.05,MATS.berry,-0.5,0.26,0.52);
   lantern(g,-0.62,-0.42,0.7);
@@ -3164,8 +3128,7 @@ function buildFocolare(){
   [0.8,2.5,4.2,5.7].forEach(function(a){
     logMesh(g,0.88,0.11,Math.cos(a)*0.74,0.16,Math.sin(a)*0.74,-a+Math.PI/2);
   });
-  cyl(g,0.17,0.12,0.27,mat(0x8a6838,{map:TEX.thatch,rough:1}),-0.62,0.14,0.55,12);
-  sph(g,0.05,MATS.berry,-0.68,0.31,0.55);sph(g,0.05,MATS.berry,-0.56,0.31,0.5);
+  wovenPot(g,-.65,.55,.76,true);
   lantern(g,-0.7,-0.62,0.7);lantern(g,0.7,0.62,0.7);
   return g;
 }
@@ -3231,7 +3194,13 @@ function buildForno(){
   [[-0.38,0.62],[-0.15,0.66],[0.08,0.6]].forEach(function(pp){
     sph(g,0.11,mat(0xe9b83e,{rough:.8}),pp[0],0.52,pp[1],1.35,0.75,0.9);
   });
-  logMesh(g,0.6,0.09,0.62,0.1,0.42,0.5);logMesh(g,0.55,0.08,0.62,0.26,0.4,0.5);
+  for(var i=0;i<9;i++){
+    var a=i*Math.PI/8;
+    box(g,.122,.092,.146,i%2?MATS.rockDark:MATS.rock,Math.cos(a)*.287,.306+Math.sin(a)*.287,.504).rotation.z=a;
+  }
+  cyl(g,.148,.148,.059,MATS.rockDark,.34,1.26,-.3,9);
+  cyl(g,.1,.1,.012,MATS.dark,.34,1.293,-.3,9);
+  [-.484,.181].forEach(function(x){cyl(g,.033,.047,.39,MATS.woodDark,x,.195,.696,8)});
   smokeEmitters.push({group:g,y:1.32,x:0.34,z:-0.3,rate:0.4});
   return g;
 }
@@ -3239,13 +3208,13 @@ function buildApiario(){
   var g=new THREE.Group();
   var grass=cyl(g,0.7,0.76,0.05,foliageMats[1],0,0.025,0,22);grass.castShadow=false;
   [[-0.36,0.1,0.62],[0.34,-0.14,0.78],[0.02,0.44,0.5]].forEach(function(h){
-    cyl(g,0.24,0.28,h[2],mat(0xf2c14e,{rough:.9}),h[0],h[2]/2+0.06,h[1],14);
-    [0.3,0.55,0.8].forEach(function(t){
-      var band=addMesh(g,new THREE.TorusGeometry(0.26,0.028,8,22),mat(0xc98d3d,{rough:.9}),
-        h[0],0.06+h[2]*t,h[1],Math.PI/2,0,0);
-      band.castShadow=false;
-    });
-    cone(g,0.3,0.2,MATS.thatch,h[0],h[2]+0.14,h[1],14);
+    var H=h[2],x=h[0],z=h[1];
+    for(var n=0;n<11;n++){
+      var r=.244*(1-.79*Math.pow(n/10,3.8));
+      addMesh(g,new THREE.TorusGeometry(r,H*.064,5,16),n%3?MATS.wheat:MATS.gold,x,.091+H*n*.094,z,Math.PI/2);
+    }
+    sph(g,.075,MATS.wheat,x,H+.069,z,1,.8,1);
+    box(g,.177,.03,.095,MATS.woodDark,x,.139,z+.278);
     box(g,0.14,0.05,0.04,MATS.dark,h[0],0.2,h[1]+0.27);
   });
   for(var i=0;i<7;i++){
@@ -3503,14 +3472,19 @@ function buildOrto(){
     box(g,1.34,0.09,0.18,mat(0x4c3517,{map:TEX.dirt,rough:1}),0,0.13,z).castShadow=false;
     for(var i=0;i<6;i++){
       var x=-0.56+i*0.22;
-      cyl(g,0.014,0.02,0.34,mat(0x6d7f42,{rough:1}),x,0.32,z,6);
-      sph(g,0.075,foliageMats[i%3],x,0.52,z,1,0.72,1);
-      if(i%2===0)sph(g,0.045,MATS.wheat,x+0.05,0.62,z);
+      if(r===0&&i===5)continue;
+      var leaf=foliageMats[(i+r)%3];
+      for(var j=0;j<4;j++){
+        var a=j*Math.PI/2+i*.55;
+        var sprout=sph(g,.056,leaf,x+.048*Math.sin(a),.25,z+.048*Math.cos(a),.61,1.69,.67);
+        sprout.rotation.order="YXZ";sprout.rotation.y=a;sprout.rotation.x=.693;
+      }
+      sph(g,.061,r%2?MATS.red:MATS.wheat,x,.221,z,1,.89,1);
     }
   }
   for(var p=0;p<5;p++)cyl(g,0.04,0.05,0.62,MATS.woodDark,-0.66+p*0.33,0.31,0.68,8);
   logMesh(g,1.4,0.035,0,0.5,0.68,0);
-  cyl(g,0.18,0.13,0.3,mat(0x8a6838,{map:TEX.thatch,rough:1}),0.58,0.15,-0.58,12);
+  wovenPot(g,.56,-.56,.76,true);
   return g;
 }
 
@@ -3530,7 +3504,7 @@ function buildGeneric(id){
     box(g,1.25,0.14,0.8,foliageMats[2],0,0.1,0.05);
     box(g,1.1,0.12,0.66,MATS.hide,0,0.2,0.05);
     box(g,0.42,0.14,0.34,mat(0xa9713d,{rough:1}),-0.34,0.3,0.05);
-    box(g,1.25,0.1,0.8,mat(0x7a4a28,{map:TEX.hide,rough:1}),0.08,0.16,0.42).rotation.x=0.24;
+  box(g,.43,.075,.705,MATS.red,.338,.29,.05);
     lantern(g,0.66,0.6,0.5);
   }else if(id==="paravento"){
     for(var i=0;i<9;i++){
@@ -3538,15 +3512,14 @@ function buildGeneric(id){
       var cane=cyl(g,0.035,0.045,1.15,mat(i%2?0xb89a58:0x9a7f46,{rough:1}),x,0.58,-0.25+Math.abs(i-4)*0.07,7);
       cane.rotation.z=rand(-0.04,0.04);
     }
-    logMesh(g,1.4,0.035,0,0.92,-0.12,0);logMesh(g,1.4,0.035,0,0.42,-0.12,0);
+    for(var j=0;j<6;j++)for(var i=0;i<8;i++){
+      var z=-.25+Math.abs(i-4)*.07,z2=-.25+Math.abs(i-3)*.07;
+      var d=(j+i)%2?.041:-.041;
+      beamBetween(g,-.64+i*.16,.323+j*.117,z+d,-.48+i*.16,.323+j*.117,z2-d,.029,j%3?MATS.wheat:MATS.red,5);
+    }
     logMesh(g,0.8,0.11,0,0.12,0.42,0.2);basketAt(0.52,0.48,true);
   }else if(id==="grotta"){
-    var dome=roughSph(g,0.78,MATS.rock,0,0.34,-0.12,1.12,0.95,1);
-    sph(g,0.34,MATS.dark,0,0.34,0.52,0.92,1.18,0.4);
-    sph(g,0.3,foliageMats[0],-0.42,0.92,-0.2,1.2,0.42,1);
-    sph(g,0.24,foliageMats[1],0.4,0.84,-0.34,1.1,0.4,1);
-    rock(g,0.2,-0.66,0.1,0.5);rock(g,0.16,0.66,0.09,0.46);
-    logMesh(g,0.7,0.1,0.55,0.11,0.62,0.6);lantern(g,-0.62,0.62,0.55);
+    return caveShelter();
   }else if(id==="spiedo"){
     var fire=buildFuoco();fire.scale.setScalar(0.72);g.add(fire);
     [-0.5,0.5].forEach(function(x){
@@ -3717,6 +3690,8 @@ function makeScaffold(){
   return g;
 }
 function showGhost(cardId,lotIndex,valid){
+  if(!valid){if(ghostGroup)ghostGroup.visible=false;markLot(lotIndex,false);return}
+  if(ghostGroup&&ghostCardId===cardId){ghostGroup.visible=true;markLot(lotIndex,true);return}
   hideGhost();
   var card=CARDS[cardId];
   if(!card)return;
@@ -3729,9 +3704,8 @@ function showGhost(cardId,lotIndex,valid){
   }else if(card.tool){
     ghostGroup=new THREE.Group();
     var disc=cyl(ghostGroup,0.62,0.68,0.05,MATS.hide,0,0.03,0,20);
-    logMesh(ghostGroup,0.85,0.11,0,0.14,-0.25,0.4);
-    rock(ghostGroup,0.18,0.3,0.12,0.28);
-    if(cardId==="cesta")cyl(ghostGroup,0.3,0.22,0.42,mat(0xc9a24d,{map:TEX.thatch,rough:1}),0,0.28,0,14);
+    if(stagedGear(cardId))gearBench(ghostGroup,cardId);
+    else{logMesh(ghostGroup,.85,.11,0,.14,-.25,.4);rock(ghostGroup,.18,.3,.12,.28)}
   }else if(BUILDERS[cardId]){
     ghostGroup=BUILDERS[cardId]();
   }else return;
@@ -3744,17 +3718,21 @@ function showGhost(cardId,lotIndex,valid){
     o.castShadow=false;o.receiveShadow=false;
     if(o.isMesh&&o.material&&o.material.clone){
       o.material=o.material.clone();
-      o.material.transparent=true;
-      o.material.opacity=0.6;
-      if(o.material.emissive)o.material.emissive=new THREE.Color(valid?0x2e7d32:0xb71c1c);
-      if(o.material.emissiveIntensity!=null)o.material.emissiveIntensity=0.5;
+      o.material.transparent=true;o.material.opacity=.74;o.material.depthWrite=false;
+      if(o.material.emissive)o.material.emissive.setHex(0x24492b);
     }
-    /* sprite e luci del fuoco restano: costano poco e tengono viva la notte */
+    if(o.isLight||o.isSprite)o.visible=false;
   });
   scene.add(ghostGroup);
+  markLot(lotIndex,true);
 }
 function hideGhost(){
-  if(ghostGroup){scene.remove(ghostGroup);ghostGroup=null;ghostCardId=null}
+  if(ui.frame&&ui.frame.parent)ui.frame.parent.remove(ui.frame);
+  if(ghostGroup){
+    scene.remove(ghostGroup);
+    ghostGroup.traverse(function(m){if(m.isMesh&&m.material&&m.material.dispose)m.material.dispose()});
+    ghostGroup=null;ghostCardId=null;
+  }
 }
 var BUILDERS={fuoco:buildFuoco,tenda:buildTenda,totem:buildTotem,recinto:buildRecinto,
               campo:buildCampo,pozzo:buildPozzo,casa:buildCasa,mercato:buildMercato,
@@ -3766,12 +3744,182 @@ var BUILDERS={fuoco:buildFuoco,tenda:buildTenda,totem:buildTotem,recinto:buildRe
   BUILDERS[id]=(function(k){return function(){return buildGeneric(k)}})(id);
 });
 BUILDERS.granaio=buildMagazzino;BUILDERS.casaFango=buildCasa;
-Object.keys(BUILDERS).forEach(function(k){
-  var orig=BUILDERS[k];
-  BUILDERS[k]=function(){return mergeStatic(orig())};
-});
 BUILDERS.mercatino=buildMercato;BUILDERS.campoGrano=buildCampo;
 BUILDERS.apiario=buildApiario;BUILDERS.forno=buildForno;BUILDERS.mulino=buildMulino;
+/* Miniature su lotto. Punto di ingresso sul lato +Z. */
+function wovenPot(g,x,z,size,fruit){
+  var o=gearModel("cesta");
+  if(fruit)o.add(gearModel("cibo"));
+  o.position.set(x,.415*size,z);o.scale.setScalar(size);g.add(o);
+}
+function clayJar(g,x,z,s){
+  var p=new THREE.Group();p.position.set(x,0,z);p.scale.setScalar(s);g.add(p);
+  cyl(p,.147,.089,.155,MATS.red,0,.08,0,12);
+  cyl(p,.084,.147,.116,MATS.red,0,.215,0,12);
+  cyl(p,.149,.149,.026,MATS.wheat,0,.154,0,12);
+  cyl(p,.102,.087,.043,MATS.wheat,0,.288,0,12);
+  cyl(p,.081,.081,.01,MATS.dark,0,.31,0,12);
+  addMesh(p,new THREE.TorusGeometry(.065,.017,5,12),MATS.red,.129,.222,0);
+}
+function skinTent(){
+  var g=new THREE.Group(),hide=mat(0xc89361,{map:TEX.hide,rough:1});
+  var rug=cyl(g,.58,.61,.038,MATS.fur,0,.03,.052,16);rug.scale.z=1.05;
+  box(g,.45,.065,.75,MATS.hide,0,.072,.15);
+  for(var j=-1;j<=1;j++)box(g,.43,.01,.026,MATS.red,0,.108,.435+j*.056);
+  [-1,1].forEach(function(d){
+    var slope=new THREE.Group();g.add(slope);
+    slope.position.set(.298*d,.513,-.08);slope.rotation.z=-d*.989;
+    box(slope,1.116,.046,1.016,d===1?MATS.hide:hide,0,0,0);
+    for(var i=0;i<3;i++){
+      var z=-.43+.4*i;
+      box(slope,1.1,.015,.025,MATS.red,0,.028,z);
+      for(var n=0;n<7;n++)box(slope,.019,.016,.063,MATS.cream,-.45+n*.148,.041,z,.35);
+    }
+    box(slope,.105,.032,1.03,MATS.fur,d*.49,.04,0);
+    box(slope,.21,.019,.21,MATS.red,d*.07,.038,.23,.785);
+    box(slope,.102,.02,.102,MATS.wheat,d*.07,.049,.23,.785);
+    [-.59,.437].forEach(function(z){
+      beamBetween(g,d*.638,.022,z,-d*.074,1.14,z,.031,MATS.woodDark,8);
+      var pegZ=z>0?.59:-.684;
+      cyl(g,.022,.035,.18,MATS.woodDark,d*.685,.091,pegZ,7);
+      cyl(g,.031,.031,.025,MATS.wheat,d*.685,.134,pegZ,7);
+      beamBetween(g,d*.288,.59,z,d*.685,.122,pegZ,.018,MATS.cream,6);
+    });
+    beamBetween(g,d*.32,.085,.425,0,.95,.425,.048,hide,9);
+    beamBetween(g,d*.47,.11,.46,d*.087,.877,.46,.066,MATS.hide,9);
+    for(var r=0;r<3;r++)beamBetween(g,d*.28,.39+r*.026,.511,d*.406,.44+r*.026,.511,.014,MATS.red);
+  });
+  prism(g,1.165,.94,.045,MATS.fur,0,.018,-.565);
+  beamBetween(g,0,1.003,-.68,0,1.003,.555,.044,MATS.woodDark);
+  for(var k=0;k<4;k++)addMesh(g,new THREE.TorusGeometry(.06,.013,6,12),MATS.wheat,0,1.004,.444+k*.026);
+  wovenPot(g,-.477,.55,.72,true);clayJar(g,.477,.548,.8);
+  return g;
+}
+function caveShelter(){
+  var g=new THREE.Group();
+  roughSph(g,.61,MATS.rockDark,0,.266,-.245,1.15,.88,.67).rotation.y=0;
+  for(var i=0;i<=8;i++){
+    var a=i*Math.PI/8;
+    var o=roughSph(g,.206,i%3?MATS.rock:MATS.rockDark,.505*Math.cos(a),.185+.51*Math.sin(a),.175,1.04,.94,1.6);
+    o.rotation.set(0,0,a);
+  }
+  sph(g,.37,MATS.dark,0,.226,.255,1,1.1,.23);
+  for(var j=0;j<5;j++)sph(g,.127,foliageMats[j%3],-.38+j*.154,.807-Math.abs(j-2)*.049,-.076,1.32,.57,1.49);
+  box(g,.57,.047,.43,MATS.fur,0,.04,.48);
+  box(g,.48,.023,.34,MATS.hide,0,.076,.476);
+  [-1,1].forEach(function(d){
+    cyl(g,.026,.043,.6,MATS.woodDark,d*.38,.302,.502,8);
+    beamBetween(g,d*.38,.58,.5,d*.45,.68,.276,.025,MATS.wood);
+    for(var k=0;k<3;k++)cyl(g,.038,.038,.018,MATS.wheat,d*.38,.502+.025*k,.502,8);
+  });
+  beamBetween(g,-.45,.58,.5,.45,.58,.5,.031,MATS.wood);
+  for(var k=0;k<9;k++)cone(g,.043,.107,k%2?MATS.cream:MATS.red,-.272+k*.068,.498,.51,5).rotation.x=Math.PI;
+  wovenPot(g,.511,.57,.71,true);clayJar(g,-.53,.539,.93);
+  return g;
+}
+function fireCircle(){
+  var g=makeCampfire(.79,{});
+  /* Pira a cono, scorza scura e sezioni di taglio chiare. */
+  for(var i=0;i<6;i++){
+    var a=i*Math.PI/3,x=Math.cos(a),z=Math.sin(a);
+    beamBetween(g,x*.374,.093,z*.374,-x*.09,.615,-z*.09,.061,MATS.charred);
+    beamBetween(g,-x*.09,.61,-z*.09,-x*.105,.63,-z*.105,.051,MATS.wheat);
+  }
+  return g;
+}
+function finishLot(g,id){
+  function has(list){return list.split(" ").indexOf(id)>=0}
+  function woodpile(x,z){
+    for(var i=0;i<3;i++){
+      var y=i===2?.163:.065,u=x+(i===2?0:i?.069:-.069);
+      beamBetween(g,u,y,z-.18,u,y,z+.18,.068,MATS.woodDark,8);
+      beamBetween(g,u,y,z+.178,u,y,z+.19,.054,MATS.wheat,8);
+    }
+    beamBetween(g,x-.133,.049,z,x,.242,z,.015,MATS.wheat);
+    beamBetween(g,x+.133,.049,z,x,.242,z,.015,MATS.wheat);
+  }
+  function flowers(x,z){
+    for(var k=0;k<5;k++){
+      var u=x+Math.sin(k*2.51)*.087,v=z+Math.cos(k*2.51)*.085,h=.123+.04*(k%3);
+      beamBetween(g,x,.01,z,u,h,v,.011,foliageMats[0],5);
+      sph(g,.034,k%2?MATS.wheat:MATS.cream,u,h,v,1,.65,1);
+    }
+  }
+  if(has("fuoco focolare piazzaFuoco spiedo forno forgia mattoni essiccatoio"))woodpile(.55,.53);
+  if(has("capanna casa casaFango consiglio")){
+    for(var j=0;j<3;j++){
+      var step=cyl(g,.144,.158,.054,MATS.rock,(j-1)*.233,.047,.63,7);step.scale.z=.74;
+    }
+    clayJar(g,-.472,.602,.96);flowers(.457,.61);
+    if(id==="capanna")for(var i=0;i<13;i++){
+      var z=-.575+i*.096;
+      [-1,1].forEach(function(d){beamBetween(g,0,1.506,z,d*.704,.865+.04*(i%3),z,.027,i%3?MATS.wheat:MATS.thatch,5)});
+    }
+    if(id==="casaFango")for(var i=0;i<6;i++)box(g,.134,.09,.078,MATS.red,-.434+.171*i,.21,.517);
+  }
+  if(has("mercatino mercato deposito granaio magazzino raccolta rete trappola"))wovenPot(g,-.495,.63,.78,id!=="trappola");
+  if(has("pozzo porto ponte canale")){
+    for(var j=0;j<4;j++)addMesh(g,new THREE.TorusGeometry(.103,.016,5,15),MATS.wheat,.484,.154+j*.026,.532,Math.PI/2);
+    cyl(g,.055,.076,.33,MATS.woodDark,.484,.164,.532,9);
+  }
+  if(has("campo campoGrano orto fattoria mulino granaio stalla recinto")){
+    for(var i=0;i<9;i++){
+      var x=Math.cos(i*.698),z=Math.sin(i*.698),h=.39+.035*(i%3);
+      beamBetween(g,.526+x*.079,.021,.582+z*.078,.526+x*.12,h,.582+z*.114,.021,MATS.wheat,5);
+      sph(g,.041,MATS.gold,.526+x*.121,h,.582+z*.114,.74,1.68,.74);
+    }
+    cyl(g,.086,.093,.05,MATS.red,.526,.206,.582,10);
+  }
+  if(has("sentiero strada mura paravento")){
+    [-1,1].forEach(function(d){
+      for(var i=0;i<7;i++)sph(g,.067,i%2?MATS.rock:MATS.rockDark,.642*d,.103,i*.186-.563,.86,.72,1.23);
+    });
+  }
+  if(has("totem cerchio tempio pitture piazza consiglio")){
+    for(var i=0;i<7;i++){
+      var a=(i-3)*.338;
+      box(g,.114,.046,.09,i%2?MATS.red:MATS.wheat,Math.sin(a)*.624,id==="tempio"?.181:.104,Math.cos(a)*.624,a);
+    }
+    clayJar(g,-.455,.493,.81);
+  }
+  if(has("giaciglio miele apiario foresta fossa orto raccolta paravento piazza")){
+    flowers(-.53,.492);flowers(.52,-.469);
+  }
+  if(id==="giaciglio")for(var n=0;n<7;n++)box(g,.036,.024,.193,n%2?MATS.cream:MATS.red,.33,.238,-.19+.066*n,.28);
+  if(id==="fuoco"){
+    [-1,1].forEach(function(d){
+      beamBetween(g,d*.73,.109,-.429,d*.73,.109,.42,.113,MATS.woodDark,10);
+      beamBetween(g,d*.73,.109,.417,d*.73,.109,.44,.102,MATS.wheat,10);
+    });
+  }
+  if(id==="apiario"||id==="miele")clayJar(g,.546,.542,.78);
+  if(id==="spiedo"||id==="forno")clayJar(g,-.55,.56,1);
+  if(id==="trappola"||id==="fossa")woodpile(.533,-.463);
+  if(id==="rete"||id==="porto")for(var n=0;n<3;n++)sph(g,.056,MATS.cream,-.25+n*.16,.125,.6,1.57,.57,.71);
+  /* Calcola l'ingombro dei solidi, ignorando aloni e fiamme. */
+  mergeStatic(g);g.updateMatrixWorld(true);
+  var extent=.001;
+  g.traverse(function(m){
+    if(!m.isMesh||!m.geometry||m.material.transparent)return;
+    var pos=m.geometry.attributes.position,pt=new THREE.Vector3();
+    for(var j=0;j<pos.count;j++){
+      pt.fromBufferAttribute(pos,j).applyMatrix4(m.matrixWorld);
+      extent=Math.max(extent,Math.abs(pt.x),Math.abs(pt.z));
+    }
+  });
+  if(id==="mulino")extent=Math.max(extent,1.16);
+  g.scale.multiplyScalar(Math.min(1,(LOT*.485)/extent));
+  var base=new THREE.Group();base.add(g);base.userData=g.userData;
+  var shadow=addMesh(base,new THREE.CircleGeometry(.697,24),
+    new THREE.MeshBasicMaterial({color:0x291709,transparent:true,opacity:.235,depthWrite:false}),0,.015,0,-Math.PI/2);
+  shadow.castShadow=shadow.receiveShadow=false;
+  return base;
+}
+
+Object.keys(BUILDERS).forEach(function(id){
+  var build=BUILDERS[id];
+  BUILDERS[id]=function(){return finishLot(build(),id)};
+});
 
 /* ---------------- Umani vivi ---------------- */
 var HUMANS=[]; /* runtime: {id,def,g,parts,needs,mode,tx,tz,next,timer,carry,say,sayT,activity,phase,think} */
@@ -4831,8 +4979,8 @@ function matsInTransit(pr,mat){
   });
   return n;
 }
-function createProject(type,lot){
-  var pr={id:state.nextProjectId++,type:type,lot:lot,delivered:{},progress:0,stage:"raccolta"};
+function createProject(type,lot,turn){
+  var pr={id:state.nextProjectId++,turn:turns(turn),type:type,lot:lot,delivered:{},progress:0,stage:"raccolta"};
   state.projects.push(pr);
   buildProjectVisual(pr);
   diaryAdd("Ordine dato: "+CARDS[type].name+". Gli abitanti si mettono al lavoro.");
@@ -4863,6 +5011,7 @@ function buildProjectVisual(pr){
     scaffold=makeScaffold();
     group.add(scaffold);
     building=BUILDERS[pr.type]();
+    faceLot(building,pr.turn);
     building.scale.set(1,0.12,1);
     building.visible=false;
     group.add(building);
@@ -5016,12 +5165,9 @@ function completeProject(pr){
     group.scale.set(1,1,1);
     group.position.set(p.x,0.91,p.z);
     group.userData.lotIndex=pr.lot;
-    var shadow=addMesh(group,new THREE.CircleGeometry(0.85,24),
-      new THREE.MeshBasicMaterial({color:0x2a1a0c,transparent:true,opacity:0.26,depthWrite:false}),
-      0,0.012,0,-Math.PI/2,0,0);
-    shadow.castShadow=false;shadow.receiveShadow=false;
+    faceLot(group,pr.turn);
     buildingRoot.add(group);
-    placed[pr.lot]={type:pr.type,group:group};
+    placed[pr.lot]={type:pr.type,turn:turns(pr.turn),group:group};
     anims.push({group:group,t:0,dur:0.7,baseY:0.91});
     burst(p.x,1.9,p.z,0xc49a58,26,1.8,1.1,0.18,1.3);
     if(pr.type==="fuoco"){
@@ -6054,9 +6200,7 @@ function updateSmoke(dt){
       p.t=0;p.life=rand(2.2,3.6);
       p.emitter=smokeEmitters.length?pick(smokeEmitters):null;
       if(p.emitter){
-        var wp=new THREE.Vector3();
-        p.emitter.group.getWorldPosition(wp);
-        p.s.position.set(wp.x+(p.emitter.x||0),wp.y+p.emitter.y,wp.z+(p.emitter.z||0));
+        p.s.position.set(p.emitter.x||0,p.emitter.y,p.emitter.z||0);p.emitter.group.localToWorld(p.s.position);
       }
     }
     if(!p.emitter){p.s.material.opacity=0;return}
@@ -6411,14 +6555,15 @@ function bindPointer(el){
     }
     try{el.setPointerCapture(e.pointerId)}catch(err){}
   });
+  el.addEventListener("pointerleave",function(){if(ui.selected&&ui.pendingLot==null){hoverLot=null;hideGhost();updatePlaceBar()}});
   el.addEventListener("pointermove",function(e){
-    if(e.pointerType==="mouse"&&!pointers[e.pointerId]&&state&&ui.selected&&ui.pendingLot==null){
+    if(e.pointerType==="mouse"&&!pointers[e.pointerId]&&state&&ui.selected&&!CARDS[ui.selected].tool&&CARDS[ui.selected].kind!=="evento"&&ui.pendingLot==null){
       var lot=lotAtPoint(e.clientX,e.clientY);
       if(lot!==hoverLot){
         hoverLot=lot;
         if(lot!=null&&isValidTarget(ui.selected,lot))showGhost(ui.selected,lot,true);
         else if(lot!=null)showGhost(ui.selected,lot,false);
-        else hideGhost();
+        else{hideGhost();updatePlaceBar()}
       }
     }
     if(!pointers[e.pointerId])return;
@@ -6476,6 +6621,7 @@ function lotAtPoint(clientX,clientY){
   var ny=-((clientY-rect.top)/rect.height)*2+1;
   raycaster.setFromCamera(new THREE.Vector2(nx,ny),camera);
   var targets=lotMeshes.slice();
+  if(ui.selected&&!CARDS[ui.selected].evolves||ui.source!=null){var ground=raycaster.intersectObjects(targets,false);return ground.length?ground[0].object.userData.lotIndex:null}
   placed.forEach(function(p){if(p)targets.push(p.group)});
   Object.keys(projectVisuals).forEach(function(id){targets.push(projectVisuals[id].group)});
   var hits=raycaster.intersectObjects(targets,true);
@@ -6505,6 +6651,7 @@ function humanAtPoint(clientX,clientY){
 }
 function handleSceneTap(clientX,clientY){
   if(!state.started)return;
+  if(ui.selected&&CARDS[ui.selected].kind==="evento")return;
   if(!ui.selected){
     var hid=humanAtPoint(clientX,clientY);
     if(hid){selectHuman(hid);return}
@@ -6657,12 +6804,7 @@ function frame(now){
       });
     }
     /* anelli dei lotti liberi */
-    if(state&&ui.selected){
-      var pulse=1+Math.sin(clockTime*4.5)*0.07;
-      lotMeshes.forEach(function(lot,i){
-        if(lot.userData.ring.visible)lot.userData.ring.scale.set(pulse,pulse,1);
-      });
-    }
+    /* La griglia resta ferma durante la scelta del lotto. */
     /* animazioni di costruzione */
     for(var i=anims.length-1;i>=0;i--){
       var a=anims[i];a.t+=dt/a.dur;
@@ -7313,12 +7455,13 @@ function renderAll(){
   }
   /* anelli sui lotti liberi solo quando una carta è selezionata */
   lotMeshes.forEach(function(lot,i){
-    if(lot.userData.ring)lot.userData.ring.visible=!!ui.selected&&isFreeLot(i);
+    if(lot.userData.ring)lot.userData.ring.visible=!!ui.selected&&!CARDS[ui.selected].tool&&CARDS[ui.selected].kind!=="evento"&&isValidTarget(ui.selected,i);
   });
 }
 function isFreeLot(i){return !placed[i]&&!projectOnLot(i)}
-function isValidTarget(cardId,lotIndex){
-  if(lotIndex==null)return false;
+function isValidTarget(cardId,lotIndex,order){
+  if(!validCell(lotIndex))return false;
+  if(!order&&ui.source!=null)return lotIndex===ui.source||isFreeLot(lotIndex);
   var card=CARDS[cardId];
   if(card&&card.evolves)return !!(placed[lotIndex]&&placed[lotIndex].type===card.evolves&&!projectOnLot(lotIndex));
   return isFreeLot(lotIndex);
@@ -7337,36 +7480,92 @@ function firstFreeLot(){
   for(var j=0;j<order.length;j++)if(isFreeLot(order[j]))return order[j];
   return -1;
 }
-function updatePlaceBar(){
-  var bar=$("placeBar");
-  if(!ui.selected){bar.classList.remove("show");return}
-  var card=CARDS[ui.selected];
-  bar.classList.add("show");
-  if(card.kind==="evento"){
-    $("placeText").textContent="Celebrare: "+card.name+"? Cibo condiviso, legami ed esperienza.";
-    $("placeFirstBtn").textContent="Sì, festeggiamo";
-    return;
+function validCell(i){return Number.isInteger(i)&&i>=0&&i<COLS*ROWS}
+function turns(t){return Number.isInteger(t)?((t%4)+4)%4:0}
+function faceLot(g,t){g.rotation.y=turns(t)*Math.PI/2}
+function cellName(i){return String.fromCharCode(65+i%COLS)+(1+Math.floor(i/COLS))}
+function markLot(i,valid){
+  var p=lotPos(i);
+  if(!ui.frame){
+    var matEdge=new THREE.MeshBasicMaterial({color:0xffe6ae,depthTest:false,depthWrite:false,transparent:true,opacity:.94});
+    var f=ui.frame=new THREE.Group(),r=LOT*.465;
+    [-1,1].forEach(function(d){
+      [-1,1].forEach(function(e){
+        box(f,.32,.022,.04,matEdge,d*(r-.14),0,e*r);
+        box(f,.04,.022,.32,matEdge,d*r,0,e*(r-.14));
+      });
+    });
+    var arrow=cone(f,.125,.213,matEdge,0,0,r-.066,3);arrow.rotation.x=Math.PI/2;
+    f.traverse(function(m){m.renderOrder=900;m.castShadow=false;m.receiveShadow=false});
   }
-  if(card.tool){
-    $("placeText").textContent="Fabbricare "+card.name+" "+craftWhereName()+"? Non occupa lotti: loro portano i materiali e lo fanno.";
-    $("placeFirstBtn").textContent="Sì, fabbricalo ✓";
-    return;
-  }
-  if(ui.pendingLot!=null){
-    $("placeText").textContent=(card.kind==="umano"||card.kind==="compagno")
-      ?"Mettere "+card.name+" qui?"
-      :card.evolves?"Far evolvere "+CARDS[card.evolves].name+" in "+card.name+"? Loro raccoglieranno e costruiranno."
-      :"Ordinare qui: "+card.name+"? Loro raccoglieranno e costruiranno.";
-    $("placeFirstBtn").textContent="Sì, conferma ✓";
-  }else{
-    $("placeText").textContent=(card.kind==="umano"||card.kind==="compagno")
-      ?"Tocca un lotto del campo per "+card.name
-      :card.evolves?"Tocca "+CARDS[card.evolves].name+" per farla evolvere"
-      :"Tocca un lotto per ordinare: "+card.name;
-    $("placeFirstBtn").textContent="Primo lotto libero";
-  }
+  var f=ui.frame;f.children[0].material.color.setHex(valid?0x95ffc2:0xff6047);
+  f.children[f.children.length-1].visible=valid&&!!BUILDERS[ui.selected];
+  f.position.set(p.x,.967,p.z);faceLot(f,ui.turn);scene.add(f);
+  if(ghostGroup){ghostGroup.position.set(p.x,.923,p.z);faceLot(ghostGroup,ui.turn)}
+  updatePlaceBar();
 }
+function chooseCell(i){
+  if(!validCell(i)||!isValidTarget(ui.selected,i))return false;
+  if(ui.source==null&&CARDS[ui.selected].evolves&&!ui.turned)ui.turn=turns(placed[i].turn);
+  ui.pendingLot=i;hoverLot=i;showGhost(ui.selected,i,true);updatePlaceBar();return true;
+}
+function rotateLot(){
+  if(!BUILDERS[ui.selected])return;
+  ui.turned=true;ui.turn=turns(ui.turn+1);
+  var i=ui.pendingLot!=null?ui.pendingLot:hoverLot;
+  if(i==null){chooseCell(firstFreeLot());return}
+  markLot(i,isValidTarget(ui.selected,i));
+}
+function stepLot(dx,dz){
+  var i=ui.pendingLot!=null?ui.pendingLot:hoverLot;
+  if(i==null){chooseCell(firstFreeLot());return}
+  var x=i%COLS,z=Math.floor(i/COLS);
+  while(true){
+    x+=dx;z+=dz;
+    if(x<0||x>=COLS||z<0||z>=ROWS)break;
+    if(chooseCell(z*COLS+x))return;
+  }
+  toast("Nessun lotto disponibile in questa direzione.");
+}
+function beginMove(i){
+  if(state.craft.queue.some(function(job){return workplaceLot(job)===i})){toast("Postazione in uso per la fabbricazione.");return}
+  if(projectOnLot(i)){toast("Il cantiere è ancora attivo.");return}
+  var p=placed[i];ui.source=i;ui.selected=p.type;ui.turn=turns(p.turn);
+  ui.selectedHuman=null;hoverLot=null;ui.pendingLot=null;
+  hideGhost();p.group.visible=false;chooseCell(i);renderAll();
+}
+function stopLot(){
+  if(ui.source!=null&&placed[ui.source])placed[ui.source].group.visible=true;
+  ui.source=null;ui.turned=false;ui.turn=0;ui.pendingLot=null;ui.selected=null;hoverLot=null;hideGhost();
+}
+function canMove(o){
+  return o.card!=="banco"&&validCell(o.from)&&validCell(o.lot)&&placed[o.from]&&placed[o.from].type===o.card&&
+    !state.craft.queue.some(function(job){return workplaceLot(job)===o.from})&&!projectOnLot(o.from)&&(o.from===o.lot||isFreeLot(o.lot))&&turns(o.turn)===o.turn;
+}
+function moveStructure(o){
+  var b=placed[o.from],p=lotPos(o.lot);
+  placed[o.from]=null;placed[o.lot]=b;b.turn=o.turn;
+  b.group.visible=true;b.group.position.set(p.x,.91,p.z);b.group.userData.lotIndex=o.lot;
+  faceLot(b.group,o.turn);SFX.card();renderAll();saveGame(true);
+}
+function placementText(){
+  var bar=$("placeBar"),id=ui.selected,c=CARDS[id];
+  bar.classList.toggle("show",!!c);if(!c)return;
+  if(c.tool){$("turnBtn").hidden=true;$("placeText").textContent=c.name+" "+craftWhereName();$("placeFirstBtn").textContent="Fabbrica";return}
+  var rot=!!BUILDERS[id],move=ui.source!=null,pending=ui.pendingLot!=null;
+  var i=pending?ui.pendingLot:hoverLot,valid=validCell(i)&&isValidTarget(id,i);
+  $("turnBtn").hidden=!rot;
+  $("turnBtn").textContent="↻ "+turns(ui.turn)*90+"°";
+  $("placeFirstBtn").textContent=c.kind==="evento"?"Festeggia":pending?"Conferma":"Trova posto";
+  var info=i==null?(c.evolves&&!move?"Scegli "+CARDS[c.evolves].name:"Scegli un lotto"):
+    cellName(i)+" · "+(valid?(pending?"Conferma o cambia lotto":"Disponibile"):
+      projectOnLot(i)?"Cantiere attivo":c.evolves&&!move?"Serve "+CARDS[c.evolves].name:"Occupato");
+  $("placeText").textContent=(move?"Sposta ":"")+c.name+(c.kind==="evento"?" · Cibo condiviso e legami":"  /  "+info);
+}
+
+function updatePlaceBar(){placementText()}
 function selectCard(id){
+  stopLot();
   ui.selected=id;ui.pendingLot=null;hoverLot=null;hideGhost();
   SFX.card();
   renderAll();
@@ -7381,7 +7580,7 @@ function selectCard(id){
     :"Ordine "+card.name+": tocca un lotto. Gli abitanti raccoglieranno i materiali e costruiranno loro.",4400);
 }
 function clearSelection(){
-  ui.selected=null;ui.pendingLot=null;hoverLot=null;hideGhost();
+  stopLot();
   renderAll();
 }
 function onCardTapped(id){
@@ -7397,12 +7596,10 @@ function onLotTapped(i){
   }
   if(ui.selected){
     if(!isValidTarget(ui.selected,i)){
-      toast(ui.selected&&CARDS[ui.selected].evolves
-        ?CARDS[ui.selected].name+" evolve "+CARDS[CARDS[ui.selected].evolves].name+": tocca il suo lotto."
-        :placed[i]?"Lì c’è già "+(CARDS[placed[i].type]?CARDS[placed[i].type].name:placed[i].type)+". Scegli un lotto libero, con l’anello ocra."
-        :"Lì c’è già un cantiere ordinato. Scegli un lotto libero, con l’anello ocra.");
+      toast(projectOnLot(i)?"Cantiere attivo.":ui.source==null&&CARDS[ui.selected].evolves?"Scegli "+CARDS[CARDS[ui.selected].evolves].name+".":"Lotto occupato. Scegline uno libero.");
       SFX.deny();return;
     }
+    if(ui.source==null&&CARDS[ui.selected].evolves&&!ui.turned)ui.turn=turns(placed[i].turn);
     ui.pendingLot=i;
     showGhost(ui.selected,i,true);
     SFX.card();
@@ -7412,7 +7609,7 @@ function onLotTapped(i){
   if(placed[i]&&placed[i].type==="banco"){openBench("materiali");return}
   if(placed[i]){
     var pc=CARDS[placed[i].type];
-    toast(pc?pc.name+": "+pc.eff:"Costruito dagli abitanti, su tuo ordine.");
+    beginMove(i);if(pc)toast(pc.name+" · "+pc.eff+" · Scegli un altro lotto o ruota con R.");
     return;
   }
   var pr=projectOnLot(i);
@@ -7427,10 +7624,13 @@ function confirmPlacement(){
   var card=CARDS[id];
   var noLot=card.kind==="evento"||!!card.tool;
   if(!noLot&&lot==null)return;
-  hideGhost();ui.selected=null;ui.pendingLot=null;
-  applyOrder({t:"gioca",card:id,lot:noLot?null:lot});
+  var from=ui.source,turn=turns(ui.turn);
+  stopLot();
+  var ok=applyOrder(from!=null?{t:"sposta",from:from,lot:lot,turn:turn,card:id}:
+    {t:"gioca",card:id,lot:noLot?null:lot,turn:turn});
+  if(!ok){toast("Lotto non più disponibile.");renderAll()}
 }
-function doPlayCard(id,lot){
+function doPlayCard(id,lot,turn){
   var card=CARDS[id];
   if(card.tool){craftEnqueueTool(id);return}
   if(card.kind==="evento"){
@@ -7495,7 +7695,7 @@ function doPlayCard(id,lot){
      Le carte uniche escono dalla mano (restano nell’album); le ripetibili restano. */
   if(card.tool||card.unique)state.hand=state.hand.filter(function(x){return x!==id});
   if(state.desire.acceptedType===id)state.desire.acceptedType=null;
-  var pr=createProject(id,lot);
+  var pr=createProject(id,lot,turn);
   var queuePos=state.projects.length;
   SFX.build();
   burst(p.x,1.4,p.z,0xffb84d,22,1.6,0.9,0.18,1.4);
@@ -7588,8 +7788,9 @@ var ORDER_RULES={
     var c=CARDS[o.card];
     if(!c||state.hand.indexOf(o.card)<0)return false;
     if(c.kind==="evento"||c.tool)return true;
-    return isValidTarget(o.card,o.lot);
+    return (o.turn==null||turns(o.turn)===o.turn)&&isValidTarget(o.card,o.lot,true);
   },
+  sposta:canMove,
   annullaCantiere:function(o){return typeof o.id==="number"&&!!projectById(o.id)},
   desiderio:function(){return !!state.desire.active},
   scoperta:function(o){
@@ -7603,7 +7804,8 @@ var ORDER_RULES={
   slotScegli:function(o){return slotState.picksLeft>0&&!!CARDS[o.card]}
 };
 var ORDER_EXEC={
-  gioca:function(o){doPlayCard(o.card,o.lot)},
+  gioca:function(o){doPlayCard(o.card,o.lot,o.turn)},
+  sposta:moveStructure,
   annullaCantiere:function(o){cancelProject(o.id)},
   desiderio:function(o){answerDesire(!!o.accetta)},
   scoperta:function(o){chooseDiscovery(o.livello,o.card)},
@@ -7653,7 +7855,7 @@ var CRAFT_QUEUE_MAX=5,CRAFT_QTY_MAX=5;
 defCard("banco","progetto","Banco da Lavoro","Artigianato",0,0,{legno:4,pietra:2},10,
   "Un piano robusto, una pietra-incudine e gli attrezzi a portata di mano: qui fabbricano attrezzi e materiali lavorati. Toccalo per aprirlo.",
   {pool:false,unique:true,symbol:"ascia",motif:"casa"});
-BUILDERS.banco=function(){return mergeStatic(buildBanco())};
+BUILDERS.banco=function(){return finishLot(buildBanco(),"banco")};
 
 function buildBanco(){
   var g=new THREE.Group();
@@ -7980,6 +8182,7 @@ function saveGame(silent){
       diary:state.diary,playSec:state.playSec,happyBonus:state.happyBonus,
       stocks:state.stocks,craft:state.craft,bonds:state.bonds,wanderer:state.wanderer,time:state.time,
       desireCooldown:state.desire.cooldown,desireLastFesta:state.desire.lastFesta,
+      turns:placed.map(function(p){return p?turns(p.turn):0}),
       placed:placed.map(function(p){return p?p.type:null})
     };
     localStorage.setItem(SAVE_KEY,JSON.stringify(data));
@@ -8060,7 +8263,7 @@ function restoreFromSave(data){
     group.position.set(p.x,0.91,p.z);
     group.userData.lotIndex=i;
     buildingRoot.add(group);
-    placed[i]={type:type,group:group};
+    var turn=turns(data.turns&&data.turns[i]);faceLot(group,turn);placed[i]={type:type,group:group,turn:turn};
   });
   state.projects=(data.projects||[]).filter(function(pr){return CARDS[pr.type]});
   state.projects.forEach(buildProjectVisual);
@@ -8204,11 +8407,11 @@ function init(){
     if(ui.pendingLot!=null){confirmPlacement();return}
     var target=firstFreeLot();
     if(target<0){toast("Il prato è pieno: che cittadina è diventata!");return}
-    ui.pendingLot=target;
-    showGhost(ui.selected,target,true);
+    chooseCell(target);
     renderAll();
     toast("Anteprima pronta: conferma con «Sì» o tocca un altro lotto.");
   });
+  $("turnBtn").addEventListener("click",rotateLot);
   $("cancelPlaceBtn").addEventListener("click",clearSelection);
   $("camLeft").addEventListener("click",function(){camAnim=null;rotateBy(0.32,0);SFX.card()});
   $("camRight").addEventListener("click",function(){camAnim=null;rotateBy(-0.32,0);SFX.card()});
@@ -8278,6 +8481,11 @@ function init(){
     if(!state.started)return;
     var overlayOpen=anyOverlayOpen();
     if(overlayOpen)return;
+    if(ui.selected&&!CARDS[ui.selected].tool&&CARDS[ui.selected].kind!=="evento"){
+      if(k==="r"){if(!e.repeat)rotateLot();return}
+      var dirs={arrowup:[0,-1],arrowdown:[0,1],arrowleft:[-1,0],arrowright:[1,0]};
+      if(dirs[k]){keysDown[k]=false;stepLot(dirs[k][0],dirs[k][1]);return}
+    }
     if(k==="c"){recenter(true);toast("Ecco tutta l’isola, centrata.")}
     else if(k==="+"||k==="="){camAnim=null;zoomBy(0.88)}
     else if(k==="-"||k==="_"){camAnim=null;zoomBy(1.14)}
