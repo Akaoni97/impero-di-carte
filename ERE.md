@@ -1,6 +1,6 @@
 # ERE — Impero di Carte: dall'età della pietra all'impero
 
-Reparto: Claude (progetto) · Stato: **E1 (Bronzo), E2 (Ferro) ed E3 (Città) FATTE e su main**; Impero da fare.
+Reparto: Claude (progetto) · Stato: **tutte e 6 le ere sono nel gioco** (E1 Bronzo, E2 Ferro, E3 Città, E4 Impero con epilogo, 22/12/2026). Resta il lavoro di squadra: bilanciamento (Kael) e grafica (Codex).
 
 **Decisione di Nicholas (22/12/2026): 6 ere.** Età della Pietra → Agricoltura → Bronzo → Ferro → Città → Impero. L'Età del Rame è storicamente reale, ma è esclusa perché nel gioco sarebbe troppo simile al Bronzo.
 
@@ -74,7 +74,7 @@ Campi, pozzo, forno, case di fango e paglia, mulino a mano, mercatino. Territori
 - **Territorio:** A1 Bosco alto e la grande pianura: la città si allarga.
 - **Passaggio all'Impero:** livello 18 + Foro + Tempio di Pietra + Strada Lastricata + Teatro + almeno 12 abitanti.
 
-### 6 · Impero (nuova: ~16 carte, è il traguardo)
+### 6 · Impero (**fatto in E4, 22/12/2026**: 15 carte ed epilogo, vedi sotto)
 - **Tema:** la cittadina diventa capitale: acqua portata da lontano, grandi opere, territori collegati.
 - **Carte:** Acquedotto, Terme, Anfiteatro (spettacoli e feste, niente lotte), Grande Porto, Faro, Palazzo, Strada Consolare (collega i territori della tavola), Granaio Imperiale, Mosaico della Piazza, Arco della Capitale, Ospedale (cura e riposo), Scuola Grande, Festa dell'Impero (evento), l'Architetto dell'Impero (viandante).
 - **Scoperta-bivio:** *Le Strade* (tutti i territori collegati, trasporti veloci) oppure *Il Mare* (Grande Porto e Faro: commercio e viandanti da lontano).
@@ -193,7 +193,51 @@ Nicholas ha detto di procedere. **Passaggio dal Ferro:** livello 13, Fucina, Mul
   - le Vetrate ordinate da zero mettono in coda da sole vetro e carbone; La Scrittura viene fabbricata davvero; la Festa funziona;
   - il bivio non si offre prima del Foro, non si sceglie due volte e resta dopo la ricarica.
 - **Verificato a schermo:** carte leggibili, Pannello di Prova senza scorrimento a 1280×650 e 390×844. I test di Pietra, Bronzo, Ferro, costi e scorta minima sono invariati. MANUAL TEST REQUIRED.
-- **Nota per E4:** il passaggio all'Impero chiederà Foro, Tempio di Pietra, Strada Lastricata, Teatro e 12 abitanti. Le carte che oggi escono solo dalla Slot dovranno arrivare garantite, come qui.
+- **Nota:** il passaggio all'Impero è arrivato con E4.
+
+### E4 · cosa è entrato nel gioco (22/12/2026)
+Nicholas ha detto di procedere. **Passaggio dalle Città:** livello 18, Foro, Tempio di Pietra, Strada Lastricata, Teatro e almeno **10 abitanti**. All'arrivo la città diventa capitale: banner, diario, esperienza e un giro di Slot. L'Architetto dell'Impero (viandante) è assegnato a Codex, in `LAVORI-CODEX.md`.
+- **Cambio rispetto al progetto:** gli abitanti richiesti sono 10 e non 12. Oggi il gioco ne può avere al massimo circa 13 (Ugo, Lia, Bram, Rurik, Sella, Tam, Nia e i 6 viandanti comuni), e con 12 il passaggio sarebbe stato quasi irraggiungibile. Se arrivano più viandanti, si può rialzare.
+
+**Carte garantite:**
+- nelle Città: il Tempio di Pietra al livello 15, la Strada Lastricata al 16 e il Teatro al 17 (dopo la Scuola);
+- nell'Impero: il Palazzo all'arrivo, e il Monumento dell'Impero dopo il bivio, al livello 20.
+
+| Carta | Costo | Effetto |
+|---|---|---|
+| Palazzo (garantita) | 6 legno, 10 pietra, 3 marmo | +15% esperienza, +6 felicità; Banco: Porpora |
+| Acquedotto | 12 pietra, 4 mattoni cotti | Si beve qui, +1 cibo per campo di grano, +4 felicità |
+| Terme | 8 pietra, 2 marmo, 2 mattoni cotti | +8 felicità |
+| Anfiteatro | 14 pietra, 2 marmo | +10 felicità (spettacoli e feste, niente lotte) |
+| Faro | 10 pietra, 2 carbone | Viandanti ×1,25 |
+| Granaio Imperiale | 6 legno, 8 pietra, 2 mattoni cotti | +20 posti per il cibo |
+| Mosaico della Piazza (dopo il Palazzo) | 4 pietra, 4 tessere | +6 felicità |
+| Arco della Capitale | 8 pietra, 3 marmo | +8 felicità, +5% esperienza |
+| Ospedale | 5 legno, 8 pietra, 2 mattoni cotti | +6 felicità, il sonno scende il 15% più piano |
+| Scuola Grande (dopo la Scuola) | 10 pietra, 2 marmo, 2 papiro | +15% esperienza |
+| Sigillo dell'Impero (attrezzo, dopo il Palazzo) | 1 bronzo, 1 porpora | +10% esperienza |
+| Festa dell'Impero (evento) | — | Cibo condiviso, legami, esperienza |
+| Strada Consolare (bivio: Le Strade) | 12 pietra, 3 mattoni cotti | Cantieri ×1,25, +2 legno e +2 pietra a ogni raccolto |
+| Grande Porto (bivio: Il Mare) | 10 legno, 8 pietra, 2 chiodi | +4 cibo e +2 legno a ogni raccolto, viandanti ×1,3 |
+| Monumento dell'Impero (garantita, il traguardo) | 15 pietra, 4 marmo, 3 tessere, 2 porpora | +12 felicità; apre l'epilogo |
+
+- **Bivio dell'Impero:** dopo il Palazzo si sceglie tra *Le Strade* e *Il Mare* (ordine `bivio` con `era:"impero"`, salvato in `state.ere.impero`).
+- **Banco:**
+  - materiali: **Marmo lavorato** (3 pietra), **Tessere di mosaico** (1 mattone cotto e 1 pietra), **Porpora** (2 fibre e 2 cibo, con il Palazzo);
+  - utilità: **Mosaici** (+6 felicità), **Fontane nelle case** (la sete scende la metà più piano), **Insegne dell'Impero** (+10% esperienza, viandanti ×1,2).
+- **Finale morbido:** quando il Monumento è costruito arriva l'**Epilogo**, una pagina con la storia della città. Racconta Ugo e Lia e il primo fuoco, le sei ere, abitanti, edifici e carte scoperte, e le scelte fatte ai bivi. Il giocatore preme "Continua a giocare" e la partita va avanti libera, senza fine partita. L'epilogo appare una volta sola e resta nel salvataggio (`state.ere.impero.epilogo`).
+- **Aspetto:** carte oro e porpora, Altare d'Oro e Porpora nella Slot, "Impero" nella barra in alto e al Banco. Modelli 3D provvisori (**@Codex**).
+- **Pannello di Prova (F8):** nuovo pulsante "Impero" per il salto d'era; "Bivio" funziona anche per l'Impero; il pulsante "Epilogo" costruisce Palazzo e Monumento e mostra l'epilogo.
+- **Verificato in headless** (Chrome, test `impero_test`):
+  - 15/15 carte nel registro; nessuna nella Slot prima dell'Impero; il Mosaico e il Sigillo solo dopo il Palazzo;
+  - le carte garantite arrivano ai livelli giusti; il passaggio non scatta con 2 abitanti e scatta con 10;
+  - il Monumento non arriva senza bivio né al livello 19, e arriva al livello 20;
+  - tutti gli edifici si costruiscono;
+  - effetti misurati con e senza: felicità 39 → 87, esperienza ×1,20 → ×1,55, Granaio cibo 10 → 30, Grande Porto +4 cibo e +2 legno, Strada Consolare +2 legno e +2 pietra, Acquedotto +1 cibo per campo, Fontane sete 0,385 → 0,192 al secondo, Ospedale sonno 0,204 → 0,174;
+  - i Mosaici ordinati da zero mettono in coda da sole tessere, mattoni cotti e carbone; la Festa funziona;
+  - l'epilogo non appare senza Monumento, appare con il Monumento, si chiude con "Continua a giocare", non torna, resta dopo la ricarica, e il gioco continua;
+  - il bivio non si offre prima del Palazzo, non si sceglie due volte e resta dopo la ricarica.
+- **Verificato a schermo:** carte leggibili; epilogo senza scorrimento a 1366×768 e 390×844; Pannello di Prova senza scorrimento a 1280×650 e 390×844. I test delle ere precedenti sono invariati. MANUAL TEST REQUIRED.
 
 ## 5. Ritmo indicativo (da bilanciare con Kael)
 | Era | Livelli | Carte | Durata di gioco (stima) |
@@ -223,4 +267,4 @@ Fette: E1 completare il Bronzo → E2 Ferro → E3 Città → E4 Impero → E5 e
 2. Vanno bene le **scoperte-bivio** (Ruota/Vela, Ferro Dolce/Acqua che Muove, Scrittura/Legge, Strade/Mare)?
 3. **Finale**: va bene il Monumento dell'Impero con l'epilogo, e poi il gioco libero?
 4. **Territori**: le ere aprono i territori della tavola (da concordare con Kael)?
-5. ~~Da dove partiamo~~: E1, E2 ed E3 fatte. Prossima: **E4 Impero** (il traguardo).
+5. ~~Da dove partiamo~~: tutte le ere fatte (E1–E4, con epilogo e gioco libero). La fetta E5 prevista per l'epilogo è stata assorbita in E4.

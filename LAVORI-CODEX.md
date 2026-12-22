@@ -25,7 +25,7 @@
 ### 1. Album delle carte senza scorrimento ☐
 **Perché:** oggi l'Album è una lista lunga che si scorre. A 1366×768 il contenuto è alto circa 7000 px in 700 px visibili. Con le ere nuove si allunga ancora, e Nicholas non vuole interfacce a scorrimento.
 **Cosa fare:**
-- una scheda per era (Pietra, Agricoltura, Bronzo, Ferro, Città e quelle che verranno: le ere sono in `ERA_NAMES`), con le pagine sfogliabili dentro ogni era, come il Banco da Lavoro (`benchPageSize`, frecce e "1 / 3");
+- una scheda per era (Pietra, Agricoltura, Bronzo, Ferro, Città, Impero: le ere sono in `ERA_NAMES`), con le pagine sfogliabili dentro ogni era, come il Banco da Lavoro (`benchPageSize`, frecce e "1 / 3");
 - mantieni lo stile che hai dato all'Album e alle silhouette delle carte mancanti.
 
 **Dove:** `showAlbum()` in `index.html` e il CSS di `.albumPanel` e `.albumGrid`. Le ere sono in `ERA_NAMES`, le carte in `ROSTER`, l'era di ogni carta in `CARDS[id].era`.
@@ -34,6 +34,7 @@
 ### 2. Illustrazioni delle carte ☐
 **Perché:** solo le 39 carte della Pietra hanno le tue illustrazioni. Le altre usano il disegno generico del loro motivo.
 **Cosa fare:** illustrazioni nello stesso stile e con lo stesso sistema che hai usato per la Pietra (WebP incorporate, anteprima al passaggio del mouse), in quest'ordine:
+- **Impero (15, aggiunte con E4):** `palazzo`, `acquedotto`, `terme`, `anfiteatro`, `faro`, `granaioImperiale`, `mosaicoPiazza`, `arco`, `ospedale`, `scuolaGrande`, `festaImpero`, `stradaConsolare`, `grandePorto`, `monumento`, `insegnaAquila`. La cornice è oro e porpora, `#handWrap.era-impero`. Il `monumento` è il traguardo del gioco: merita l'illustrazione più bella;
 - **Città (15, aggiunte con E3):** `foro`, `scuola`, `tempioPietra`, `stradaLastricata`, `casaDuePiani`, `biblioteca`, `teatro`, `fontana`, `mercatoCoperto`, `bottegaVetro`, `magistrato`, `calendario`, `festaCitta`, `alfabeto`, `pietraLegge`. La cornice è di marmo, `#handWrap.era-citta`;
 - **Ferro (15):** `carbonaia`, `bassofuoco`, `fucina`, `mulinoAcqua`, `aratroFerro`, `falceFerro`, `casaPietra`, `muraPietra`, `torreGuardia`, `pontePietra`, `pascolo`, `zecca`, `fieraFerro`, `ferroDolce`, `ruotaAcqua`;
 - **Bronzo (17):** le 9 nuove `vasaio`, `tessitore`, `casaCapo`, `cisterna`, `cavalli`, `santuario`, `festaBronzo`, `stradaCarri`, `barcaVela`, più le 8 già esistenti (`forgia`, `asciaBronzo`, `mattoni`, `porto`, `carro`, `tempio`, `mura`, `monete`);
@@ -48,7 +49,8 @@ Il tema di ogni carta è nel suo testo (`CARDS[id].eff`) e nelle tabelle di `ERE
 **Cosa fare:** rifai i modelli con il tuo stile low poly materico, alla stessa scala dei 47 modelli da lotto. Gli edifici sono questi:
 - **Bronzo** (blocco `ERE · E1`): `vasaio`, `tessitore`, `casaCapo`, `cisterna`, `cavalli`, `santuario`, `stradaCarri`, `barcaVela`;
 - **Ferro** (blocco `ERE · E2`): `carbonaia`, `bassofuoco`, `fucina`, `mulinoAcqua`, `casaPietra`, `muraPietra`, `torreGuardia`, `pontePietra`, `pascolo`, `zecca`, `ruotaAcqua`;
-- **Città** (blocco `ERE · E3`): `foro`, `scuola`, `tempioPietra`, `stradaLastricata`, `casaDuePiani`, `biblioteca`, `teatro`, `fontana`, `mercatoCoperto`, `bottegaVetro`, `magistrato`, `calendario`, `pietraLegge`. Qui conta l'impressione di "città": marmo, colonne, tetti di coccio.
+- **Città** (blocco `ERE · E3`): `foro`, `scuola`, `tempioPietra`, `stradaLastricata`, `casaDuePiani`, `biblioteca`, `teatro`, `fontana`, `mercatoCoperto`, `bottegaVetro`, `magistrato`, `calendario`, `pietraLegge`. Qui conta l'impressione di "città": marmo, colonne, tetti di coccio;
+- **Impero** (blocco `ERE · E4`): `palazzo`, `acquedotto`, `terme`, `anfiteatro`, `faro`, `granaioImperiale`, `mosaicoPiazza`, `arco`, `ospedale`, `scuolaGrande`, `stradaConsolare`, `grandePorto`, `monumento`. Il Monumento è il traguardo e chiude il gioco con l'epilogo: deve essere il modello più bello della città.
 
 **Dove:** ognuno è una riga `lotModel("id",function(){...})` dentro quei blocchi. Cambia solo il corpo della funzione: `lotModel` passa già da `finishLot`, quindi posizionamento e rotazione restano tuoi e funzionano. Il Ferro ha un fuoco più caldo (bassofuoco con brace accesa) e acqua che gira (ruote dei mulini). Se vuoi, anima le ruote.
 **Fatto quando:** ogni edificio si costruisce, si vede bene dall'inquadratura del gioco e si distingue dagli altri; resta fluido sul PC di Nicholas (grafica integrata) e sul Redmi.
@@ -57,21 +59,24 @@ Il tema di ogni carta è nel suo testo (`CARDS[id].eff`) e nelle tabelle di `ERE
 **Cosa fare:** modelli `gearModel` per `aratroFerro`, `falceFerro` e `ferroDolce`. Oggi al Banco cadono sul martello generico.
 **Fatto quando:** si vedono nella miniatura del Banco e in mano agli abitanti, come gli otto attrezzi che hai già fatto.
 
-### 5. Tre viandanti speciali ☐
+### 5. Quattro viandanti speciali ☐
 **Perché:** sono previsti in `ERE.md`, ma il sistema dei viandanti è tuo, quindi li ho lasciati a te.
 - **Il Mercante Venuto dal Mare** (Bronzo): arriva solo se c'è il Porto o la Barca a Vela.
 - **Il Fabbro Errante** (Ferro): arriva solo se c'è la Fucina, e ha l'artigianato alto.
 - **Il Maestro di Scrittura** (Città): arriva solo se c'è la Scuola di Scrittura.
+- **L'Architetto dell'Impero** (Impero): arriva solo se c'è il Palazzo.
+
+Nota: per passare all'Impero servono almeno 10 abitanti. Oggi ce ne possono essere circa 13 in tutto, quindi ogni viandante in più aiuta.
 
 **Cosa fare:** nome, aspetto, tratti e frase di arrivo, dentro il tuo sistema dei viandanti con l'invito via `applyOrder`.
 **Fatto quando:** arrivano solo nella loro era e con il loro edificio, si accolgono o si rinviano come gli altri, e sopravvivono al salvataggio. Eventuali effetti speciali li aggiunge Claude.
 
-### 6. Miniature del Banco di Ferro e Città (facoltativo) ☐
-Le miniature 3D di `carbone`, `ferro`, `chiodi`, `cardini`, `lanterne`, `pentole`, `laterizi`, `vetro`, `papiro`, `tavolette`, `statue` e `vetrate` sono mie e semplici (`thumbModel`). Puoi rifinirle se vuoi.
+### 6. Miniature del Banco di Ferro, Città e Impero (facoltativo) ☐
+Le miniature 3D di `carbone`, `ferro`, `chiodi`, `cardini`, `lanterne`, `pentole`, `laterizi`, `vetro`, `papiro`, `tavolette`, `statue`, `vetrate`, `marmo`, `tessere`, `porpora`, `mosaici`, `fontane` e `insegne` sono mie e semplici (`thumbModel`). Puoi rifinirle se vuoi.
 
 ---
 
 ## Per sapere cosa c'è già
-- Carte, costi ed effetti di Bronzo, Ferro e Città: `ERE.md`, sezioni E1, E2 ed E3.
+- Carte, costi ed effetti di Bronzo, Ferro, Città e Impero: `ERE.md`, sezioni E1, E2, E3 ed E4.
 - Banco da Lavoro: `CRAFTING.md`.
-- Per provare in fretta: tasto **F8** in partita (Pannello di Prova). Ci sono il salto d'era (Bronzo, Ferro e Città), "Bivio" (il bivio dell'era in corso), "Tutte le ricette" e "Completa i cantieri".
+- Per provare in fretta: tasto **F8** in partita (Pannello di Prova). Ci sono il salto d'era (Bronzo, Ferro, Città e Impero), "Bivio" (il bivio dell'era in corso), "Epilogo", "Tutte le ricette" e "Completa i cantieri".

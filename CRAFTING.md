@@ -198,3 +198,14 @@ Regola di sicurezza: una carta chiede solo materiali che la cittadina **può sem
   - **Statue di Pietra:** 4 pietra e 1 ferro. +5 felicità.
   - **Vetrate:** 2 vetro. +4 felicità.
 - Dettagli e verifiche in `ERE.md`, sezione E3.
+
+## 12. Era dell'Impero al Banco (E4, 22/12/2026)
+- **Materiali:**
+  - **Marmo lavorato:** 3 pietra.
+  - **Tessere di mosaico:** 1 mattone cotto e 1 pietra. Marmo e Tessere si fanno dall'arrivo dell'era.
+  - **Porpora:** 2 fibre e 2 cibo. Si impara con il Palazzo.
+- **Utilità:**
+  - **Mosaici:** 3 tessere. +6 felicità.
+  - **Fontane nelle case:** 2 marmo e 1 ferro. La sete scende la metà più piano.
+  - **Insegne dell'Impero:** 2 porpora e 1 bronzo. +10% esperienza, viandanti ×1,2.
+- Dettagli e verifiche in `ERE.md`, sezione E4.
