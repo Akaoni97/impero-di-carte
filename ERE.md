@@ -251,6 +251,8 @@ Nicholas ha detto di procedere. **Passaggio dalle Città:** livello 18, Foro, Te
 
 Totale previsto: circa 120 carte.
 
+**Aggiornamento 22/12/2026 (Scoperte S4):** i passaggi d'era ora chiedono anche un numero di scoperte dell'era, e i livelli sono scesi di uno (4, 8, 12 e 17). La tabella aggiornata è in `SCOPERTE.md` §10.
+
 ---
 
 ## 6. Divisione del lavoro proposta

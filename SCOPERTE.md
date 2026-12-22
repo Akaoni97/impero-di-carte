@@ -281,4 +281,35 @@ Nicholas ha detto di procedere. **Ora le scoperte sono 43 in tutte e sei le ere*
   - i test di S1, S2, delle ere e del Pannello sono invariati.
 
   La rete dell'Impero usa lo stesso meccanismo già provato in S1 e S2, ma non l'ho provata da sola. MANUAL TEST REQUIRED.
-- **Restano:** S4 (passaggi d'era come grandi scoperte) e S5 (evoluzione visibile, con Codex e Kael).
+- **Restano:** S4 (passaggi d'era come grandi scoperte, fatta: vedi §10) e S5 (evoluzione visibile, con Codex e Kael).
+
+## 10. S4 · i passaggi d'era sono grandi scoperte (22/12/2026)
+Nicholas ha scelto di procedere con S4. **Ogni passaggio d'era ora chiede un numero di scoperte dell'era**, e il livello richiesto scende di uno. I requisiti stanno in una tabella sola (`ERA_REQ` e `ERA_SCOPERTE_MIN`), usata sia dal gioco sia dal Libro.
+
+| Passaggio | Scoperte dell'era | Livello (prima → ora) | Edifici (invariati) |
+|---|---|---|---|
+| Pietra → Agricoltura | 4 su 11 | — | Pozzo con l'argilla o Orto con i semi |
+| Agricoltura → Bronzo | 2 su 3 | 5 → 4 | Campo di Grano, Casa di Fango o Capanna, Forno o Mercatino |
+| Bronzo → Ferro | 5 su 8 | 9 → 8 | Forgia, Casa di Mattoni, Porto o Carro |
+| Ferro → Città | 4 su 6 | 13 → 12 | Fucina, Mulino ad Acqua, 3 Case di Pietra, Mura di Pietra |
+| Città → Impero | 5 su 7 | 18 → 17 | Foro, Tempio di Pietra, Strada Lastricata, Teatro, 10 abitanti |
+
+- **Nessun passaggio si blocca:** le reti di sicurezza delle scoperte arrivano sempre ai livelli necessari (Pietra entro il 7, Agricoltura entro il 9, Bronzo entro l'8, Ferro entro il 12, Città entro il 16).
+- **La pagina "Grande scoperta":** a ogni passaggio, dopo il banner dell'era, compare una pagina con il nome della grande scoperta e il suo racconto:
+  1. Il seme che torna;
+  2. Il fuoco che scioglie la pietra;
+  3. La pietra rossa;
+  4. La prima legge scritta;
+  5. Tutte le strade portano qui.
+
+  La pagina dice anche dopo quali scoperte ci si è arrivati e chi ha il merito più grande, cioè l'abitante che ha fatto più scoperte. Il merito finisce nel diario e nei suoi ricordi. Poi si apre la Slot. Le grandi scoperte si salvano in `state.scoperte.grandi`.
+- **Nel Libro:** in alto c'è sempre «Verso l'Era…» con i requisiti, un segno ✓ per quelli fatti e il conto delle scoperte. Alla fine: «Tutte le grandi scoperte sono fatte».
+- **Verificato in headless** (test `scoperte4_test`):
+  - per ogni passaggio, con una scoperta in meno non si passa e con quella giusta sì, ai livelli nuovi;
+  - la pagina della grande scoperta compare, non scorre e si chiude;
+  - le grandi scoperte restano dopo la ricarica;
+  - il Libro con i requisiti non scorre a 1280×650, 1920×1080, 390×844 e 360×640.
+
+  I test delle ere sono stati aggiornati: segnano le scoperte come fatte, perché ora servono per passare. Tutti gli altri test sono invariati. MANUAL TEST REQUIRED.
+- **@Kael:** il ritmo delle ere è cambiato (livelli e scoperte richieste). È nella tua area: rivedi la tabella qui sopra.
+- **Resta:** S5, l'evoluzione visibile (case sul posto, strade, vestiti), con Codex e Kael.
