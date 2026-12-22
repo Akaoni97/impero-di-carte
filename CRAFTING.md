@@ -1,6 +1,6 @@
 # CRAFTING — Impero di Carte
 
-Reparto: Claude · Stato: **APPROVATA da Nicholas (22/12/2026) · fette C1 e C2 fatte e su main**.
+Reparto: Claude · Stato: **APPROVATA da Nicholas (22/12/2026) · fette C1, C2 e C3 fatte e su main**.
 
 Scelte di Nicholas (22/12/2026):
 - **Banco da lavoro** + **materiali lavorati**.
@@ -109,12 +109,19 @@ Ogni fetta è piccola e si prova da sola. Nessuna release senza ok di Nicholas.
 |---|---|---|
 | C1 | Carta Banco + edificio 3D + materiali della Pietra (fibre, selce, pelli) + scheda Banco (Materiali, Coda) + abitanti che lavorano davvero al Banco (abilità artigianato) + **attrezzi al Banco senza lotto** + salvataggio | **FATTA, su main**: test headless OK (vedi sotto), MANUAL TEST REQUIRED |
 | C2 | 4 utilità della Pietra con effetti e oggetti visibili (scheda Utilità) | **FATTA, su main**: test headless OK (vedi sotto), MANUAL TEST REQUIRED |
-| C3 | Ricette di Agricoltura e Bronzo legate a scoperte ed ere, sagome "???" | con l'argilla compare il Vasellame, con i semi no |
+| C3 | Ricette di Agricoltura e Bronzo legate a scoperte ed ere, sagome "???" | **FATTA, su main**: test headless OK (vedi sotto), MANUAL TEST REQUIRED |
 | C4 | Scorta minima automatica | imposto 3 fibre: tornano da sole quando le uso |
 
 **C1 · cosa è stato verificato in headless** (sopra il commit `291dfdb` di Codex): la partita normale dà gli stessi risultati di prima. Il Banco arriva in mano con il Deposito. Senza Banco non si ordinano materiali. Un attrezzo non occupa lotti e, prima che ci sia il Banco, si fabbrica al fuoco. Gli abitanti prendono i materiali e fabbricano (3 fibre = 6 legno, uno alla volta al Banco). Le pelli restano bloccate finché non ci sono Lancia o Arco. Le quantità strane vengono rifiutate e la coda arriva al massimo a 5. Annullando, i materiali tornano nel Deposito. La coda resta dopo il salvataggio e il caricamento. Le partite vecchie si caricano e gli attrezzi vecchi già su un lotto si completano. La scheda Banco non scorre. Nessun errore.
 
 **C2 · cosa è stato verificato in headless** (sopra il commit `9b4616c` di Codex): senza Banco non si ordinano utilità. Le 4 utilità si ordinano una volta sola (doppioni e utilità già fatte vengono rifiutate). I consumi sono esatti: 4 fibre, 3 selce, 2 pelli, 1 legno. Gli effetti, misurati con e senza l'utilità: Stuoie, un sonno rende 78 → 90; Otri, capienza del cibo 10 → 16; Lame, raccolta del cibo per le scorte 2,60 s → 2,13 s; Collane, felicità +4 e legami 4 → 5 per evento. Utilità e oggetti si ritrovano dopo il caricamento. La scheda Utilità non scorre. Nessun errore. Gli oggetti stanno accanto al Banco: stuoie arrotolate, otri appesi, rastrelliera delle lame, palo con le collane.
+
+**C3 · cosa è stato verificato in headless:**
+- Sblocchi: con la Pietra solo fibre e selce, più le pelli con Lancia o Arco. Con l'argilla compare subito il Vasellame (e le Giare), con i semi no. Il Campo di grano porta la Paglia (e i Cesti). Il Mulino porta la Farina. Con il Forno arriva il Pane, e il Vasellame anche per chi aveva scelto i semi. La Forgia porta Lingotti e Monili, l'Ascia di bronzo porta le Assi e quindi gli Utensili.
+- Le ricette bloccate sono "???" con un indizio. Prima dell'era giusta l'indizio è solo "un'era nuova porterà altro".
+- Produzione vera di tutti i 5 materiali nuovi e delle 5 utilità nuove, con consumi esatti.
+- Effetti misurati con e senza l'utilità: Giare, cibo 10 → 18; Cesti, cibo portato 2 → 3 per viaggio; Pane +5 felicità; Monili +4 felicità e attesa dei viandanti 1,35 volte più veloce; Utensili, cantieri 0,204 → 0,235 al secondo (+15%).
+- Le schede Materiali e Utilità ora hanno 2 pagine, sfogliabili con le frecce, senza scorrimento. Nessun errore.
 
 **Note C1:** nella barra in alto i materiali lavorati stanno in un solo riquadro "Lavorati", così la barra di Kael resta su una riga; il dettaglio è nel titolo del riquadro e nella scheda Banco. La carta Banco per ora ha il disegno di riserva: serve un'illustrazione come le altre 39 della Pietra. I gesti di Codex funzionano già al Banco (martello in mano se la cittadina ha il Martello); il pezzo in lavorazione visibile sul Banco (`showWorkpiece`) si può aggiungere più avanti.
 
