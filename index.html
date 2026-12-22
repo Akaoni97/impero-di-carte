@@ -1834,6 +1834,12 @@
   <div class="panel">
     <div class="sub">La storia della cittadina</div>
     <h2 id="diaryTitle">Diario della cittadina</h2>
+    <style>
+    #diaryList .valleyGuests{display:flex;flex-wrap:wrap;gap:7px;align-items:center;padding:13px}
+    .valleyGuests b,.valleyGuests span{width:100%}
+    .valleyGuests button{color:#ffe7bd;background:#403126;border:1px solid #a87d45;border-radius:16px;padding:7px 12px;font:600 14px Georgia;cursor:pointer}
+    .valleyGuests span+button,.valleyGuests button:hover{color:#332116;background:#e6b674}
+    </style>
     <div id="diaryList"></div>
     <button class="bigBtn" id="diaryCloseBtn">Chiudi</button>
   </div>
@@ -2396,7 +2402,7 @@ function freshState(){
     stocks:{legno:0,pietra:0,cibo:0,fibre:0,selce:0,pelli:0,vasellame:0,paglia:0,farina:0,lingotti:0,assi:0},
     craft:{queue:[],nextId:1,util:{},minimi:{}},
     bonds:{ugo_lia:34,ugo_bram:12,lia_bram:12},
-    wanderer:{offered:false,accepted:false,refused:0,cooldown:0},
+    wanderer:{offered:false,accepted:false,refused:0,cooldown:0,valleySeed:1+Math.floor(Math.random()*4294967294)},
     time:{day:1,t:0.34,speed:1,prevSpeed:1},
     ortoTimer:35,eventTimer:4,fireTimer:0,
     xp:0,level:1,pendingSpins:0,spinsDone:0,owned:{ugo:1,lia:1},seen:{ugo:1,lia:1},reserve:[],
@@ -6247,9 +6253,9 @@ spec('Rurik','Cacciatore delle colline','rurik',false,'lancia',1.036,.969,0xd17c
 spec('Sella','Erborista','sella',true,'herbs',.912,1.03,0xb96e44,0x938782,0xccc1aa,0x635329,0xab9d40,0xffd686),
 spec('Tam','Saggio della valle','tam',false,'staff',.919,.969,0xba744b,0xc3b4a1,0xede0c4,0x523329,0x8c4e31,0xc68643,true),
 spec('Nia','La piccola esploratrice','nia',true,'toy',.603,1.012,0xea9360,0x492523,0x623128,0x9c4929,0xed9b31,0xffd17a)
-];let seed=421;function rand(){seed=(1664525*seed+1013904223)>>>0;return seed/4294967296}
+];function generate(initial=421){let seed=initial;function rand(){seed=(1664525*seed+1013904223)>>>0;return seed/4294967296}
 const pick=a=>a[Math.floor(rand()*a.length)];
-function generate(){
+let women=["Mira","Ada","Ena","Nara","Ila","Runa","Zara","Vera"],men=["Taro","Elio","Nilo","Ivo","Orso","Daro","Arno","Kiro"];
  let jobs=[['Vasaia','jar'],['Boscaiolo','ascia'],['Tessitrice','spindle'],['Muratore','martello'],['Raccoglitrice','cesta'],['Pescatore','rod']];
  for(let i=5;i>0;i--){let j=Math.floor(rand()*(i+1));[jobs[i],jobs[j]]=[jobs[j],jobs[i]]}
  let colors=[0x865043,0x736d35,0x91482d,0x4c6a5b,0x685044,0xb87b36],styles=['waves','crop','bun','waves','crop','bun'];
@@ -6257,6 +6263,10 @@ function generate(){
  let f=job.endsWith('a')||job.endsWith('ice'),hair=pick([[0x301f1e,0x503329],[0x77412b,0x996145],[0x4b2a1e,0x633f2c],[0x837668,0xb2a290]]);
  let d=spec(job,'Abitante comune',styles.splice(Math.floor(rand()*styles.length),1)[0],f,tool,.868+rand()*.125,.91+rand()*.19,pick([0x95573d,0xd48b59,0xad6647,0xe3a06d,0x804332]),...hair,colors.splice(Math.floor(rand()*colors.length),1)[0],pick([0x924726,0x745939,0x506653,0xc79257]),bone,!f&&rand()>.42);
  d.common=true;d.eye=.094+rand()*.028;d.brow=rand()*.45-.29;d.jaw=.87+rand()*.17;d.smile=.68+rand()*.46;d.side=rand()>.5?1:-1;d.tilt=rand()*.22-.11;d.pouch=rand()>.36;d.wrap=rand()>.57;return d
+ }).map(d=>{
+   let names=d.f?women:men;
+   d.given=names.splice(Math.floor(rand()*names.length),1)[0];d.years=19+Math.floor(rand()*31);
+   return d
  })
 }
 const flat=new T.MeshStandardMaterial({vertexColors:true,roughness:.89,flatShading:true});
@@ -6587,7 +6597,7 @@ document.getElementById('liveBtn').onclick=function(){
 };
 
 var AGE_START={ugo:26,lia:24,bram:47,rurik:31,sella:29,tam:68,nia:6};
-var SKILL_NAMES={raccolta:"Raccolta",costruzione:"Costruzione",caccia:"Caccia",cucina:"Cucina"};
+var SKILL_NAMES={raccolta:"Raccolta",costruzione:"Costruzione",caccia:"Caccia",cucina:"Cucina",artigianato:"Artigianato"};
 function profileFor(id){
   if(!state.people[id]){
     var base={raccolta:2,costruzione:2,caccia:2,cucina:2};
@@ -6596,7 +6606,9 @@ function profileFor(id){
     if(id==="bram"){base.costruzione=16;base.raccolta=8}
     if(id==="tam"){base.cucina=12;base.raccolta=10}
     if(id==="nia"){base={raccolta:1,costruzione:0,caccia:0,cucina:1}}
-    state.people[id]={age:AGE_START[id]||25,skills:base,story:[],stage:null};
+    const guest=valleyRoster().find(d=>d.id===id);
+    if(guest)base[guest.skill]=14;
+    state.people[id]={age:guest?guest.years:AGE_START[id]||25,skills:base,story:[],stage:null};
   }
   return state.people[id];
 }
@@ -7425,7 +7437,7 @@ function updateRiverLife(dt){
 }
 
 function spawnHuman(id,x,z,needs){
-  var def=HUMAN_DEFS[id];
+  var def=HUMAN_DEFS[id]||valleyRoster().find(d=>d.id===id);
   var parts=makeHumanMesh(def);
   parts.g.position.set(x,terrainHeight(x,z)+0.01,z);
   parts.g.rotation.y=rand(0,Math.PI*2);
@@ -7571,7 +7583,7 @@ function isHunter(h){
     ||skillLevel(h.profile.skills.caccia)>=3);
 }
 function isFisher(h){
-  return isAdult(h)&&(countType("rete")>0||state.tools.cesta||h.id==="lia"||h.id==="sella"||h.id==="ugo");
+  return isAdult(h)&&(h.def.gear==="rod"||countType("rete")>0||state.tools.cesta||h.id==="lia"||h.id==="sella"||h.id==="ugo");
 }
 function foodThreshold(){
   return buildingPos("deposito")?Math.min(Math.max(stockCap("cibo"),6),5+HUMANS.length*1.5):2;
@@ -9058,7 +9070,101 @@ function chooseDiscovery(level,id){
   SFX.unlock();
   checkObjectives();renderAll();saveGame();
 }
+/* La sequenza dei viandanti appartiene alla partita. La galleria usa
+   un generatore separato e non influenza né i nomi né i tratti. */
+const valleySkills={Vasaia:"artigianato",Boscaiolo:"raccolta",Tessitrice:"artigianato",Muratore:"costruzione",Raccoglitrice:"raccolta",Pescatore:"raccolta"};
+const valleyStories={
+ Vasaia:"Ho imparato a modellare l’argilla sulla riva del fiume. Posso darvi una mano al banco.",
+ Boscaiolo:"Conosco i sentieri del bosco. Vi aiuterò a raccogliere legna.",
+ Tessitrice:"Intrecciavo fibre con mia sorella. Mi piacerebbe lavorare al vostro banco.",
+ Muratore:"Nel mio villaggio costruivo ripari di pietra. Posso aiutarvi nei cantieri.",
+ Raccoglitrice:"Riconosco le bacche mature anche nel sottobosco. Vi aiuterò con le scorte.",
+ Pescatore:"Vengo dalla foce. Conosco le correnti e so seguire le tracce lungo il fiume."
+};
+function valleyRoster(){
+ const w=state.wanderer;
+ if(!w.valleySeed)return [];
+ if(valleyRoster.key!==w.valleySeed){
+   valleyRoster.key=w.valleySeed;
+   valleyRoster.list=Living.generate(w.valleySeed).map((d,i)=>{
+     const job=d.name;
+     return Object.assign(d,{id:"valle"+i,name:d.given,role:job,char:job+" della valle",female:d.f,hair:d.base,trim:d.accent,skill:valleySkills[job]});
+   });
+ }
+ return valleyRoster.list;
+}
+function nextGuest(){
+ return valleyRoster().find(d=>!state.humans[d.id]);
+}
+function villageReady(){
+ const s=state.stocks;
+ return bothPlaced()&&firePos()&&buildingPos("tenda")&&buildingPos("deposito")&&s.cibo>=3&&s.legno+s.pietra+s.cibo>=8;
+}
+function canInvite(){
+ return state.wanderer.accepted&&state.wanderer.cooldown<=0&&villageReady()&&!!nextGuest();
+}
+function offerGuest(){
+ if(!canInvite()||anyOverlayOpen()||state.desire.active)return;
+ const d=nextGuest();
+ function decide(accetta){
+   $("choiceOverlay").classList.remove("show");
+   applyOrder({t:"viandante",ospite:d.id,accetta:accetta});
+ }
+ showChoice("Dal sentiero · "+d.role+" · "+d.years+" anni",d.name+" chiede di restare",
+  "«"+valleyStories[d.role]+"»",[
+  {title:"Accogli "+d.name,text:"Si unirà alla vita del villaggio. Ha esperienza in "+SKILL_NAMES[d.skill].toLowerCase()+".",
+   note:"Nessun costo di accoglienza.",fn:()=>decide(true)},
+  {title:"Non ora",text:"Potrai tornare a parlare con "+d.name+" dal Diario, senza penalità.",fn:()=>decide(false)}
+ ]);
+ SFX.objective();
+}
+function settleGuest(accept){
+ const d=nextGuest(),w=state.wanderer;
+ w.deferred=!accept;
+ if(accept){
+   const f=firePos(),entry=tileCenter(20,30);
+   const person=spawnHuman(d.id,entry.x,entry.z,{fame:68,sete:65,sonno:82,calore:76});
+   const i=valleyRoster().indexOf(d),angle=i*Math.PI/3;
+   goTo(person,f.x+1.6*Math.cos(angle),f.z+1.6*Math.sin(angle),{action:"talk",fx:f.x,fz:f.z},d.name+" raggiunge il fuoco");
+   person.profile.story.push("Giorno "+state.time.day+" · Arrivo nella valle.");
+   say(person,"Grazie per avermi fatto posto!",4);
+   diaryAdd(d.name+" · "+d.role+". Da oggi vive con noi.");
+   toast(d.name+" è dei nostri! Ora siamo in "+HUMANS.length+".",5000);
+   w.cooldown=150;
+   SFX.unlock();
+ }else{
+   diaryAdd(d.name+" aspetta sul sentiero. Puoi invitare "+d.name+" dal Diario.");
+   toast("Quando vuoi, riapri il Diario per ritrovare "+d.name+".",4500);
+ }
+ renderAll();saveGame(true);
+}
+function showVillagers(list){
+ if(!state.wanderer.accepted)return;
+ const row=document.createElement("div");
+ row.className="valleyGuests";
+ list.prepend(row);
+ const heading=document.createElement("b");
+ heading.textContent="Abitanti · "+HUMANS.length;row.append(heading);
+ function button(label,fn){
+   const b=document.createElement("button");b.type="button";b.textContent=label;b.onclick=fn;row.append(b);
+ }
+ for(const h of HUMANS)button(h.def.name,()=>{$("diaryOverlay").classList.remove("show");selectHuman(h.id)});
+ const guest=nextGuest();
+ if(!guest)return;
+ const note=document.createElement("span");row.append(note);
+ if(!villageReady())note.textContent="Per altri arrivi servono un fuoco, un riparo, un deposito e 8 scorte tra legno, pietra e cibo, di cui almeno 3 di cibo.";
+ else if(state.wanderer.cooldown>0)note.textContent="Il sentiero è tranquillo. Altri viandanti arriveranno presto.";
+ else if(state.desire.active)note.textContent="Sul sentiero c’è un viandante. Termina prima la scelta sul desiderio.";
+ else{
+   note.textContent="Sul sentiero · "+guest.role;
+   button("Parla con "+guest.name,()=>{$("diaryOverlay").classList.remove("show");offerGuest()});
+ }
+}
 function maybeWanderer(){
+  if(state&&state.started&&state.wanderer.accepted){
+    if(!state.wanderer.deferred&&canInvite())offerGuest();
+    return;
+  }
   if(!state||!state.started||state.wanderer.accepted||anyOverlayOpen()||state.desire.active)return;
   if(state.wanderer.cooldown>0)return;
   var total=state.stocks.legno+state.stocks.pietra+state.stocks.cibo;
@@ -12283,10 +12389,12 @@ function showDiary(){
       return m?"<div><b>"+m[1]+"</b><br>"+m[2]+"</div>":"<div>"+d+"</div>";
     }).join("");
   }
+  showVillagers(list);list.scrollTop=0;
   $("diaryOverlay").classList.add("show");
 }
 function accogliViandante(){
   state.wanderer.accepted=true;
+  state.wanderer.cooldown=150;
   var f=firePos()||{x:0,z:0};
   var bramC=tileCenter(20,30);
   var bram=spawnHuman("bram",bramC.x,bramC.z,{fame:62,sete:58,sonno:78,calore:72});
@@ -12334,7 +12442,7 @@ var ORDER_RULES={
     var ok=o.livello===1?["ascia","cesta"]:["argilla","semi"];
     return !!d&&!d.chosen&&ok.indexOf(o.card)>=0;
   },
-  viandante:function(){return !state.wanderer.accepted},
+  viandante:function(o){return o.ospite?typeof o.accetta==="boolean"&&canInvite()&&nextGuest().id===o.ospite:!state.wanderer.accepted},
   tempo:function(o){return [0,1,2].indexOf(o.speed)>=0},
   slotGira:function(){return !slotState.spinning&&state.pendingSpins>0},
   slotScegli:function(o){return slotState.picksLeft>0&&!!CARDS[o.card]}
@@ -12345,7 +12453,7 @@ var ORDER_EXEC={
   annullaCantiere:function(o){cancelProject(o.id)},
   desiderio:function(o){answerDesire(!!o.accetta)},
   scoperta:function(o){chooseDiscovery(o.livello,o.card)},
-  viandante:function(o){if(o.accetta)accogliViandante();else rimandaViandante()},
+  viandante:function(o){if(o.ospite)settleGuest(o.accetta);else if(o.accetta)accogliViandante();else rimandaViandante()},
   tempo:function(o){
     state.time.speed=o.speed;
     if(o.prevSpeed)state.time.prevSpeed=o.prevSpeed;
@@ -13188,7 +13296,7 @@ function restoreFromSave(data){
   state.stocks=Object.assign({legno:0,pietra:0,cibo:0,fibre:0,selce:0,pelli:0,vasellame:0,paglia:0,farina:0,lingotti:0,assi:0},data.stocks||{});
   state.craft=craftSanitize(data.craft);
   state.bonds=Object.assign({ugo_lia:34,ugo_bram:12,lia_bram:12},data.bonds||{});
-  state.wanderer=Object.assign({offered:false,accepted:false,refused:0,cooldown:0},data.wanderer||{});
+  state.wanderer=Object.assign(state.wanderer,data.wanderer||{});
   state.time=Object.assign({day:1,t:0.34,speed:1,prevSpeed:1},data.time||{});
   state.desire.cooldown=data.desireCooldown!=null?data.desireCooldown:60;
   state.desire.lastFesta=data.desireLastFesta!=null?data.desireLastFesta:-999;
@@ -13247,7 +13355,7 @@ function restoreFromSave(data){
   });
   var humans=data.humans||{};
   Object.keys(humans).forEach(function(id){
-    if(!HUMAN_DEFS[id])return;
+    if(!HUMAN_DEFS[id]&&!valleyRoster().some(d=>d.id===id))return;
     spawnHuman(id,humans[id].x||0,humans[id].z||0,humans[id].needs);
   });
   if(data.dog)spawnDog(data.dog.x||0,data.dog.z||0);
