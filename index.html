@@ -18305,7 +18305,9 @@ function scopGrande(n){
   scopState().grandi[n]={giorno:state.time.day,chi:h?h.id:null};
   diaryAdd("Grande scoperta: "+g.nome+(h?", grazie a "+h.def.name:"")+". "+g.testo);
   if(h){try{remember(h,"scoperta","la grande scoperta: "+g.nome.toLowerCase(),10,{})}catch(err){}say(h,g.nome+"!",5)}
-  setTimeout(function(){
+  setTimeout(function mostra(){
+    /* aspetta che nessun'altra finestra sia aperta, per non coprirla */
+    if(anyOverlayOpen()||scopOverlayOpen()){setTimeout(mostra,1000);return}
     showChoice("Grande scoperta · "+ERA_NAMES[n],g.nome,
       g.testo+(nomi.length?" Ci siete arrivati dopo "+nomi.length+" scoperte: "+nomi.join(", ")+".":"")+(h?" Il merito più grande è di "+h.def.name+".":""),
       [{title:"Avanti",text:"Le carte cambiano materiale e arrivano idee nuove. Il Libro delle Scoperte ha una pagina in più.",

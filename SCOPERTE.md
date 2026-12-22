@@ -344,3 +344,6 @@ Nicholas: «dividi il lavoro per tutte e tre e lavoriamo sulla S5».
   - la telecamera parte con il giro e i due eventi arrivano.
 
   I test delle scoperte, delle ere e del Pannello sono invariati. Il giro di telecamera va visto a mano: in headless i fotogrammi sono lenti. MANUAL TEST REQUIRED.
+
+**Correzione (22/12/2026, pomeriggio):** la pagina "Grande scoperta" compariva dopo 4,3 secondi anche se in quel momento era aperta un'altra finestra (Slot, un bivio, l'epilogo) e la copriva. Ora aspetta che lo schermo sia libero, quindi di solito arriva dopo la Slot.
+- **Verificato:** con un'altra finestra aperta, la pagina non la copre e compare appena l'altra si chiude. Il test `scoperte4_test` passa ancora; il commit nuovo con i 41 cantieri progressivi è stato controllato con smoke, scoperte, ere e Pannello, senza errori.
