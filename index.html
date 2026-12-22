@@ -2058,6 +2058,84 @@
     .devState{font-size:11.5px;margin-top:6px}.devPanel .bigBtn{padding:8px;font-size:15px}
   }
   @media (max-height:760px){.devPanel{padding:12px 16px 10px}.devBox{padding:7px 8px 8px}.devBtns .bBtn{min-height:24px;padding:1px 6px}}
+/* Album: pagine a misura di schermo */
+#albumOverlay{padding:10px}
+#albumOverlay .albumPanel{width:min(1160px,100%);height:min(820px,100%);max-width:100%;max-height:100%;overflow:hidden;
+ padding:20px 24px;display:grid;grid-template-rows:auto auto 1fr auto;gap:14px;min-height:0}
+#albumOverlay .albumPanel:before{display:none}
+#albumOverlay button{cursor:pointer;color:#f6e8c6;background:#171e22;border:1px solid #977545;border-radius:12px 4px;font:700 14px var(--font-carved);padding:6px 12px;min-height:40px}
+#albumOverlay button:disabled{opacity:.42;cursor:default}
+#albumOverlay button:enabled:hover,#albumOverlay button:focus-visible{border-color:#ffdf91;background-color:#3e494b;outline:2px solid #e8ad58;outline-offset:1px}
+#albumOverlay .aHead,#albumOverlay .aFoot{display:flex;align-items:center;gap:14px}
+#albumOverlay #albumTitle{font:800 clamp(19px,2vw,28px) var(--font-carved);margin:0;letter-spacing:.03em;text-align:left}
+#albumInfo{font:bold 14px system-ui;color:#e3c696;margin-left:auto}
+#albumEras{display:grid;grid-template-columns:repeat(6,1fr);gap:7px}
+#albumEras button{display:flex;justify-content:center;align-items:center;gap:8px;padding:5px}
+#albumEras small{font:600 12px system-ui;color:#debd88}
+#albumEras button[aria-pressed=true],#albumDetail button{background:linear-gradient(#ffda90,#d1974c);color:#2c1c10;border-color:#ffe8b7}
+#albumEras button[aria-pressed=true] small{color:#51331c}
+#albumList{display:grid;grid-template-columns:1fr 30%;gap:18px;min-height:0;min-width:0}
+#albumGrid{display:grid;grid-template-columns:repeat(var(--cols),minmax(0,1fr));grid-template-rows:repeat(var(--rows),minmax(0,1fr));gap:12px;min-height:0;min-width:0}
+#albumGrid .albumCard{padding:3px;display:flex;flex-direction:column;justify-content:center;align-items:center;min-height:0;min-width:0;
+ background:radial-gradient(ellipse at 50% 35%,#535247,#242e34 72%);box-shadow:0 4px 8px #0005;border-radius:11px}
+#albumGrid .albumCard.rarity-1{border-color:#90a578}
+#albumGrid .albumCard.rarity-2{border-color:#e4bf78}
+#albumGrid .albumCard[aria-pressed=true]{outline:2px solid #ffd586;outline-offset:2px;background:radial-gradient(#9b6b32,#423627)}
+#albumGrid .stoneFace,#albumDetail .stoneFace{height:100%;width:100%;min-height:0;min-width:0;object-fit:contain}
+#albumGrid .albumCard.missing{background:linear-gradient(145deg,#28353a,#12181c);border:1px dashed #897757}
+#albumGrid .art{width:100%;height:auto;min-height:0;max-height:69%;aspect-ratio:5/3}
+#albumGrid .nm{padding:5px 2px;font:700 clamp(12px,1vw,15px)/1.16 var(--font-carved);color:#ffeac3}
+#albumGrid .missing .nm{font:600 12px system-ui;color:#cab796;letter-spacing:.07em}
+#albumDetail{min-height:0;min-width:0;display:flex;flex-direction:column;align-items:center;justify-content:center;text-align:center;gap:9px;padding:14px;
+ border:1px solid #816943;border-radius:16px 5px;background:radial-gradient(ellipse at top,#394247,#11191edb);box-shadow:inset 0 0 22px #0004}
+#albumDetail .aPicture{min-height:0;flex:1 1 0;width:100%;display:grid;grid-template:100% / 100%;place-items:center}
+#albumDetail svg{width:100%;height:100%;max-height:190px}
+#albumDetail.missing svg{filter:brightness(.18) saturate(.35)}
+#albumDetail .aCopy{display:grid;gap:8px;justify-items:center;flex:none;width:100%;font:500 16px/1.26 var(--font-story);color:#f8ebd3}
+#albumDetail strong{font:700 19px/1.15 var(--font-carved);color:#ffda90}
+#albumDetail small{font:700 11px/1.25 system-ui;letter-spacing:.08em;text-transform:uppercase;color:#dbb87d}
+#albumDetail .st{font:600 13px/1.25 system-ui;color:#c5dda3}
+#albumOverlay .aFoot{justify-content:center;font:700 14px system-ui}
+#albumPage{min-width:92px;text-align:center;font-variant-numeric:tabular-nums}
+#albumOverlay .aFoot button{font:22px system-ui;min-width:62px;padding:0}
+@media(max-width:980px){
+ #albumEras button{flex-direction:column;gap:1px;font-size:12px}
+ #albumOverlay .albumPanel{padding:15px;gap:10px}
+ #albumDetail .aCopy{font-size:14px;gap:5px}
+ #albumDetail{padding:9px}
+ #albumGrid{gap:9px}
+ #albumDetail strong{font-size:16px}
+}
+@media(max-width:720px) and (orientation:portrait){
+ #albumOverlay{padding:5px}
+ #albumOverlay .albumPanel{padding:12px 10px;gap:9px}
+ #albumOverlay .aHead{display:grid;grid-template-columns:1fr auto;gap:2px}
+ #albumInfo{margin:0;font-size:11px}
+ #albumCloseBtn{grid-column:2;grid-row:1/3}
+ #albumEras{grid-template-columns:repeat(3,1fr);gap:5px}
+ #albumEras button{line-height:1.1;padding:3px}
+ #albumEras small{font-size:11px}
+ #albumList{grid-template-columns:100%;grid-template-rows:1fr auto;gap:10px}
+ #albumGrid .nm,#albumGrid .missing .nm{font-size:11px;letter-spacing:0}
+ #albumDetail{height:clamp(212px,29dvh,230px);display:grid;grid-template-columns:29% 1fr;text-align:left;gap:8px}
+ #albumDetail .aPicture{height:100%}
+ #albumDetail .aCopy{justify-items:start;gap:3px;line-height:1.15}
+ #albumDetail small,#albumDetail .st{font-size:11px}
+ #albumDetail button{font-size:12px;min-height:36px}
+}
+@media(max-height:540px) and (orientation:landscape){
+ #albumOverlay{padding:3px}
+ #albumOverlay .albumPanel{padding:7px 10px;gap:6px}
+ #albumOverlay button{min-height:30px;font-size:11px;padding:2px 4px}
+ #albumOverlay #albumTitle{font-size:15px}
+ #albumInfo{font-size:10px}
+ #albumList{grid-template-columns:1fr 38%;gap:10px}
+ #albumDetail .aPicture{display:none}
+ #albumDetail .aCopy{font-size:13px;gap:4px}
+ #albumDetail small,#albumDetail .st{font-size:10px}
+}
+#albumGrid .albumCard.missing .art svg,#albumDetail.missing svg{filter:grayscale(.85) sepia(.4) brightness(.53) contrast(1.15);opacity:.84}
+#albumGrid .albumCard.missing .art,#albumDetail.missing svg{border-radius:7px;overflow:hidden}
 </style>
 </head>
 <body class="menuOpen">
@@ -2284,11 +2362,10 @@
 
 <div class="overlay" id="albumOverlay" role="dialog" aria-modal="true" aria-labelledby="albumTitle">
   <div class="panel albumPanel">
-    <div class="sub">Collezione e progetti sbloccati</div>
-    <h2 id="albumTitle">Album delle Carte</h2>
-    <p id="albumInfo"></p>
-    <div id="albumList"></div>
-    <button class="bigBtn" id="albumCloseBtn">Chiudi l’album</button>
+    <div class="aHead"><h2 id="albumTitle">Album delle Carte</h2><span id="albumInfo"></span><button id="albumCloseBtn">Chiudi ✕</button></div>
+    <div id="albumEras" role="group" aria-label="Ere"></div>
+    <div id="albumList"><div class="albumGrid" id="albumGrid"></div><div id="albumDetail" aria-live="polite"></div></div>
+    <div class="aFoot"><button id="albumPrev" aria-label="Pagina precedente">←</button><span id="albumPage" aria-live="polite"></span><button id="albumNext" aria-label="Pagina successiva">→</button></div>
   </div>
 </div>
 
@@ -14256,34 +14333,67 @@ function cardStatus(id){
   if(state.reserve.indexOf(id)>=0)return "In riserva";
   return "Sbloccata";
 }
+/* Stato di consultazione locale. Le pagine non entrano nel salvataggio. */
+const albumView={era:null,selected:null};
+function albumLayout(){
+  const portrait=matchMedia("(max-width:720px) and (orientation:portrait)").matches;
+  const cols=portrait?3:innerWidth<760?3:innerWidth<1020?4:5;
+  const rows=$("albumGrid").clientHeight<245?1:2;
+  return {cols,rows,size:cols*rows};
+}
+function albumIds(){return ROSTER.filter(id=>CARDS[id].era===albumView.era)}
+function albumPageBy(step){
+  const ids=albumIds(),size=albumLayout().size;
+  const start=(Math.floor(ids.indexOf(albumView.selected)/size)+step)*size;
+  if(!ids[start])return;
+  albumView.selected=ids[start];showAlbum();
+  $("albumGrid").firstChild.focus({preventScroll:true});
+}
 function showAlbum(){
-  var ownedCount=ROSTER.filter(function(id){return state.owned[id]}).length;
-  $("albumInfo").textContent="Livello "+state.level+" · "+ownedCount+"/"+ROSTER.length
-    +" carte scoperte · mano "+state.hand.length+"/"+HAND_LIMIT
-    +(state.pendingSpins?" · "+state.pendingSpins+" Slot pronta/e":"")
-    +". Le mancanti sono in silhouette: si guadagnano con esperienza, slot, desideri e scoperte, era per era.";
-  var html="";
-  ERA_NAMES.forEach(function(_n,era){
-    var ids=ROSTER.filter(function(id){return CARDS[id].era===era});
-    var got=ids.filter(function(id){return state.owned[id]}).length;
-    html+='<div class="albumEra">'+ERA_NAMES[era]+" · "+got+"/"+ids.length+"</div><div class=\"albumGrid\">";
-    ids.forEach(function(id){
-      var card=CARDS[id],owned=!!state.owned[id];
-      html+='<div class="albumCard rarity-'+card.rarity+(owned?"":" missing")+'">'
-        +(owned&&stoneFaces[id]?stoneImage(id):'<span class="art">'+cardArtPremium(id)+'</span>'+'<span class="nm">'+(owned?card.name:"Carta da scoprire")+'</span>')
-        +'<span class="meta">'+RARITY_NAMES[card.rarity]+" · "+card.tag+'</span>'
-        +(owned?'<span class="ef">'+card.eff+'</span><span class="st">'+cardStatus(id)
-            +(state.owned[id]>1?" · copie "+state.owned[id]:"")+'</span>'
-          :'<span class="ef">Silhouette dell’era: '+(card.era>state.eraStage
-            ?"arriverà con la prossima era.":"può uscire dalla Slot, da un desiderio o da una scoperta.")+'</span>')
-        +(owned&&state.reserve.indexOf(id)>=0?'<button data-album-hand="'+id+'">Metti in mano</button>':"")
-        +(owned&&state.hand.indexOf(id)>=0&&card.kind!=="umano"&&!card.tool&&countType(id)===0&&!projectOnLotType(id)
-          ?'<button data-album-reserve="'+id+'">Riponi in riserva</button>':"")
-        +"</div>";
-    });
-    html+="</div>";
-  });
-  $("albumList").innerHTML=html;
+  const overlay=$("albumOverlay"),opening=!overlay.classList.contains("show");
+  overlay.classList.add("show");
+  if(opening){albumView.era=state.eraStage;albumView.selected=null}
+  const got=ids=>ids.filter(id=>state.owned[id]).length;
+  $("albumInfo").textContent="Liv. "+state.level+" · "+got(ROSTER)+"/"+ROSTER.length+" scoperte · Mano "+state.hand.length+"/"+HAND_LIMIT
+    +(state.pendingSpins?" · Slot "+state.pendingSpins:"");
+  const names=["Pietra","Agricoltura","Bronzo","Ferro","Città","Impero"];
+  $("albumEras").innerHTML=ERA_NAMES.map((title,i)=>{
+    const cards=ROSTER.filter(id=>CARDS[id].era===i);
+    return '<button aria-pressed="'+(i===albumView.era)+'" data-era="'+i+'">'+names[i]+' <small>'+got(cards)+'/'+cards.length+'</small></button>';
+  }).join("");
+  const ids=albumIds(),grid=$("albumGrid"),{cols,rows,size}=albumLayout();
+  if(!ids.includes(albumView.selected))albumView.selected=ids[0];
+  const page=Math.floor(ids.indexOf(albumView.selected)/size),pages=Math.ceil(ids.length/size);
+  grid.style.setProperty("--cols",cols);grid.style.setProperty("--rows",rows);
+  $("albumPage").textContent=(page+1)+" / "+pages;
+  $("albumPrev").disabled=page===0;$("albumNext").disabled=page===pages-1;
+  grid.innerHTML=ids.slice(page*size,(page+1)*size).map((id,i)=>{
+    const card=CARDS[id],owned=!!state.owned[id],label=owned?card.name:"Carta da scoprire";
+    return '<button class="albumCard rarity-'+card.rarity+(owned?"":" missing")+'" data-card="'+id+'" aria-label="'+label+', '+(page*size+i+1)+' di '+ids.length+'">'
+      +(owned&&stoneFaces[id]&&!(id==="arco"&&card.era===5)?stoneImage(id):'<span class="art">'+cardArtPremium(id)+'</span><span class="nm">'+(owned?label:"Da scoprire")+'</span>')+'</button>';
+  }).join("");
+  albumInspect(albumView.selected);
+  if(!opening&&!overlay.contains(document.activeElement))grid.querySelector('[aria-pressed=true]').focus({preventScroll:true});
+  if(opening)$("albumCloseBtn").focus({preventScroll:true});
+}
+function albumInspect(id){
+  albumView.selected=id;
+  for(const el of $("albumGrid").children)el.setAttribute("aria-pressed",el.dataset.card===id);
+  const card=CARDS[id],owned=!!state.owned[id],detail=$("albumDetail");
+  detail.classList.toggle("missing",!owned);
+  detail.innerHTML='<div class="aPicture" aria-hidden="true"></div><div class="aCopy">'
+    +'<small>'+RARITY_NAMES[card.rarity]+" · "+card.tag+'</small>'
+    +'<strong>'+(owned?card.name:"Carta da scoprire")+'</strong>'
+    +(owned?'<span class="ef">'+card.eff+'</span><span class="st">'+cardStatus(id)
+        +(state.owned[id]>1?" · copie "+state.owned[id]:"")+'</span>'
+      :'<span class="ef">'+(card.era>state.eraStage?"Raggiungi "+ERA_NAMES[card.era]+" per cercare questa carta.":"Ottieni nuove carte con la Slot, i desideri e le scoperte.")+'</span>')
+    +(owned&&state.reserve.indexOf(id)>=0?'<button data-album-hand="'+id+'">Metti in mano</button>':"")
+    +(owned&&state.hand.indexOf(id)>=0&&card.kind!=="umano"&&!card.tool&&countType(id)===0&&!projectOnLotType(id)
+      ?'<button data-album-reserve="'+id+'">Riponi in riserva</button>':"")+'</div>';
+  const picture=$("albumGrid").querySelector('[aria-pressed=true] img,[aria-pressed=true] svg').cloneNode(true);
+  for(const el of picture.querySelectorAll("[id]"))el.id="albumDetail-"+el.id;
+  for(const el of picture.querySelectorAll("[fill^='url(#']"))el.setAttribute("fill",el.getAttribute("fill").replace("url(#","url(#albumDetail-"));
+  detail.firstChild.appendChild(picture);
   Array.prototype.forEach.call($("albumList").querySelectorAll("[data-album-hand]"),function(b){
     b.addEventListener("click",function(){
       var id=b.getAttribute("data-album-hand");
@@ -14301,8 +14411,29 @@ function showAlbum(){
       SFX.card();renderAll();showAlbum();saveGame(true);
     });
   });
-  $("albumOverlay").classList.add("show");
 }
+$("albumGrid").onclick=function(e){
+  const button=e.target.closest("[data-card]");
+  if(button)albumInspect(button.dataset.card);
+};
+$("albumEras").onclick=function(e){
+  const button=e.target.closest("[data-era]");if(!button)return;
+  albumView.era=+button.dataset.era;albumView.selected=albumIds()[0];showAlbum();
+  $("albumEras").children[albumView.era].focus({preventScroll:true});
+};
+$("albumPrev").onclick=()=>albumPageBy(-1);
+$("albumNext").onclick=()=>albumPageBy(1);
+window.addEventListener("resize",()=>{if($("albumOverlay").classList.contains("show"))showAlbum()});
+$("albumOverlay").addEventListener("keydown",function(e){
+  if(e.key==="ArrowLeft"||e.key==="ArrowRight"){
+    e.preventDefault();e.stopPropagation();albumPageBy(e.key==="ArrowLeft"?-1:1);
+  }else if(e.key==="Enter"||e.key===" ")e.stopPropagation();
+  else if(e.key==="Tab"){
+    const buttons=this.querySelectorAll("button:enabled"),first=buttons[0],last=buttons[buttons.length-1];
+    if(e.shiftKey&&e.target===first){e.preventDefault();last.focus()}
+    else if(!e.shiftKey&&e.target===last){e.preventDefault();first.focus()}
+  }
+});
 /* ---- Feste (eventi) ---- */
 function celebrate(kind){
   scopTraccia("feste",null);

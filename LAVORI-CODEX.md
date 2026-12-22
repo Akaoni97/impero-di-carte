@@ -22,7 +22,7 @@
 
 ## Lavori, in ordine di priorità
 
-### 1. Album delle carte senza scorrimento ☐
+### 1. Album delle carte senza scorrimento ☑
 **Perché:** oggi l'Album è una lista lunga che si scorre. A 1366×768 il contenuto è alto circa 7000 px in 700 px visibili. Con le ere nuove si allunga ancora, e Nicholas non vuole interfacce a scorrimento.
 **Cosa fare:**
 - una scheda per era (Pietra, Agricoltura, Bronzo, Ferro, Città, Impero: le ere sono in `ERA_NAMES`), con le pagine sfogliabili dentro ogni era, come il Banco da Lavoro (`benchPageSize`, frecce e "1 / 3");
