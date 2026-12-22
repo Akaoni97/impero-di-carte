@@ -17206,7 +17206,54 @@ var SCOPERTE={
     idea:"Un recinto grande e un pastore: carne, latte e pelli senza cacciare."},
   coniare:{era:3,carta:"zecca",traccia:"banco:ferro",soglia:4,rete:12,nome:"Monete tutte uguali",
     indizio:"Al Banco i pezzi di ferro battuto escono sempre più precisi…",
-    idea:"Uno stampo e un martello: monete tutte uguali, di cui ci si fida!"}
+    idea:"Uno stampo e un martello: monete tutte uguali, di cui ci si fida!"},
+  /* ---- Città (S3) ---- */
+  duePiani:{era:4,carta:"casaDuePiani",traccia:"banco:laterizi",soglia:4,rete:15,nome:"Case che salgono",
+    indizio:"I mattoni cotti impilati al Banco reggono sempre più in alto…",
+    idea:"Se i muri reggono, costruiamo un piano sopra l'altro!"},
+  vetroSoffiato:{era:4,carta:"bottegaVetro",traccia:"lavoriBanco",soglia:8,rete:15,nome:"La sabbia che diventa vetro",
+    indizio:"Nel fuoco del Banco la sabbia a volte si scioglie in gocce lucide…",
+    idea:"Sabbia nel fuoco più caldo, poi si soffia: vetro trasparente!"},
+  zampillo:{era:4,carta:"fontana",traccia:"bevute",soglia:20,rete:15,nome:"L'acqua che zampilla",
+    indizio:"Ogni volta che si va a bere, qualcuno pensa che l'acqua potrebbe arrivare in piazza…",
+    idea:"Un tubo di pietra dalla collina: l'acqua sale da sola in piazza!"},
+  stagioni:{era:4,carta:"calendario",traccia:"raccoltiGrano",soglia:4,rete:15,nome:"Le stagioni contate",
+    indizio:"Chi lavora i campi segna su una pietra i giorni tra un raccolto e l'altro…",
+    idea:"Le ombre tornano sempre uguali: possiamo contare le stagioni!"},
+  mercatoAlRiparo:{era:4,carta:"mercatoCoperto",traccia:"trasporti",soglia:25,rete:16,nome:"Il mercato al riparo",
+    indizio:"Quando piove, i banchi in piazza si svuotano e le merci si bagnano…",
+    idea:"Un tetto grande sopra i banchi: si scambia anche sotto la pioggia!"},
+  rotoli:{era:4,carta:"biblioteca",traccia:"banco:papiro",soglia:4,rete:16,nome:"Quello che si sa non si perde",
+    indizio:"I fogli di papiro scritti si accumulano e qualcuno li conserva con cura…",
+    idea:"Mettiamoli tutti in un posto solo: chiunque potrà leggerli!"},
+  leggi:{era:4,carta:"magistrato",traccia:"serate",soglia:5,rete:16,nome:"Le leggi della città",
+    indizio:"Nelle sere attorno al fuoco si discute sempre delle stesse liti…",
+    idea:"Scriviamo le regole e qualcuno le fa rispettare: liti più brevi!"},
+  /* ---- Impero (S3) ---- */
+  acquaDaiMonti:{era:5,carta:"acquedotto",traccia:"bevute",soglia:25,rete:19,nome:"L'acqua dai monti",
+    indizio:"La capitale beve tanto, e le fonti in collina sono sempre piene…",
+    idea:"Archi di pietra in pendenza: l'acqua dei monti arriva fino alla capitale!"},
+  acquaCalda:{era:5,carta:"terme",traccia:"nottiFredde",soglia:3,rete:19,nome:"L'acqua calda",
+    indizio:"Nelle notti fredde qualcuno scalda l'acqua sulle pietre del fuoco…",
+    idea:"Vasche scaldate da sotto: un bagno caldo per tutti!"},
+  grandeSpettacolo:{era:5,carta:"anfiteatro",traccia:"feste",soglia:2,rete:20,nome:"Il grande spettacolo",
+    indizio:"Alle feste la piazza è troppo piccola per tutta la capitale…",
+    idea:"Gradoni in cerchio intorno a un palco: tutti vedono, tutti sentono!"},
+  fuocoSulMare:{era:5,carta:"faro",traccia:"giorni",soglia:6,rete:19,nome:"Il fuoco sul mare",
+    indizio:"Di notte chi arriva da lontano si perde e cerca le luci della città…",
+    idea:"Un fuoco in cima a una torre: si vede da lontanissimo!"},
+  granaioGrande:{era:5,carta:"granaioImperiale",traccia:"raccoltiGrano",soglia:5,rete:19,nome:"Grano per tutti",
+    indizio:"I granai sono pieni e il grano avanza fino al prossimo raccolto…",
+    idea:"Un granaio enorme e asciutto: la capitale non avrà mai fame!"},
+  tessereColorate:{era:5,carta:"mosaicoPiazza",traccia:"banco:tessere",soglia:3,rete:20,nome:"Pietre che fanno un disegno",
+    indizio:"Le tessere colorate avanzate al Banco formano per caso una figura…",
+    idea:"Migliaia di tessere vicine: raccontiamo la nostra storia sul pavimento!"},
+  cura:{era:5,carta:"ospedale",traccia:"inverno",soglia:1,rete:20,nome:"La cura",
+    indizio:"Nell'inverno qualcuno passa le notti a curare chi è stanco o infreddolito…",
+    idea:"Un posto per curare e far riposare chiunque ne abbia bisogno!"},
+  maestri:{era:5,carta:"scuolaGrande",traccia:"banco:papiro",soglia:4,rete:20,nome:"Maestri da tutto l'Impero",
+    indizio:"Nella capitale arrivano persone che sanno cose che qui nessuno sa…",
+    idea:"Una scuola grande dove insegnano i migliori: tutti impareranno di più!"}
 };
 var SCOPERTE_ORDINE=Object.keys(SCOPERTE);
 var SCOP_CARTA={};SCOPERTE_ORDINE.forEach(function(id){SCOP_CARTA[SCOPERTE[id].carta]=id});
@@ -17373,7 +17420,7 @@ function scopBadge(){var b=$("scopBtn");if(b)b.classList.toggle("hasNew",!!(stat
     +'.scCard.fatta{box-shadow:0 0 0 1px rgba(255,224,138,.35),inset 0 0 18px rgba(255,224,138,.08)}'
     +'#scopOverlay .scCard .bEf{font-style:italic;display:-webkit-box;-webkit-line-clamp:3;padding-top:4px}'+'@media (max-width:760px){#scopOverlay .scCard .bEf{font-size:11px;line-height:1.25;padding:3px 6px 0}}'
     +'#scopBtn.hasNew{box-shadow:0 0 0 2px #ffe08a,0 0 14px rgba(255,224,138,.55)}'
-    +'@media (max-width:760px){.scCard .scArt{height:44px}#scopBtn,#albumBtn{font-size:0;gap:0;padding-left:11px;padding-right:11px}#scopBtn svg,#albumBtn svg{width:19px;height:19px;margin:0}}';
+    +'@media (max-width:760px){#scopTabs{flex-wrap:wrap;gap:5px}#scopTabs .tab{flex:1 1 30%;min-height:30px;padding:3px 2px}.scCard .scArt{height:44px}#scopBtn,#albumBtn{font-size:0;gap:0;padding-left:11px;padding-right:11px}#scopBtn svg,#albumBtn svg{width:19px;height:19px;margin:0}}';
   document.head.appendChild(css);
   var ab=$("albumBtn");
   if(ab){

@@ -242,4 +242,43 @@ Nicholas ha detto di procedere.
 
   I test di S1, delle ere, del Banco e del Pannello sono invariati. MANUAL TEST REQUIRED.
 - **Da sapere:** con 4 ere il Libro sta ancora in una riga di schede anche su un telefono stretto (360 px). Con Città e Impero (S3) le schede andranno ripensate, per esempio su due righe o con nomi brevi.
-- **Prossima:** S3, le scoperte di Città e Impero.
+- **Prossima:** S3, le scoperte di Città e Impero (fatta, vedi §9).
+
+## 9. S3 · cosa è entrato nel gioco (22/12/2026)
+Nicholas ha detto di procedere. **Ora le scoperte sono 43 in tutte e sei le ere**, ognuna legata a una carta diversa.
+
+**Scoperte delle Città (7):**
+| Scoperta | Traccia | Porta | Rete |
+|---|---|---|---|
+| Case che salgono | 4 mattoni cotti al Banco | Casa a Due Piani | liv. 15 |
+| La sabbia che diventa vetro | 8 lavori al Banco | Bottega del Vetro | liv. 15 |
+| L'acqua che zampilla | 20 bevute | Fontana Pubblica | liv. 15 |
+| Le stagioni contate | 4 raccolti di grano | Calendario di Pietra | liv. 15 |
+| Il mercato al riparo | 25 trasporti | Mercato Coperto | liv. 16 |
+| Quello che si sa non si perde | 4 fogli di papiro al Banco | Biblioteca | liv. 16 |
+| Le leggi della città | 5 sere insieme | Magistrato | liv. 16 |
+
+**Scoperte dell'Impero (8):**
+| Scoperta | Traccia | Porta | Rete |
+|---|---|---|---|
+| L'acqua dai monti | 25 bevute | Acquedotto | liv. 19 |
+| L'acqua calda | 3 notti fredde | Terme | liv. 19 |
+| Il grande spettacolo | 2 feste | Anfiteatro | liv. 20 |
+| Il fuoco sul mare | 6 giorni | Faro | liv. 19 |
+| Grano per tutti | 5 raccolti di grano | Granaio Imperiale | liv. 19 |
+| Pietre che fanno un disegno | 3 tessere al Banco | Mosaico della Piazza (serve il Palazzo) | liv. 20 |
+| La cura | un inverno con il cibo da parte | Ospedale | liv. 20 |
+| Maestri da tutto l'Impero | 4 fogli di papiro al Banco | Scuola Grande | liv. 20 |
+
+- **Non legate a scoperte:** le carte garantite (Foro, Scuola, Tempio di Pietra, Strada Lastricata, Teatro, Palazzo, Monumento), quelle dei bivi, le feste e il Sigillo dell'Impero.
+- **Libro:** 6 schede. Su PC stanno in una riga; sul telefono vanno su due righe da tre, sempre senza scorrimento.
+- **Verificato in headless** (test `scoperte3_test`):
+  - 43 scoperte, tutte con una carta vera, nessuna carta doppia;
+  - nessuna carta di scoperta nella Slot prima della sua scoperta;
+  - le 7 delle Città arrivano tutte dagli abitanti, una al giorno, in 7 giorni; quelle dell'Impero pure;
+  - il Mosaico aspetta il Palazzo; salvataggio e ricarica funzionano;
+  - il Libro con 6 schede non scorre a 1280×650, 1920×1080, 390×844 e 360×640;
+  - i test di S1, S2, delle ere e del Pannello sono invariati.
+
+  La rete dell'Impero usa lo stesso meccanismo già provato in S1 e S2, ma non l'ho provata da sola. MANUAL TEST REQUIRED.
+- **Restano:** S4 (passaggi d'era come grandi scoperte) e S5 (evoluzione visibile, con Codex e Kael).
