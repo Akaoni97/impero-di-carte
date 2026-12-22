@@ -852,41 +852,95 @@
   #stoneZoom div{padding:7px 10px}
   @media(max-width:700px){#hand .card.stone{height:clamp(98px,20vh,155px)}}
 
-  /* ===== Banco da Lavoro (crafting) ===== */
-  .benchPanel{width:min(820px,calc(100vw - 24px))}
-  .benchTabs{display:flex;gap:8px;margin:6px 0 10px}
-  .benchTabs button{flex:1;padding:8px 10px;border-radius:6px;border:1px solid rgba(196,154,88,.65);
-    background:rgba(40,28,16,.55);color:#f3e3c6;font:inherit;font-weight:800;cursor:pointer}
-  .benchTabs button.on{background:#c49a58;color:#2a1a0c}
-  .benchGrid{display:grid;grid-template-columns:repeat(3,1fr);gap:10px;min-height:236px}
-  .benchCard{border:1px solid rgba(196,154,88,.6);border-radius:8px;padding:10px;background:rgba(30,20,12,.5);
-    display:flex;flex-direction:column;gap:6px;color:#f3e3c6}
-  .benchCard h3{margin:0;font-size:15px}
-  .benchCard .io{font-size:13px;opacity:.95}
-  .benchCard .have{font-size:12px;opacity:.75}
-  .benchCard.locked{opacity:.55;justify-content:center;align-items:center;text-align:center}
-  .benchCard.locked h3{font-size:22px;letter-spacing:4px}
-  .benchQty{display:flex;align-items:center;gap:6px;margin-top:auto}
-  .benchQty button{min-width:30px;padding:4px 8px;border-radius:6px;border:1px solid rgba(196,154,88,.65);
-    background:rgba(40,28,16,.6);color:#f3e3c6;font:inherit;font-weight:800;cursor:pointer}
-  .benchQty .go{flex:1;background:#c49a58;color:#2a1a0c}
-  .benchQty button:disabled{opacity:.45;cursor:default}
-  .benchQueue{display:flex;flex-direction:column;gap:8px;min-height:236px}
-  .benchJob{display:flex;align-items:center;gap:10px;border:1px solid rgba(196,154,88,.5);border-radius:8px;
-    padding:8px 10px;background:rgba(30,20,12,.5);color:#f3e3c6}
-  .benchJob .what{flex:1}
-  .benchJob .st{font-size:12px;opacity:.8}
-  .benchJob button{border:1px solid rgba(196,154,88,.65);background:transparent;color:#f3e3c6;border-radius:6px;
-    padding:4px 9px;cursor:pointer;font:inherit}
-  .benchPager{display:flex;justify-content:center;align-items:center;gap:12px;margin:8px 0;min-height:30px;color:#f3e3c6}
-  .benchPager button{padding:4px 12px;border-radius:6px;border:1px solid rgba(196,154,88,.65);background:transparent;
-    color:#f3e3c6;cursor:pointer;font:inherit}
-  .benchEmpty{opacity:.8;padding:20px;text-align:center;color:#f3e3c6}
-  .benchCard.done{border-color:#8fbf6a}
-  .benchMin{margin-top:0;font-size:12px}
-  .benchMin span{flex:1;opacity:.85}
-  .benchMin b{min-width:22px;text-align:center}
-  @media (max-width:760px){.benchGrid{grid-template-columns:repeat(2,1fr)}}
+  /* ===== Banco da Lavoro (crafting) — stile del gioco: legno, ocra, Cinzel/Spectral ===== */
+  .benchPanel{width:min(880px,calc(100vw - 24px));padding:24px 26px 20px}
+  .benchPanel h2{margin-bottom:2px}
+  .benchNow{font-family:"Spectral",serif;font-size:15px;font-weight:600;color:#e3d3ae;margin:2px 0 12px;min-height:22px}
+  .benchNow b{font-family:"Cinzel",serif;color:#e8c987;letter-spacing:.03em}
+  .benchTabs{display:flex;gap:8px;margin:0 0 12px}
+  .benchTabs .tab{flex:1;font-family:"Cinzel",serif;font-weight:700;letter-spacing:.05em;font-size:13.5px;min-height:38px;cursor:pointer}
+  .benchTabs .tab .n{font-family:"Spectral",serif;font-weight:700;opacity:.8;margin-left:6px;letter-spacing:0}
+  .benchGrid{display:grid;grid-template-columns:repeat(3,1fr);gap:10px}
+  .bCard{position:relative;display:flex;flex-direction:column;border-radius:5px;overflow:hidden;color:#f0e2c4;padding-bottom:9px;
+    background:linear-gradient(163deg,#6b4a2c,#4a3018 55%,#2e1d0e);border:1px solid #8f6b35;
+    box-shadow:inset 0 1px 0 rgba(232,220,194,.3),0 10px 22px rgba(0,0,0,.5)}
+  .bCard.era1{background:linear-gradient(163deg,#7a5a30,#5a3f1e 55%,#38260f)}
+  .bCard.era2{background:linear-gradient(163deg,#8a6428,#5f421a 55%,#3a270e);border-color:#b8893e}
+  .bCard.done{border-color:#e0c184;box-shadow:0 0 16px rgba(232,201,135,.35),0 10px 22px rgba(0,0,0,.5)}
+  .bArt{height:58px;margin:8px 8px 0;border-radius:4px;display:grid;place-items:center;
+    background:radial-gradient(ellipse 70px 30px at 50% 18%,rgba(232,220,194,.16),transparent 70%),
+      repeating-radial-gradient(circle at 35% 40%,rgba(0,0,0,.18) 0 1.2px,transparent 1.2px 5px),
+      linear-gradient(165deg,#5d4630,#3a2a18 60%,#241809);
+    border:1px solid rgba(143,107,53,.9);box-shadow:inset 0 3px 8px rgba(0,0,0,.65)}
+  .bArt svg{width:44px;height:44px;filter:drop-shadow(0 2px 2px rgba(0,0,0,.7))}
+  .bCard.locked .bArt svg{filter:brightness(.12) saturate(.2);opacity:.75}
+  .bNm{font-family:"Cinzel",serif;font-weight:700;font-size:13.5px;letter-spacing:.04em;text-transform:uppercase;
+    color:#f2e5c6;padding:7px 10px 0;line-height:1.15}
+  .bCard.locked .bNm{color:#8a7a5c;letter-spacing:.3em}
+  .bMeta{font-size:10px;font-weight:900;letter-spacing:.1em;color:#c49a58;padding:2px 10px 0;text-transform:uppercase}
+  .bCost{display:flex;flex-wrap:wrap;align-items:center;gap:4px 8px;padding:5px 10px 0;font-weight:900;font-size:13px;color:#ead9ae}
+  .bCost .ci{display:inline-flex;align-items:center;gap:3px}
+  .bCost .ci svg{width:17px;height:17px}
+  .bCost .ci.lack{color:#e07a5f}
+  .bCost .arrow{color:#c49a58}
+  .bEf{font-family:"Spectral",serif;font-size:12px;font-weight:600;color:#e3d3ae;padding:4px 10px 0;line-height:1.3;
+    display:-webkit-box;-webkit-line-clamp:2;-webkit-box-orient:vertical;overflow:hidden}
+  .bHave{font-size:11px;font-weight:900;color:#d6e2b2;padding:4px 10px 0}
+  .bCard.locked .bHave{color:#a8977a;font-family:"Spectral",serif;font-weight:600;font-style:italic;font-size:12px}
+  .bRow{display:flex;align-items:center;gap:6px;padding:6px 10px 0;margin-top:auto}
+  .bRow + .bRow{margin-top:0}
+  .bRow .lbl{flex:1;font-size:10.5px;font-weight:900;letter-spacing:.08em;text-transform:uppercase;color:#c49a58}
+  .bRow b{min-width:22px;text-align:center;font-family:"Cinzel",serif;color:#f2e5c6}
+  .bBtn{min-width:30px;min-height:30px;padding:3px 8px;border-radius:3px;border:1px solid rgba(224,193,132,.7);
+    background:rgba(232,220,194,.1);color:#ead9ae;font-weight:900;font-size:13px;cursor:pointer}
+  .bBtn:hover:not(:disabled){background:rgba(196,154,88,.22)}
+  .bBtn:disabled{opacity:.4;cursor:default}
+  .bGo{flex:1;min-width:0;min-height:32px;border-radius:3px;cursor:pointer;font-family:"Cinzel",serif;font-weight:700;letter-spacing:.05em;font-size:13px;
+    background:linear-gradient(180deg,#c49a58,#96703a);color:#211609;border:1px solid #e0c184;box-shadow:0 2px 0 #5d431f}
+  .bGo:disabled{background:rgba(232,220,194,.1);color:#b9a77f;border-color:rgba(196,154,88,.45);box-shadow:none;cursor:default}
+  .bGo.ok:disabled{color:#d6e2b2;border-color:rgba(143,191,106,.6)}
+  .benchQueue{display:flex;flex-direction:column;gap:8px}
+  .bJob{display:flex;align-items:center;gap:12px;border-radius:5px;padding:8px 10px;color:#f0e2c4;
+    background:linear-gradient(163deg,#5d4026,#3e2a15 55%,#271a0c);border:1px solid rgba(143,107,53,.8)}
+  .bJob .bArt{width:52px;height:46px;margin:0;flex:none}
+  .bJob .bArt svg{width:34px;height:34px}
+  .bJob .what{flex:1;min-width:0}
+  .bJob .bNm{padding:0;font-size:13px}
+  .bJob .bMeta{padding:2px 0 0}
+  .bJob .st{font-family:"Spectral",serif;font-size:12.5px;font-weight:600;color:#e3d3ae;margin-top:3px}
+  .bBar{height:6px;border-radius:2px;background:rgba(232,220,194,.18);margin-top:5px;overflow:hidden}
+  .bBar i{display:block;height:100%;background:linear-gradient(90deg,#96703a,#e0c184);border-radius:2px}
+  .benchEmpty{font-family:"Spectral",serif;font-size:15px;font-weight:600;font-style:italic;color:#d8c69c;text-align:center;
+    padding:34px 18px;border:1px dashed rgba(196,154,88,.45);border-radius:5px}
+  .benchPager{display:flex;justify-content:center;align-items:center;gap:14px;margin:10px 0 2px;min-height:32px;
+    font-family:"Cinzel",serif;font-weight:700;color:#e8c987;letter-spacing:.06em}
+  .benchPager .bBtn{min-width:40px}
+  @media (max-width:760px){
+    .benchPanel{padding:16px 14px 14px}
+    .benchGrid{grid-template-columns:repeat(2,1fr);gap:8px}
+    .bArt{height:44px}.bArt svg{width:34px;height:34px}
+    .bEf{display:none}
+    .benchTabs .tab{font-size:12px;padding:5px 6px}
+    .bRow{gap:4px;padding:5px 7px 0}
+    .bRow .lbl{font-size:9.5px;letter-spacing:.04em}
+    .bBtn{min-width:24px;min-height:28px;padding:1px 4px}
+    .bGo{min-width:0;font-size:11.5px;letter-spacing:0;padding:0 4px}
+    .bNm{font-size:12px;padding:6px 8px 0}.bMeta,.bCost,.bHave{padding-left:8px;padding-right:8px}
+  }
+  @media (max-height:920px) and (min-width:761px){
+    .benchPanel{padding:16px 22px 14px}
+    .benchPanel .sub{font-size:10px}
+    .benchNow{margin:0 0 8px;font-size:14px}
+    .benchTabs{margin-bottom:8px}.benchTabs .tab{min-height:32px}
+    .bArt{height:40px;margin:6px 6px 0}.bArt svg{width:32px;height:32px}
+    .bNm{padding-top:5px}
+    .bEf{-webkit-line-clamp:1}
+    .bRow{padding-top:4px}
+    .bBtn{min-width:26px;min-height:26px;padding:1px 6px}
+    .bGo{min-height:28px}
+    .benchPager{margin:6px 0 0;min-height:28px}
+    .benchPanel .bigBtn{padding:9px;font-size:16px}
+  }
 </style>
 </head>
 <body>
@@ -988,6 +1042,7 @@
   <div class="panel benchPanel">
     <div class="sub">Gli abitanti fabbricano su tuo ordine, senza fretta</div>
     <h2 id="benchTitle">Banco da Lavoro</h2>
+    <div class="benchNow" id="benchNow"></div>
     <div class="benchTabs" id="benchTabs"></div>
     <div id="benchBody"></div>
     <div class="benchPager" id="benchPager"></div>
@@ -8143,6 +8198,8 @@ function craftMatIcon(k){
 }
 function craftResHtml(){
   refreshUtilVisuals(false);
+  if(benchOpen()&&benchUI.tab==="coda")renderBench();
+  else if(benchOpen())$("benchNow").innerHTML=benchNowText();
   var btn=$("benchBtn");
   var has=countType("banco")>=1;
   if(btn)btn.style.display=has?"":"none";
@@ -8163,22 +8220,88 @@ function openBench(tab){
   $("benchOverlay").classList.add("show");
   SFX.card();
 }
-function benchPageSize(){return window.innerWidth<=760?4:6}
-function matsText(m){return Object.keys(m).map(function(k){return m[k]+" "+MAT_NAMES[k].toLowerCase()}).join(" + ")}
+/* simboli incisi (stesso stile dei rulli della Slot) per materiali, utilità e attrezzi del Banco */
+function craftSymbolSVG(id){
+  var c="#e8dcc2",o="#c49a58";
+  var P={
+    fibre:'<path d="M16 54 C26 40,22 24,34 10 M26 54 C36 40,32 24,44 10 M36 54 C46 40,42 24,52 12"fill="none"stroke="'+c+'"stroke-width="3.4"stroke-linecap="round"/><path d="M14 34 H50"stroke="'+o+'"stroke-width="5"stroke-linecap="round"/>',
+    selce:'<path d="M20 52 L14 30 L30 8 L48 24 L44 50Z"fill="'+o+'"/><path d="M30 8 L30 30 L14 30 M30 30 L44 50"stroke="'+c+'"stroke-width="2.6"fill="none"/>',
+    pelli:'<path d="M18 12 Q32 18 46 12 L50 24 Q44 32 50 42 L46 54 Q32 48 18 54 L14 42 Q20 32 14 24Z"fill="'+o+'"/><path d="M24 22 Q32 26 40 22 M24 42 Q32 38 40 42"stroke="'+c+'"stroke-width="2.6"fill="none"/>',
+    vasellame:'<path d="M24 10 H40 M26 10 Q18 22 18 34 Q18 52 32 54 Q46 52 46 34 Q46 22 38 10"fill="none"stroke="'+c+'"stroke-width="3.6"/><path d="M20 32 H44"stroke="'+o+'"stroke-width="4"/>',
+    paglia:'<path d="M32 56 L32 18 M32 56 L20 16 M32 56 L44 16 M32 56 L26 12 M32 56 L38 12"stroke="'+c+'"stroke-width="2.8"stroke-linecap="round"/><path d="M22 40 H42"stroke="'+o+'"stroke-width="5"stroke-linecap="round"/>',
+    farina:'<path d="M20 20 Q32 12 44 20 L48 52 H16Z"fill="'+o+'"/><path d="M22 20 Q32 26 42 20"stroke="'+c+'"stroke-width="3"fill="none"/><circle cx="32"cy="38"r="5"fill="'+c+'"/>',
+    lingotti:'<path d="M10 44 L18 32 H46 L54 44Z"fill="'+o+'"/><path d="M18 30 L24 20 H42 L48 30Z"fill="none"stroke="'+c+'"stroke-width="3.2"/>',
+    assi:'<rect x="10"y="16"width="44"height="9"fill="'+o+'"/><rect x="10"y="29"width="44"height="9"fill="none"stroke="'+c+'"stroke-width="3"/><rect x="10"y="42"width="44"height="9"fill="'+o+'"/>',
+    stuoie:'<circle cx="22"cy="40"r="11"fill="none"stroke="'+c+'"stroke-width="3.4"/><circle cx="22"cy="40"r="4"fill="'+o+'"/><path d="M22 29 H52 V51 H22"fill="none"stroke="'+o+'"stroke-width="3.4"/>',
+    otri:'<path d="M26 10 H38 M28 10 V18 Q14 24 16 40 Q18 54 32 54 Q46 54 48 40 Q50 24 36 18 V10"fill="'+o+'"/><path d="M24 36 Q32 30 40 36"stroke="'+c+'"stroke-width="3"fill="none"/>',
+    lame:'<path d="M14 50 L36 14 L40 18 L22 52Z M30 54 L48 18 L52 22 L38 56Z"fill="'+o+'"/><path d="M12 50 H54"stroke="'+c+'"stroke-width="4"stroke-linecap="round"/>',
+    collane:'<path d="M14 14 Q32 50 50 14"fill="none"stroke="'+c+'"stroke-width="3"/><circle cx="20"cy="28"r="3.6"fill="'+o+'"/><circle cx="26"cy="36"r="3.6"fill="'+c+'"/><circle cx="32"cy="40"r="5"fill="'+o+'"/><circle cx="38"cy="36"r="3.6"fill="'+c+'"/><circle cx="44"cy="28"r="3.6"fill="'+o+'"/>',
+    giare:'<path d="M22 10 H34 M24 10 Q14 22 16 38 Q18 52 28 52 Q38 52 40 38 Q42 22 32 10"fill="'+o+'"/><path d="M40 20 H50 M42 20 Q36 30 38 42 Q40 52 46 52 Q52 52 54 42 Q56 30 48 20"fill="none"stroke="'+c+'"stroke-width="3"/>',
+    cesti:'<path d="M12 28 H52 L46 54 H18Z"fill="none"stroke="'+c+'"stroke-width="3.6"/><path d="M14 38 H50 M14 46 H48"stroke="'+o+'"stroke-width="3"/><path d="M20 28 Q32 10 44 28"fill="none"stroke="'+o+'"stroke-width="3.4"/>',
+    pane:'<path d="M10 42 Q10 22 32 20 Q54 22 54 42 Q54 48 32 48 Q10 48 10 42Z"fill="'+o+'"/><path d="M22 30 L26 38 M32 28 L35 37 M42 30 L44 38"stroke="'+c+'"stroke-width="3"stroke-linecap="round"/>',
+    utensili:'<path d="M16 50 L36 24"stroke="'+c+'"stroke-width="4.4"stroke-linecap="round"/><rect x="30"y="10"width="22"height="12"rx="2"transform="rotate(38 41 16)"fill="'+o+'"/><path d="M38 54 L50 34"stroke="'+o+'"stroke-width="4"stroke-linecap="round"/>',
+    monili:'<circle cx="32"cy="36"r="15"fill="none"stroke="'+o+'"stroke-width="5"/><circle cx="32"cy="36"r="8"fill="none"stroke="'+c+'"stroke-width="2.4"/><path d="M32 14 L36 21 H28Z"fill="'+c+'"/>',
+    attrezzo:'<path d="M18 52 L38 22"stroke="'+c+'"stroke-width="5"stroke-linecap="round"/><rect x="30"y="8"width="24"height="14"rx="2"transform="rotate(34 42 15)"fill="'+o+'"/>'
+  };
+  return '<svg viewBox="0 0 64 64"aria-hidden="true">'+(P[id]||P.attrezzo)+'</svg>';
+}
+var ERA_SHORT=["Pietra","Agricoltura","Bronzo"];
+function costHtml(inp,outTxt){
+  return '<div class="bCost">'+Object.keys(inp).map(function(k){
+    var lack=(state.stocks[k]||0)<inp[k];
+    var ic=CRAFT_MATS[k]?craftSymbolSVG(k):resIcon(k);
+    return '<span class="ci'+(lack?' lack':'')+'"title="'+MAT_NAMES[k]+': '+(state.stocks[k]||0)+' nel Deposito">'+ic+'×'+inp[k]+'</span>';
+  }).join("")+(outTxt?'<span class="arrow">→</span><span class="ci">'+outTxt+'</span>':'')+'</div>';
+}
+function lockedCard(x){
+  return '<div class="bCard locked era'+(x.era||0)+'"><div class="bArt">'+craftSymbolSVG("attrezzo")+'</div>'
+    +'<div class="bNm">???</div><div class="bMeta">'+ERA_SHORT[x.era||0]+' · da scoprire</div>'
+    +'<div class="bHave">'+lockedHint(x)+'</div></div>';
+}
+function pagerHtml(pages){
+  return pages>1
+    ?'<button class="bBtn" data-act="page" data-d="-1"'+(benchUI.page<=0?" disabled":"")+' aria-label="Pagina precedente">◀</button><span>'+(benchUI.page+1)+' / '+pages+'</span><button class="bBtn" data-act="page" data-d="1"'+(benchUI.page>=pages-1?" disabled":"")+' aria-label="Pagina successiva">▶</button>'
+    :"";
+}
+function jobProgress(job){
+  var inp=craftInputs(job),tot=0,got=0;
+  for(var k in inp){tot+=inp[k];got+=Math.min(inp[k],job.delivered[k]||0)}
+  var part=tot?got/tot*0.7:0;
+  if(HUMANS.some(function(h){return h.projectId===job.id&&h.mode==="work"}))part=0.85;
+  return clamp((job.made+part)/(job.qty||1),0,1);
+}
+function benchNowText(){
+  var w=HUMANS.filter(function(h){return typeof h.projectId==="string"})[0];
+  if(w){
+    var job=projectById(w.projectId);
+    if(job)return '<b>'+w.def.name+'</b> — '+craftJobName(job)+(job.tool||job.util?'':' '+(job.made+1)+'/'+job.qty)
+      +(w.mode==="work"?', al lavoro sul piano.':', porta i materiali.');
+  }
+  if(state.craft.queue.length)return "Ordini in attesa: gli abitanti arrivano quando hanno le mani libere.";
+  return "Il Banco è tranquillo. Scegli cosa fabbricare: lo faranno con calma.";
+}
+function benchPageSize(){
+  if(window.innerWidth<=760)return 4;
+  return window.innerHeight<740?3:6;  /* schermi bassi: una riga sola, mai scorrimento */
+}
 function renderBench(){
   var q=state.craft.queue.length;
-  $("benchTabs").innerHTML=
-    '<button data-act="tab" data-v="materiali" class="'+(benchUI.tab==="materiali"?"on":"")+'">Materiali</button>'
-    +'<button data-act="tab" data-v="utilita" class="'+(benchUI.tab==="utilita"?"on":"")+'">Utilità '+UTIL_ORDER.filter(hasUtil).length+'/'+UTIL_ORDER.length+'</button>'
-    +'<button data-act="tab" data-v="coda" class="'+(benchUI.tab==="coda"?"on":"")+'">Coda '+q+'/'+CRAFT_QUEUE_MAX+'</button>';
+  $("benchNow").innerHTML=benchNowText();
+  function tab(v,label,n){return '<button class="tab'+(benchUI.tab===v?" active":"")+'" data-act="tab" data-v="'+v+'">'+label+'<span class="n">'+n+'</span></button>'}
+  $("benchTabs").innerHTML=tab("materiali","Materiali",RECIPE_ORDER.filter(recipeUnlocked).length+"/"+RECIPE_ORDER.length)
+    +tab("utilita","Utilità",UTIL_ORDER.filter(hasUtil).length+"/"+UTIL_ORDER.length)
+    +tab("coda","Coda",q+"/"+CRAFT_QUEUE_MAX);
   var body=$("benchBody"),pager=$("benchPager");
   if(benchUI.tab==="coda"){
     pager.innerHTML="";
-    if(!q){body.innerHTML='<div class="benchQueue"><div class="benchEmpty">Nessun ordine al Banco. Scegli un materiale da fabbricare, oppure gioca una carta attrezzo.</div></div>';return}
+    if(!q){body.innerHTML='<div class="benchQueue"><div class="benchEmpty">Nessun ordine al Banco.<br>Scegli un materiale o un\'utilità, oppure gioca una carta attrezzo dalla mano.</div></div>';return}
     body.innerHTML='<div class="benchQueue">'+state.craft.queue.map(function(job){
-      return '<div class="benchJob"><div class="what"><b>'+craftJobName(job)+'</b>'+(job.tool?' · attrezzo':job.util?' · utilità':' · '+job.made+'/'+job.qty+(job.auto?' · scorta minima':''))
-        +'<div class="st">'+craftStatus(job)+'</div></div>'
-        +'<button data-act="cancel" data-v="'+job.id+'" aria-label="Annulla '+craftJobName(job)+'">✕</button></div>';
+      var sym=job.tool?"attrezzo":job.util?job.what:RECIPES[job.what].out;
+      var kind=job.tool?"Attrezzo":job.util?"Utilità":"Materiale · "+job.made+"/"+job.qty+(job.auto?" · scorta minima":"");
+      return '<div class="bJob"><div class="bArt">'+craftSymbolSVG(sym)+'</div><div class="what">'
+        +'<div class="bNm">'+craftJobName(job)+'</div><div class="bMeta">'+kind+'</div>'
+        +'<div class="st">'+craftStatus(job)+'</div><div class="bBar"><i style="width:'+Math.round(jobProgress(job)*100)+'%"></i></div></div>'
+        +'<button class="bBtn" data-act="cancel" data-v="'+job.id+'" aria-label="Annulla '+craftJobName(job)+'" title="Annulla: i materiali tornano nel Deposito">✕</button></div>';
     }).join("")+'</div>';
     return;
   }
@@ -8189,23 +8312,24 @@ function renderBench(){
   var full=q>=CRAFT_QUEUE_MAX,hasBench=countType("banco")>=1;
   body.innerHTML='<div class="benchGrid">'+ids.map(function(id){
     var r=RECIPES[id];
-    if(!recipeUnlocked(id))return '<div class="benchCard locked"><h3>???</h3><div class="have">'+lockedHint(r)+'</div></div>';
-    var n=benchUI.qty[id]||1,cap=stockCap(r.out);
-    return '<div class="benchCard"><h3>'+CRAFT_MATS[r.out].name+'</h3>'
-      +'<div class="io">'+matsText(r.in)+' → 1 '+CRAFT_MATS[r.out].short.toLowerCase()+'</div>'
-      +'<div class="have">'+r.eff+'</div>'
-      +'<div class="have">Nel Deposito: '+(state.stocks[r.out]||0)+'/'+cap+'</div>'
-      +(function(){var mx=Math.min(MINIMO_MAX,cap),mn=Math.min(state.craft.minimi[id]||0,mx);
-        return '<div class="benchQty benchMin"><span>Tieni sempre</span><button data-act="min" data-v="'+id+'" data-d="-1"'+(mn<=0||!hasBench?" disabled":"")+' aria-label="Scorta minima meno">−</button>'
-          +'<b>'+(mn?mn:"no")+'</b><button data-act="min" data-v="'+id+'" data-d="1"'+(mn>=mx||!hasBench?" disabled":"")+' aria-label="Scorta minima più">+</button></div>';})()
-      +'<div class="benchQty"><button data-act="qty" data-v="'+id+'" data-d="-1"'+(n<=1?" disabled":"")+' aria-label="Meno">−</button>'
-      +'<b>'+n+'</b><button data-act="qty" data-v="'+id+'" data-d="1"'+(n>=CRAFT_QTY_MAX?" disabled":"")+' aria-label="Più">+</button>'
-      +'<button class="go" data-act="order" data-v="'+id+'"'+(full||!hasBench?" disabled":"")+'>'+(full?"Coda piena":"Ordina")+'</button></div></div>';
+    if(!recipeUnlocked(id))return lockedCard(r);
+    var n=benchUI.qty[id]||1,cap=stockCap(r.out),mx=Math.min(MINIMO_MAX,cap),mn=Math.min(state.craft.minimi[id]||0,mx);
+    return '<div class="bCard era'+r.era+'"><div class="bArt">'+craftSymbolSVG(r.out)+'</div>'
+      +'<div class="bNm">'+CRAFT_MATS[r.out].name+'</div><div class="bMeta">'+ERA_SHORT[r.era]+' · Materiale</div>'
+      +costHtml(r.in,craftSymbolSVG(r.out)+'1')
+      +'<div class="bEf">'+r.eff+'</div>'
+      +'<div class="bHave">Nel Deposito: '+(state.stocks[r.out]||0)+' / '+cap+'</div>'
+      +'<div class="bRow"><span class="lbl">Tieni sempre</span>'
+        +'<button class="bBtn" data-act="min" data-v="'+id+'" data-d="-1"'+(mn<=0||!hasBench?" disabled":"")+' aria-label="Scorta minima meno">−</button>'
+        +'<b>'+(mn?mn:"—")+'</b><button class="bBtn" data-act="min" data-v="'+id+'" data-d="1"'+(mn>=mx||!hasBench?" disabled":"")+' aria-label="Scorta minima più">+</button></div>'
+      +'<div class="bRow"><button class="bBtn" data-act="qty" data-v="'+id+'" data-d="-1"'+(n<=1?" disabled":"")+' aria-label="Meno">−</button>'
+        +'<b>'+n+'</b><button class="bBtn" data-act="qty" data-v="'+id+'" data-d="1"'+(n>=CRAFT_QTY_MAX?" disabled":"")+' aria-label="Più">+</button>'
+        +'<button class="bGo" data-act="order" data-v="'+id+'"'+(full||!hasBench?" disabled":"")+'>'+(full?"Coda piena":"Ordina")+'</button></div>'
+      +'</div>';
   }).join("")+'</div>';
-  pager.innerHTML=pages>1
-    ?'<button data-act="page" data-d="-1"'+(benchUI.page<=0?" disabled":"")+'>◀</button><span>'+(benchUI.page+1)+' / '+pages+'</span><button data-act="page" data-d="1"'+(benchUI.page>=pages-1?" disabled":"")+'>▶</button>'
-    :"";
+  pager.innerHTML=pagerHtml(pages);
 }
+function matsText(m){return Object.keys(m).map(function(k){return m[k]+" "+MAT_NAMES[k].toLowerCase()}).join(" + ")}
 function haveText(m){
   return Object.keys(m).map(function(k){return MAT_NAMES[k]+" "+(state.stocks[k]||0)+"/"+m[k]}).join(" · ");
 }
@@ -8216,19 +8340,18 @@ function renderBenchUtils(body,pager,q){
   var full=q>=CRAFT_QUEUE_MAX,hasBench=countType("banco")>=1;
   body.innerHTML='<div class="benchGrid">'+ids.map(function(id){
     var u=UTILS[id],done=hasUtil(id),queued=utilQueued(id);
-    if(!done&&!utilUnlocked(id))return '<div class="benchCard locked"><h3>???</h3><div class="have">'+lockedHint(u)+'</div></div>';
-    var btn=done?'<button class="go" disabled>Fatta ✓</button>'
-      :queued?'<button class="go" disabled>In coda</button>'
-      :'<button class="go" data-act="util" data-v="'+id+'"'+(full||!hasBench?" disabled":"")+'>'+(full?"Coda piena":"Ordina")+'</button>';
-    return '<div class="benchCard'+(done?' done':'')+'"><h3>'+u.name+'</h3>'
-      +'<div class="io">'+matsText(u.in)+'</div>'
-      +'<div class="have">'+u.eff+'</div>'
-      +'<div class="have">'+(done?"Nella cittadina, per sempre.":"Nel Deposito: "+haveText(u.in))+'</div>'
-      +'<div class="benchQty">'+btn+'</div></div>';
+    if(!done&&!utilUnlocked(id))return lockedCard(u);
+    var btn=done?'<button class="bGo ok" disabled>Fatta ✓</button>'
+      :queued?'<button class="bGo" disabled>In coda</button>'
+      :'<button class="bGo" data-act="util" data-v="'+id+'"'+(full||!hasBench?" disabled":"")+'>'+(full?"Coda piena":"Ordina")+'</button>';
+    return '<div class="bCard era'+(u.era||0)+(done?' done':'')+'"><div class="bArt">'+craftSymbolSVG(id)+'</div>'
+      +'<div class="bNm">'+u.name+'</div><div class="bMeta">'+ERA_SHORT[u.era||0]+' · Utilità'+(done?' · per sempre':'')+'</div>'
+      +(done?'':costHtml(u.in,""))
+      +'<div class="bEf">'+u.eff+'</div>'
+      +'<div class="bHave">'+(done?"Nella cittadina, accanto al Banco.":"Un esemplare, senza lotto.")+'</div>'
+      +'<div class="bRow">'+btn+'</div></div>';
   }).join("")+'</div>';
-  pager.innerHTML=pages>1
-    ?'<button data-act="page" data-d="-1"'+(benchUI.page<=0?" disabled":"")+'>◀</button><span>'+(benchUI.page+1)+' / '+pages+'</span><button data-act="page" data-d="1"'+(benchUI.page>=pages-1?" disabled":"")+'>▶</button>'
-    :"";
+  pager.innerHTML=pagerHtml(pages);
 }
 /* ---------- oggetti delle utilità, visibili accanto al Banco ---------- */
 var utilVisual={group:null,sig:""};
