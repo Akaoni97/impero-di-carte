@@ -6,7 +6,7 @@ Questa repo è il gioco **Impero di Carte** di Nicholas. Ci lavorano tre IA alla
 1. `IN-CORSO.md`: il registro della squadra, con chi fa cosa e le regole.
 2. Il file dei lavori assegnati a te, se c'è:
    - **Codex → `LAVORI-CODEX.md`** (lavori assegnati il 22/12/2026, aggiornati fino all'Impero: Album senza scorrimento, illustrazioni, modelli 3D, attrezzi, viandanti speciali).
-3. `ERE.md` per le ere e `CRAFTING.md` per il Banco da Lavoro.
+3. `ERE.md` per le ere, `CRAFTING.md` per il Banco da Lavoro, `SCOPERTE.md` per il progetto scoperte ed evoluzione (proposta).
 
 ## Regole
 - Prima di lavorare: `git pull`, leggi `IN-CORSO.md` e prenota la tua area in una riga. Mai lavoro parallelo sulla stessa area.
