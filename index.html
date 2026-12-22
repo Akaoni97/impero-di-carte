@@ -9099,13 +9099,23 @@ function clearCarry(h){
 /* Oggetti d'uso. Le tre parti sono montate sul banco, poi impugnate
    all'origine locale. Le copie condividono geometrie e materiali. */
 var gearCache=Object.create(null);
-function gearModel(id){
-  if(gearCache[id])return gearCache[id].clone();
+function gearModel(id,era=0){
+  const key=id+":"+era;
+  if(gearCache[key])return gearCache[key].clone();
   var root=new THREE.Group(),a=new THREE.Group(),b=new THREE.Group(),c=new THREE.Group();
   root.add(a,b,c);root.name=id;
   var wood=mat(0x935027,{flat:true}),dark=mat(0x532c20),reed=mat(0xe4ac59),light=mat(0xffda83);
   var bronze=id==="asciaBronzo",stone=mat(bronze?0xbe682e:0x566273,{flat:true}),
       edge=mat(bronze?0xffc15e:0xc2d5da,{flat:true});
+  if(era){
+    wood=mat([0,0x9e632e,0x843d1a,0x482623,0x74391c,0x4e2025][era],{flat:true});
+    reed=mat([0,0xcd994a,0xd18c45,0x667587,0xb87e34,0xd69c32][era]);
+    light=mat([0,0xfce0a2,0xffcf78,0xc0cddb,0xffdfa0,0xffdb65][era]);
+    if(era>=2&&!bronze){
+      stone=mat(era===2?0xb26131:0x526278,{rough:.47,flat:true});
+      edge=mat(era===2?0xffbe66:0xe5f2fa,{rough:.32,flat:true});
+    }
+  }
   function hoop(g,y,r,t,m){
     addMesh(g,new THREE.TorusGeometry(r,t,5,16),m,0,y,0,Math.PI/2);
   }
@@ -9151,7 +9161,12 @@ function gearModel(id){
     cyl(a,.026,.032,top-base,wood,0,(top+base)/2,0,10);
     bind(a,-.089,.033,4);
     if(id==="martello"){
-      sph(b,.121,stone,0,.365,0,.77,.85,1.42);bind(c,.26,.04,3);
+      if(era>=3){
+        box(b,.174,.164,.302,stone,0,.372,0);
+        for(let side of [-1,1])box(b,.181,.17,.04,edge,0,.372,side*.155);
+        box(c,.182,.169,.07,reed,0,.372,0);
+      }else sph(b,.121,stone,0,.365,0,.77,.85,1.42);
+      bind(c,.26,.04,3);
       [-1,1].forEach(function(d){beamBetween(c,d*.083,.35,0,0,.47,0,.014,reed)});
     }else if(id==="lancia"||id==="coltello"){
       facet(b,[[-.028,top-.03],[-.064,top+.07],[0,top+.264],[.06,top+.07],[.032,top-.03]],.035,stone);
@@ -9170,8 +9185,12 @@ function gearModel(id){
       });
     }
   }
+  if(era>=2&&['ascia','asciaBronzo','martello','lancia','coltello'].includes(id)){
+    cyl(c,.042,.044,.052,reed,0,id==='lancia'?-.535:-.13,0,9);
+    hoop(c,.092,.032,.011,light);
+  }
   [a,b,c].forEach(function(part){mergeStatic(part)});
-  gearCache[id]=root;return root.clone();
+  gearCache[key]=root;return root.clone();
 }
 function stagedGear(id){
   return ["ascia","asciaBronzo","cesta","martello","arco","lancia","coltello","torcia"].indexOf(id)>=0;
@@ -9232,12 +9251,13 @@ function poseGear(h,work,pose){
     if(p.bow)p.bow.visible=!!state.tools.arco;
     if(p.basket)p.basket.visible=!!(state.tools.cesta||h.id==="lia"||h.id==="sella");
   }
-  if(id!==p.equipped||load!==p.load){
+  if(id!==p.equipped||load!==p.load||p.gearEra!==p.outfitEra){
+    p.gearEra=p.outfitEra;
     if(p.item)p.item.parent.remove(p.item);
     p.equipped=id;p.load=load;p.item=null;
     if(!p.carryPrey.visible&&!p.carryFish.visible)setCarryVisual(h,basket?null:h.carry);
     if(id){
-      var obj=p.item=gearModel(id);
+      var obj=p.item=gearModel(id,p.gearEra);
       obj.position.set(0,-.395,.064);obj.scale.setScalar(1.62);
       if(load)obj.add(gearModel(load));
       (basket?p.foreL:p.foreR).add(obj);
@@ -9635,6 +9655,116 @@ function tint(p,grey,tier){
   a.needsUpdate=true
  }
 }
+/* S5.1 · Il corpo originale resta intatto sotto il costume.
+   Le parti rigide seguono il busto e le braccia. Solo il drappo ha un perno proprio. */
+function dress(p,era){
+ if(p.outfitEra===era)return;
+ const {f,w,job,skin}=p.cut;
+ p.outfitEra=era;
+ for(const mesh of p.outfit){mesh.removeFromParent();mesh.geometry.dispose()}
+ p.outfit=[];p.drape=null;p.cloth.visible=era===0;
+ if(!era)return;
+ const worker=['martello','ascia','jar'].includes(job),field=['herbs','cesta','spindle'].includes(job);
+ const dye=job==='rod'?0x296682:job==='lancia'?0x873822:job==='jar'?0xa94628:
+  job==='spindle'?0x923552:job==='staff'?0x504087:field?0x277567:worker?0x954225:0x326580;
+ const trim=[0,0x96602e,0xe29b49,0xadbec7,0xc18939,0xffcb58][era];
+ const band=[0,field?0x637332:0x91482d,dye,0x432725,dye,f?0x782461:0x671e40][era];
+ const cloth=[0,0xdfc18a,f?0x248683:0xb84427,worker?0x374658:0x36575a,0xffe9bd,0xffedc9][era];
+ const hide=era===3?0x502e20:0x693623,belt=era>=4?band:hide;
+ const panel=new T.Group();
+ function attach(node,parent,y=0){
+  const m=batch(node);parent.add(m);m.position.y=y;p.outfit.push(m);return m
+ }
+ function stud(x,y,z,r,color=trim){oval(panel,color,x,y,z,r,r,.021,0,8)}
+ function piping(y,x,z,c,h=.025){shape(panel,c,[[y,x,z],[y+h,x,z]],16)}
+ // Un'unica superficie continua, con facce interne per le pieghe in movimento.
+ function weave(parent,color,steps,point){
+  const vertices=[];
+  for(let i=0;i<steps;i++){
+   const a=point(i,0),b=point(i,1),c=point(i+1,0),d=point(i+1,1);
+   vertices.push(...a,...b,...c,...c,...b,...d,...a,...c,...b,...d,...b,...c)
+  }
+  const geo=new T.BufferGeometry();
+  geo.setAttribute("position",new T.Float32BufferAttribute(vertices,3));
+  addMesh(parent,geo,paint(color))
+ }
+ // Scollo a V e orlo tessuto
+ const hem=f?.67:.75,bust=w+.028;
+ shape(panel,skin,[[1.65,.164,.148],[1.94,.137,.134]]);
+ shape(panel,cloth,[[hem,.376,.286],[.89,.34,.254],[1.04,.307,.234],[1.25,bust*.82,.23],
+   [1.49,bust,.269],[1.61,bust,.224],[1.71,.19,.153]],16);
+ piping(hem+.014,.379,.289,band,.054);piping(hem+.081,.368,.28,trim,.017);
+ for(const s of [-1,1]){
+  line(panel,band,[s*.165,1.708,.093],[s*.128,1.60,.224],.038);
+  line(panel,band,[s*.128,1.60,.224],[0,1.454,.269],.034);
+  if(era>=4){
+   const x=s*bust*.57;
+   line(panel,band,[x,1.667,.144],[x,1.475,.219],.032);
+   line(panel,band,[x,1.475,.219],[x*.74,1.03,.22],.032);
+   line(panel,trim,[x+.029,1.46,.21],[x*.74+.029,1.03,.204],.009)
+  }
+ }
+ if(era===3){
+  shape(panel,hide,[[1.055,.327,.247],[1.32,bust*.91,.263],[1.51,bust+.009,.284]],14);
+  for(let i=0;i<3;i++){
+   let x=bust*(.86+.06*i);
+   shape(panel,0x77412b,[[1.135+i*.112,x,.279],[1.23+i*.112,x+.018,.273]],14);
+   for(let s of [-1,1])stud(s*x*.55,1.19+i*.112,.239,.023)
+  }
+ }
+ if(era===2||era===5){
+  const s=f?1:-1;
+  function sash(j,u){
+   const t=j/12;
+   return [s*(bust*(.79-1.29*t)+.067*u),1.656-.55*t-.065*u,.207+.11*sin(pi*t)+.072*t+.012*cos(u*pi/2)]
+  }
+  for(const [a,b,color] of [[-1,-.82,trim],[-.82,0,band],[0,.82,band],[.82,1,trim]])
+   weave(panel,color,12,(j,k)=>sash(j,k?b:a));
+  stud(s*bust*.65,1.577,.269,.095);stud(s*bust*.65,1.577,.291,.058,band);
+  stud(s*bust*.65,1.577,.311,.031)
+ }
+ if(era===1||worker&&era<=3){
+  const apron=worker?0x854326:0xb89259;
+  shape(panel,apron,[[hem+.025,.192,.032,0,.273],[1.02,.198,.032,0,.234],[worker?1.39:1.12,.154,.027,0,era===3?.276:.23]],10);
+  for(const s of [-1,1]){
+   line(panel,trim,[s*.155,hem+.04,.297],[s*.155,.971,.26],.011);
+   if(worker)line(panel,hide,[s*.125,1.35,.265],[s*.212,1.658,.175],.025)
+  }
+ }
+ shape(panel,belt,[[.942,.347,.279],[1.06,.332,.267]],16);
+ piping(.944,.349,.28,trim,.016);piping(1.043,.338,.271,trim,.016);
+ stud(0,1.002,.284,.072);stud(0,1.002,.304,.041,band);
+ if(job!=='toy'){
+  const side=f?1:-1;
+  oval(panel,hide,.267*side,.924,.182,.115,.126,.073);
+  oval(panel,0xb16c37,.267*side,.963,.224,.111,.065,.05);
+  stud(.267*side,.947,.27,.021);
+  if(field)for(let k=-1;k<=1;k++)oval(panel,k?0x719139:0x436a39,.269*side+.04*k,1.091,.204,.031,.102,.018,-k*.48);
+  if(job==='rod')for(let k=0;k<3;k++)stud(-.113-.043*k,1.007,.26-.023*k,.023,0x61cade);
+ }
+ attach(panel,p.torso,-.905+.114);
+ for(const arm of [p.armL,p.armR]){
+  const sleeve=new T.Group(),r=f?.147:.179;
+  shape(sleeve,era===3?hide:cloth,[[-.215,r*.927,r*.92],[-.045,r,r],[.068,r*.94,r*.94],[.143,r*.54,r*.52],[.161,.04,.04]]);
+  shape(sleeve,band,[[-.229,r*.956,r*.951],[-.15,r,r]]);
+  shape(sleeve,trim,[[-.22,r*.97,r*.966],[-.199,r*.979,r*.974]]);
+  if(era===3||era===5)shape(sleeve,era===3?0x657481:band,[[.012,r*1.08,r*1.1],[.12,r*.88,r*.88],[.17,r*.48,r*.48],[.181,.03,.03]]);
+  attach(sleeve,arm)
+ }
+ if(era>=2){
+  const cape=new T.Group(),length=era===5?1.19:era===4?.94:era===3?.64:.78;
+  const fabric=era===5?band:era===3?0x622b21:dye;
+  // Pieghe longitudinali e bordo ricamato, con profilo curvo sulle spalle.
+  function fold(j,t){
+   let u=j/8-1;
+   return [u*bust*(.73+.44*t),t*(-length+.105*u*u),-.2*t-.11*(1-u*u)*Math.min(1,t*length/.15)*(1-t)+.023*cos(j*pi)*(.3+t)]
+  }
+  for(const [a,b,color] of [[0,.15/length,fabric],[.15/length,.5,fabric],[.5,.933,fabric],[.933,.973,trim],[.973,1,fabric]])
+   weave(cape,color,16,(j,k)=>fold(j,k?b:a));
+  p.drape=attach(cape,p.torso,.875);p.drape.position.z=-.206;
+ }
+}
+
 function make(def){
  let id=def.id,d=def.common?def:defs.find(x=>x.style===id),o=d?resident(d):person(id==='lia');
  let {root:g,p,head,arms,legs}=o;
@@ -9781,7 +9911,8 @@ function make(def){
  carryLog.position.set(.49,1.02,0);carryStone.position.set(0,.35,.64);carryFood.position.set(0,.35,.67);
  carryPrey.position.set(0,1.03,-.31);
  blob.scale.setScalar(1.65);g.scale.setScalar(.54);g.userData.humanId=id;
- return {g,p,torso:body,head,cloth,skull,armL:arms[0],armR:arms[1],foreL:fore[0],foreR:fore[1],legL:legs[0],legR:legs[1],shinL:shins[0],shinR:shins[1],legs,shins,feet,eyeL:eyes[0],eyeR:eyes[1],carryLog,carryStone,carryFood,carryPrey,carryFish,fishTail,axe,basket,spear,bow,rod,net,staff,axeBlade:blade,offset:(id||def.name).charCodeAt(0)*1.71+g.id%11};
+ const cut={f:o.f,w:d?d.w:o.f?.29:.402,job:d?d.gear:o.f?'cesta':'ascia',skin:d?d.skin:o.f?0xf0a16c:0xcc7847};
+ return {cut,outfit:[],g,p,torso:body,head,cloth,skull,armL:arms[0],armR:arms[1],foreL:fore[0],foreR:fore[1],legL:legs[0],legR:legs[1],shinL:shins[0],shinR:shins[1],legs,shins,feet,eyeL:eyes[0],eyeR:eyes[1],carryLog,carryStone,carryFood,carryPrey,carryFish,fishTail,axe,basket,spear,bow,rod,net,staff,axeBlade:blade,offset:(id||def.name).charCodeAt(0)*1.71+g.id%11};
 }
 const stride=h=>h.crouch?.94:h.carry?1.32:1.58;
 function step(h,ds,dt){let scale=h.parts.p.scale.y*(h.baseScale||.54);let rate=ds*2*pi/(stride(h)*scale);h.parts.run=dt?sat((rate/dt-12)/8):0;return dt?Math.min(rate,dt*17):rate}
@@ -9853,9 +9984,12 @@ function feet(h,q,moving,dt,breath){
   if(i){q.legRx=hip;q.shinR=knee}else{q.legLx=hip;q.shinL=knee}
  }
 }
-return {make,step,style,feet,tint,generate}
+return {make,step,style,feet,tint,generate,dress}
 })();
 function makeHumanMesh(def){return Living.make(def)}
+document.addEventListener("impero:era",function(){
+  for(const h of HUMANS)Living.dress(h.parts,eraVestiti())
+});
 /* Galleria separata dalla simulazione. Usa i modelli, le pose e le soglie del gioco. */
 document.getElementById("yardsBtn").onclick=function(){
  if(this.reopen)return this.reopen();
@@ -9989,30 +10123,37 @@ document.getElementById('liveBtn').onclick=function(){
  #lifeView canvas{position:static;width:100%;height:100%;display:block;cursor:grab;touch-action:none}
  #lifeView aside{position:absolute;bottom:3%;left:0;right:0;display:flex;justify-content:space-around;pointer-events:none;color:#4a2d1f;font:bold clamp(11px,1.9vw,19px) Georgia}
  #lifeView aside span{flex:1}
+ #lifeView #lvEra{border-color:#d49b50;color:#ffda90}
+ @media(max-width:680px),(max-height:610px){
+   #lifeView header,#lifeView nav,#lifeView footer{gap:4px;padding:5px;font-size:13px}
+   #lifeView button,#lifeView select{font-size:12px;padding:5px 7px}
+   #lifeView section{height:min(44dvh,78vw)}
+ }
  #lifeView footer{background:#1d1816;padding:12px 8px;color:#dab68d;font:14px system-ui}
  </style>
- <header>Gli abitanti della valle<button id="lvClose">Torna al gioco</button></header>
+ <header>Gli abitanti della valle<select id="lvEra" aria-label="Era degli abiti"></select><button id="lvClose">Torna al gioco</button></header>
  <section><aside></aside></section>
  <nav></nav>
  <footer><button id="lvPrev">‹</button><select aria-label="Abitanti"></select><button id="lvNext">›</button><button id="lvPause">Pausa</button><button id="lvSpeed">0,5×</button>Trascina per ruotare</footer>`;
  document.body.append(dlg);
  let world=new T.Scene(),camera=new T.OrthographicCamera(-2,2,1,-1,.1,30),renderer=new T.WebGLRenderer({antialias:true,alpha:true});
- let canvas=renderer.domElement,find=s=>dlg.querySelector(s),stage=find('section'),sel=find('select');
+ let canvas=renderer.domElement,find=s=>dlg.querySelector(s),stage=find('section'),sel=find('footer select'),era=find('#lvEra');
+ ERA_NAMES.forEach((name,i)=>era.add(new Option(name,i)));era.value=String(eraVestiti());era.onchange=()=>draw(0);
  stage.prepend(canvas);renderer.setPixelRatio(Math.min(1.75,devicePixelRatio));
  world.add(new T.HemisphereLight(0xfff8ec,0xffdebf,1.66));
  for(let [color,x,y,z,i] of [[0xffedd5,-4,7,5,2.14],[0xffc475,3,4,-4,3.2],[0xcbeaff,5,1,3,.72]]){
   let l=new T.DirectionalLight(color,i);l.position.set(x,y,z);world.add(l)
  }
  let list=[...Object.values(HUMAN_DEFS),...Living.generate()],cache=[],actors=[],yaw=-.38,paused=false,slow=false,action='mix',last=0;
- sel.add(new Option('Gruppo · Ugo, Lia e Bram','-1'));list.forEach((d,i)=>sel.add(new Option(d.name,i)));
+ sel.add(new Option('Ugo e Lia','-2'));sel.add(new Option('Gruppo · Ugo, Lia e Bram','-1'));list.forEach((d,i)=>sel.add(new Option(d.name,i)));
  function resize(){
-  let w=stage.clientWidth,h=stage.clientHeight,r=w/h,k=Math.max(1.04,(actors.length===3?2.08:1.04)/r);
+  let w=stage.clientWidth,h=stage.clientHeight,r=w/h,k=Math.max(1.04,(actors.length===3?2.08:actors.length===2?1.38:1.04)/r);
   camera.left=-k*r;camera.right=k*r;camera.top=k;camera.bottom=-k;
   camera.position.set(0,1.32,6);camera.lookAt(0,.76,0);camera.updateProjectionMatrix();renderer.setSize(w,h,false)
  }
  function choose(){
   actors.forEach(h=>world.remove(h.g));
-  actors=(sel.value==='-1'?[0,1,2]:[+sel.value]).map((i,n)=>{
+  actors=(sel.value==='-2'?[0,1]:sel.value==='-1'?[0,1,2]:[+sel.value]).map((i,n)=>{
    let def=list[i],parts=cache[i]||(cache[i]=Living.make(def)),g=parts.g;
    world.add(g);let h={g,def,parts,id:def.id,demo:true,time:1.3*n,phase:n*2,baseScale:.54,profile:{age:25}};
    setCarryVisual(h,null);return h
@@ -10028,7 +10169,8 @@ document.getElementById('liveBtn').onclick=function(){
   actors.forEach((h,i)=>{
    h.time+=dt;
    let a=action==='mix'?['walk','think','craft','pick','laugh','carry','stretch','chop','eat','idle'][Math.floor(h.time/4+i)%10]:action;
-   h.g.position.x=(i-(actors.length-1)/2)*camera.right*2/actors.length;
+   h.previewEra=+era.value;
+   h.g.position.x=(i-(actors.length-1)/2)*Math.min(1.46,camera.right*2/actors.length);
    h.g.rotation.y=yaw;h.mode=['walk','carry'].includes(a)?'walk':a==='idle'?'idle':'work';
    h.workKind=a==='craft'?'build':a;h.next=a==='craft'?{action:'craftDone'}:null;
    h.carry=a==='carry'?'cibo':null;h.tool=a==='chop'?'ascia':a==='craft'?'martello':a==='carry'||a==='pick'?'cesta':null;
@@ -10516,6 +10658,7 @@ function refreshHumanLook(h){
     h.parts.head.userData.beardM.color.setHex(grey?0x8a7d68:h.def.hair);
   var tier=clothesTier();
   Living.tint(h.parts,grey,tier);
+  Living.dress(h.parts,eraVestiti());
   var hideColors=[h.def.hide,0x7d5636,0x8a6f4e,0x6e5638];
   var trimColors=[h.def.trim,0x54301e,0x7d3b28,0x9a7038];
   if(h.parts.hideM)h.parts.hideM.color.setHex(hideColors[tier]);
@@ -13791,6 +13934,12 @@ function animateHuman(h,dt){
   var breath=REDUCED?1:1+Math.sin(t*(sleeping?1.05:1.75)+ph)*(sleeping?0.02:0.011);
   var bs=h.baseScale||h.def.scale*0.94;
   h.g.scale.set(bs,bs*breath,bs);
+  Living.dress(parts,h.previewEra??eraVestiti());
+  if(parts.drape){
+    const sweep=REDUCED?0:(moving?.19+.08*Math.sin(2*ph):.035*Math.sin(t*2+parts.offset));
+    parts.drape.rotation.x=.07+sweep;
+    parts.drape.rotation.z=REDUCED?0:(moving?.085:.021)*Math.sin(moving?ph:t*1.7+parts.offset);
+  }
   poseGear(h,work,pose);
   Living.style(h,pose,t,work,moving);
   siteGesture(h,pose,t,work);
