@@ -1038,6 +1038,8 @@
   .bCard.era2{background:linear-gradient(180deg,rgba(255,235,200,.1),transparent 32%),linear-gradient(163deg,#8a6428,#5f421a 55%,#3a270e);border-color:#c99a4a}
   .bCard.era3{background:linear-gradient(180deg,rgba(220,230,240,.1),transparent 32%),linear-gradient(163deg,#5c6068,#41454c 55%,#26292e);border-color:#a8aeb6}
   #handWrap.era-ferro{--card-hide1:#5c6068;--card-hide2:#41454c;--card-hide3:#26292e;--card-ink:#1a1c20;--card-ochre:#b0703a;--card-bone:#e8e4dc;--card-stitch:#c8ccd2}
+  .bCard.era4{background:linear-gradient(180deg,rgba(255,255,255,.14),transparent 32%),linear-gradient(163deg,#8a8270,#6a6252 55%,#4a4436);border-color:#e8e2d4}
+  #handWrap.era-citta{--card-hide1:#9a8f7a;--card-hide2:#7a705e;--card-hide3:#4e4738;--card-ink:#2a2418;--card-ochre:#b0603a;--card-bone:#fffaf0;--card-stitch:#e8e2d4}
   .bCard.done{border-color:#f0d49a;box-shadow:inset 0 1px 0 rgba(255,230,180,.35),0 6px 0 #1a120a,0 7px 0 rgba(240,212,154,.45),0 0 22px rgba(232,201,135,.35),0 16px 26px rgba(0,0,0,.55)}
   .bCard.done::after{content:"✓";position:absolute;top:-9px;right:-9px;width:26px;height:26px;border-radius:50%;display:grid;place-items:center;
     font-weight:900;font-size:14px;color:#211609;background:radial-gradient(circle at 35% 30%,#fff3cf,#e0c184 55%,#8a6230);
@@ -2561,7 +2563,7 @@ var PROJECT_CARDS=["fuoco","tenda"]; /* essenziali garantite: mai bloccati */
    kind: progetto (cantiere) · attrezzo (lo fabbricano, effetto permanente) ·
    evento (si celebra) · umano/compagno (entra in campo). */
 var RARITY_NAMES=["Comune","Non comune","Rara"];
-var ERA_NAMES=["Età della Pietra","Era dell’Agricoltura","Era del Bronzo","Era del Ferro"];
+var ERA_NAMES=["Età della Pietra","Era dell’Agricoltura","Era del Bronzo","Era del Ferro","Era delle Città"];
 var HAND_LIMIT=10;
 function defCard(id,kind,name,tag,era,rarity,mats,buildTime,eff,extra){
   var c={id:id,kind:kind,name:name,tag:tag,era:era,rarity:rarity,mats:mats||null,
@@ -2880,10 +2882,10 @@ function freshState(){
     discovery:{offered:false,chosen:null,pending:false},
     discovery2:{offered:false,chosen:null,pending:false},
     desire:{type:null,active:false,cooldown:38,acceptedType:null,lastFesta:-999,who:null},
-    stocks:{legno:0,pietra:0,cibo:0,fibre:0,selce:0,pelli:0,ossa:0,vasellame:0,paglia:0,farina:0,lingotti:0,assi:0,tessuti:0,carbone:0,ferro:0,chiodi:0},
+    stocks:{legno:0,pietra:0,cibo:0,fibre:0,selce:0,pelli:0,ossa:0,vasellame:0,paglia:0,farina:0,lingotti:0,assi:0,tessuti:0,carbone:0,ferro:0,chiodi:0,laterizi:0,vetro:0,papiro:0},
     food:freshFood(),
     craft:{queue:[],nextId:1,util:{},minimi:{}},
-    ere:{bronzo:{offered:false,chosen:null},ferro:{offered:false,chosen:null}},
+    ere:{bronzo:{offered:false,chosen:null},ferro:{offered:false,chosen:null},citta:{offered:false,chosen:null}},
     bonds:{ugo_lia:34,ugo_bram:12,lia_bram:12},
     wanderer:{offered:false,accepted:false,refused:0,cooldown:0,valleySeed:1+Math.floor(Math.random()*4294967294)},
     time:{day:1,t:0.34,speed:1,prevSpeed:1},
@@ -2924,6 +2926,8 @@ function happiness(){
     +countType("miele")*4+countType("apiario")*4+countType("grotta")*3+countType("mura")*4
     +countType("cisterna")*3+countType("santuario")*6+countType("casaCapo")*4+countType("vasaio")*2+countType("tessitore")*2
     +countType("casaPietra")*3+countType("muraPietra")*6+countType("torreGuardia")*2+countType("fucina")*2+countType("pascolo")*2+(hasUtil("lanterne")?3:0)
+    +countType("foro")*5+countType("tempioPietra")*8+countType("casaDuePiani")*4+countType("teatro")*8+countType("fontana")*4
+    +countType("bottegaVetro")*2+countType("magistrato")*6+countType("pietraLegge")*6+(hasUtil("statue")?5:0)+(hasUtil("vetrate")?4:0)
     +(state.dog?5:0)+(state.tools.pittura?4:0)+(hasUtil("collane")?4:0)+(hasUtil("pane")?5:0)+(hasUtil("monili")?4:0)+state.happyBonus;
   return Math.round(clamp(h,5,100));
 }
@@ -7254,7 +7258,7 @@ function phaseName(t){
 }
 function isNight(){return state.time.t<0.22||state.time.t>=0.82}
 function isDeepNight(){return state.time.t<0.16||state.time.t>=0.88}
-function eraName(){return ERA_NAMES[Math.min(3,state.eraStage)]||ERA_NAMES[0]}
+function eraName(){return ERA_NAMES[Math.min(ERA_NAMES.length-1,state.eraStage)]||ERA_NAMES[0]}
 function grantCard(id,reason,quiet){
   var card=CARDS[id];if(!card)return false;
   state.owned[id]=(state.owned[id]||0)+1;
@@ -7286,7 +7290,8 @@ function setEraVisuals(){
   var w=$("handWrap");
   w.classList.toggle("era-agri",state.eraStage===1);
   w.classList.toggle("era-bronzo",state.eraStage===2);
-  w.classList.toggle("era-ferro",state.eraStage>=3);
+  w.classList.toggle("era-ferro",state.eraStage===3);
+  w.classList.toggle("era-citta",state.eraStage>=4);
 }
 function maybeUnlocks(){
   if(!bothPlaced())return;
@@ -7338,6 +7343,23 @@ function maybeUnlocks(){
     if(!state.owned.bassofuoco&&addCard("bassofuoco","la pietra rossa chiede un fuoco più caldo"))added.push("Bassofuoco");
     if(countType("carbonaia")>=1&&countType("bassofuoco")>=1&&!state.owned.fucina&&addCard("fucina","il ferro grezzo chiede il martello"))added.push("Fucina del Fabbro");
     if(countType("fucina")>=1&&!state.owned.mulinoAcqua&&addCard("mulinoAcqua","con i chiodi si costruisce una ruota che non si ferma"))added.push("Mulino ad Acqua");
+    /* ERE E3: le carte che servono al passaggio arrivano da sole */
+    if(countType("fucina")>=1&&state.level>=11&&!state.owned.casaPietra&&addCard("casaPietra","la cittadina vuole case che durino"))added.push("Casa di Pietra");
+    if(countType("casaPietra")>=3&&!state.owned.muraPietra&&addCard("muraPietra","tante case di pietra chiedono mura di pietra"))added.push("Mura di Pietra");
+  }
+  /* ERE E3: la prima legge scritta porta l'Era delle Città */
+  if(state.eraStage===3&&state.level>=13&&countType("fucina")>=1&&countType("mulinoAcqua")>=1&&
+     countType("casaPietra")>=3&&countType("muraPietra")>=1){
+    state.eraStage=4;setEraVisuals();
+    diaryAdd("La prima legge scritta: segni incisi su una pietra della piazza. Da oggi questa è una città.");
+    eraBanner("Era delle Città","Piazze, scuole e teatri: la cittadina diventa città. Le carte sono marmo bianco.");
+    SFX.unlock();gainXP(60,"era delle città");state.pendingSpins++;
+    setTimeout(maybeOpenSlot,4600);
+    checkObjectives();
+  }
+  if(state.eraStage>=4){
+    if(!state.owned.foro&&addCard("foro","ogni città nasce da una piazza"))added.push("Foro");
+    if(countType("foro")>=1&&!state.owned.scuola&&addCard("scuola","in piazza qualcuno insegna a scrivere"))added.push("Scuola di Scrittura");
   }
   if(added.length){
     setTimeout(function(){
@@ -9684,7 +9706,7 @@ function satisfyNeed(h,need){
       }
     }
   }else if(need==="sete"){
-    var pozzo=buildingPos("pozzo")||buildingPos("cisterna");
+    var pozzo=buildingPos("pozzo")||buildingPos("cisterna")||buildingPos("fontana");
     if(pozzo)goTo(h,pozzo.x,pozzo.z+0.82,{action:"drink",fx:pozzo.x,fz:pozzo.z},h.def.name+" va a bere al pozzo");
     else{
       var r=nearestSpot(RIVER_SPOTS,p.x,p.z);
@@ -11352,7 +11374,7 @@ function updateGame(dt){
     }
     saveGame(true);
   }
-  if(state.wanderer.cooldown>0)state.wanderer.cooldown-=dt*(hasUtil("monili")?1.35:1)*(countType("barcaVela")?1.25:1)*(countType("torreGuardia")?1.2:1);
+  if(state.wanderer.cooldown>0)state.wanderer.cooldown-=dt*(hasUtil("monili")?1.35:1)*(countType("barcaVela")?1.25:1)*(countType("torreGuardia")?1.2:1)*(countType("magistrato")?1.15:1)*(countType("pietraLegge")?1.25:1);
   if(huntCooldown>0)huntCooldown-=dt;
   if(fishCooldown>0)fishCooldown-=dt;
   state.eventTimer-=dt;
@@ -11378,7 +11400,7 @@ function updateGame(dt){
       produce("cibo",countType("apiario")*2,"apiario","bacche");
       var agriBonus=HUMANS.some(function(h){return skillLevel(h.profile.skills.agricoltura)>=3})?1:0;
       produce("cibo",countType("orto")*(1+canalBoost)+agriBonus,"orto","conservato");
-      produce("cibo",countType("campoGrano")*(2+canalBoost+(state.tools.aratro?1:0)+(state.tools.falce?1:0)+(state.tools.aratroFerro?2:0)+(state.tools.falceFerro?1:0)),"campo di grano");
+      produce("cibo",countType("campoGrano")*(2+canalBoost+(state.tools.aratro?1:0)+(state.tools.falce?1:0)+(state.tools.aratroFerro?2:0)+(state.tools.falceFerro?1:0)+(countType("calendario")?1:0)),"campo di grano");
       produce("cibo",countType("stalla"),"stalla");
       produce("cibo",countType("recinto")&&Math.random()<0.5?1:0,"recinto");
       if(countType("mercatino")){
@@ -11389,6 +11411,8 @@ function updateGame(dt){
       if(countType("stradaCarri")){produce("legno",1,"strada dei carri");produce("pietra",1,"strada dei carri")}
       if(countType("barcaVela"))produce("cibo",2,"barca a vela");
       if(countType("mulinoAcqua"))produce("cibo",3,"mulino ad acqua");
+      if(countType("stradaLastricata")){produce("legno",1,"strada lastricata");produce("pietra",1,"strada lastricata")}
+      if(countType("mercatoCoperto"))produce(pick(["legno","pietra","cibo"]),3,"mercato coperto");
       if(countType("pascolo")){produce("cibo",2,"pascolo recintato");if(Math.random()<0.35)produce("pelli",1,"pascolo recintato")}
       if(countType("ruotaAcqua")){produce("farina",1,"ruota ad acqua");produce("assi",1,"ruota ad acqua")}
       if(countType("mulino")&&state.stocks.cibo>0)produce("cibo",1,"mulino");
@@ -12171,6 +12195,8 @@ function xpBonusMult(){
   if(countType("consiglio"))m+=0.15;
   if(countType("pitture"))m+=0.1;
   if(countType("casaCapo"))m+=0.15;
+  if(countType("foro"))m+=0.1;if(countType("scuola"))m+=0.1;if(countType("biblioteca"))m+=0.15;
+  if(state.tools.alfabeto)m+=0.15;if(hasUtil("tavolette"))m+=0.1;
   return m;
 }
 function gainXP(amount,reason){
@@ -12231,6 +12257,7 @@ function cardReqMet(card){
     case "campo":return countType("campoGrano")>=1||countType("orto")>=1;
     case "forgia":return countType("forgia")>=1;
     case "fucina":return countType("fucina")>=1;
+    case "scuola":return countType("scuola")>=1;
     case "mercatino":return countType("mercatino")>=1;
     case "accoglienza":return countType("fuoco")>=1&&countType("deposito")>=1&&state.stocks.cibo>=2;
     case "famiglia":return (countType("capanna")>=1||countType("casaFango")>=1||countType("mattoni")>=1)
@@ -12265,7 +12292,7 @@ function drawSlotChoices(lucky){
   function weightedPick(from){
     var weights=from.map(function(id){
       var r=CARDS[id].rarity;
-      return r===2?(lucky?26:9):r===1?30:58;
+      return r===2?(lucky?26:(state.tools.alfabeto?16:9)):r===1?30:58;
     });
     var tot=weights.reduce(function(a,b){return a+b},0),roll=Math.random()*tot;
     for(var i=0;i<from.length;i++){roll-=weights[i];if(roll<=0)return from[i]}
@@ -12300,10 +12327,10 @@ function maybeOpenSlot(){
 function openSlot(){
   if(choiceOpen())return;
   slotState={spinning:false,choices:[],picksLeft:0,lucky:false,done:false};
-  var era=Math.min(3,state.eraStage);
+  var era=Math.min(4,state.eraStage);
   $("slotSub").textContent="Livello "+state.level+" · "+ERA_NAMES[era]
     +(state.pendingSpins>1?" · "+state.pendingSpins+" attivazioni pronte":"");
-  $("slotTitle").textContent=era===0?"Altare di Pietra e Osso":era===1?"Altare di Legno e Argilla":era===2?"Altare di Bronzo Inciso":"Altare di Ferro Brunito";
+  $("slotTitle").textContent=era===0?"Altare di Pietra e Osso":era===1?"Altare di Legno e Argilla":era===2?"Altare di Bronzo Inciso":era===3?"Altare di Ferro Brunito":"Altare di Marmo Bianco";
   $("slotMsg").innerHTML="Tre tamburi incisi, tre carte possibili. Tre simboli uguali: tieni <b>due carte</b>, con una rara garantita.";
   $("slotChoices").innerHTML="";
   $("slotSpinBtn").style.display="block";
@@ -12323,7 +12350,7 @@ function spinSlot(){
   $("slotLaterBtn").style.display="none";
   $("slotChoices").innerHTML="";
   $("slotMsg").textContent="I tamburi girano… simboli di "
-    +(state.eraStage>=3?"ferro brunito":state.eraStage>=2?"bronzo inciso":state.eraStage===1?"legno e argilla":"pietra e osso")+".";
+    +(state.eraStage>=4?"marmo bianco":state.eraStage>=3?"ferro brunito":state.eraStage>=2?"bronzo inciso":state.eraStage===1?"legno e argilla":"pietra e osso")+".";
   var symbols=Altar.SYMS;
   var roll=Math.random();
   var lucky=roll<0.2,pair=!lucky&&roll<0.52;
@@ -12442,7 +12469,10 @@ var Altar=(function(){
      plaque:"#5d431f",metal:0.62,rough:0.42,bowl:"#8a6428"},
     {drumA:"#5c6068",drumB:"#33363c",glyph:"#e8b070",glyphHi:"#ffe2b8",sep:"#c8ccd2",
      wood:"#3e3226",woodDark:"#241c14",stone:"#4a4c50",stoneDark:"#2c2e32",
-     plaque:"#3a3c40",metal:0.7,rough:0.38,bowl:"#5c6068"}
+     plaque:"#3a3c40",metal:0.7,rough:0.38,bowl:"#5c6068"},
+    {drumA:"#e8e2d4",drumB:"#b8b0a0",glyph:"#8a5a2a",glyphHi:"#c8903a",sep:"#fffaf0",
+     wood:"#6a4a2a",woodDark:"#3e2a16",stone:"#d8d2c4",stoneDark:"#a8a090",
+     plaque:"#8a8270",metal:0.1,rough:0.35,bowl:"#c8c0b0"}
   ];
   function cnv(w,h){var c=document.createElement("canvas");c.width=w;c.height=h;return c}
   function tex(c,repeat){
@@ -13384,7 +13414,7 @@ function showAlbum(){
     +(state.pendingSpins?" · "+state.pendingSpins+" Slot pronta/e":"")
     +". Le mancanti sono in silhouette: si guadagnano con esperienza, slot, desideri e scoperte, era per era.";
   var html="";
-  [0,1,2,3].forEach(function(era){
+  ERA_NAMES.forEach(function(_n,era){
     var ids=ROSTER.filter(function(id){return CARDS[id].era===era});
     var got=ids.filter(function(id){return state.owned[id]}).length;
     html+='<div class="albumEra">'+ERA_NAMES[era]+" · "+got+"/"+ids.length+"</div><div class=\"albumGrid\">";
@@ -13426,7 +13456,7 @@ function showAlbum(){
 }
 /* ---- Feste (eventi) ---- */
 function celebrate(kind){
-  var isHarvest=kind==="festaRaccolto",isBronzo=kind==="festaBronzo",isFerro=kind==="fieraFerro";
+  var isHarvest=kind==="festaRaccolto",isBronzo=kind==="festaBronzo",isFerro=kind==="fieraFerro",isCitta=kind==="festaCitta";
   takeStock("cibo",Math.min(isHarvest?3:2,state.stocks.cibo));
   state.desire.lastFesta=state.playSec;
   state.happyBonus=clamp(state.happyBonus+(isHarvest?7:5),0,18);
@@ -13442,9 +13472,9 @@ function celebrate(kind){
       :["Alla nostra cittadina.","Storie, cibo e fuoco.","Che bella serata."]),3.8);
   });
   if(f.x||f.z)burst(f.x,2.0,f.z,0xe8c987,34,2.0,1.3,0.18,1.1);
-  toast(isFerro?"Fiera del Ferro: banchi di attrezzi nuovi, scintille e musica fino a sera.":isBronzo?"Festa del Bronzo: bronzo lucidato al fuoco, musica e legami più forti.":isHarvest?"Festa del Raccolto: cibo condiviso, legami forti, esperienza grande."
+  toast(isCitta?"Festa della Città: teatro, musica in piazza e lanterne fino a tardi.":isFerro?"Fiera del Ferro: banchi di attrezzi nuovi, scintille e musica fino a sera.":isBronzo?"Festa del Bronzo: bronzo lucidato al fuoco, musica e legami più forti.":isHarvest?"Festa del Raccolto: cibo condiviso, legami forti, esperienza grande."
     :"Festa del Primo Fuoco: tamburi di pelle, storie e legami più forti.",6400);
-  diaryAdd(isFerro?"Fiera del Ferro: si scambiano attrezzi e racconti, e la fucina canta.":isBronzo?"Festa del Bronzo: bronzo lucidato, musica e racconti di viaggi lontani.":isHarvest?"Festa del Raccolto, con il cibo dei campi e delle scorte."
+  diaryAdd(isCitta?"Festa della Città: tutta la città in piazza, tra teatro, musica e racconti.":isFerro?"Fiera del Ferro: si scambiano attrezzi e racconti, e la fucina canta.":isBronzo?"Festa del Bronzo: bronzo lucidato, musica e racconti di viaggi lontani.":isHarvest?"Festa del Raccolto, con il cibo dei campi e delle scorte."
     :"Festa del Primo Fuoco, con tamburi di pelle e storie della valle.");
   HUMANS.forEach(function(h){
     remember(h,"festa",isHarvest?"la Festa del Raccolto, tra grano e storie"
@@ -14924,7 +14954,7 @@ function renderResources(){
     :(phase==="Tramonto"||phase==="Alba")
     ?'<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M5 17a7 7 0 0 1 14 0Z" fill="#e07b2a"/><path d="M2 20h20" stroke="#d9a45b" stroke-width="2" stroke-linecap="round"/><path d="M12 4v3M4.5 8l2 2M19.5 8l-2 2" stroke="#f0d9a0" stroke-width="1.8" stroke-linecap="round"/></svg>'
     :'<svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="4.6" fill="#f0d9a0"/><path d="M12 2.5v3M12 18.5v3M2.5 12h3M18.5 12h3M5 5l2.1 2.1M16.9 16.9L19 19M19 5l-2.1 2.1M7.1 16.9L5 19" stroke="#d9a45b" stroke-width="1.9" stroke-linecap="round"/></svg>';
-  var eraShort=state.eraStage>=3?"Ferro":state.eraStage>=2?"Bronzo":state.eraStage>=1?"Agricoltura":"Pietra";
+  var eraShort=state.eraStage>=4?"Città":state.eraStage>=3?"Ferro":state.eraStage>=2?"Bronzo":state.eraStage>=1?"Agricoltura":"Pietra";
   var eraTxt=window.innerWidth<=760?(eraShort+" · G"+state.time.day)
     :window.innerWidth<=1240?(eraShort+" · Giorno "+state.time.day+" · "+phase)
     :(eraName()+" · Giorno "+state.time.day+" · "+phase);
@@ -15558,10 +15588,13 @@ var CRAFT_MATS={
   tessuti:{name:"Tessuti",short:"Tessuti",color:0x9a5a6a},
   carbone:{name:"Carbone di legna",short:"Carbone",color:0x2e2a28},
   ferro:{name:"Ferro battuto",short:"Ferro",color:0x6e7178},
-  chiodi:{name:"Chiodi",short:"Chiodi",color:0x8a8e94}
+  chiodi:{name:"Chiodi",short:"Chiodi",color:0x8a8e94},
+  laterizi:{name:"Mattoni cotti",short:"Mattoni",color:0xb0553a},
+  vetro:{name:"Vetro",short:"Vetro",color:0x7ab8c8},
+  papiro:{name:"Fogli di papiro",short:"Papiro",color:0xe8d8a8}
 };
 MAT_NAMES.fibre="Fibre";MAT_NAMES.selce="Selce";MAT_NAMES.pelli="Pelli";MAT_NAMES.ossa="Ossa";
-MAT_NAMES.vasellame="Vasellame";MAT_NAMES.paglia="Paglia";MAT_NAMES.farina="Farina";MAT_NAMES.lingotti="Bronzo";MAT_NAMES.assi="Assi";MAT_NAMES.tessuti="Tessuti";MAT_NAMES.carbone="Carbone";MAT_NAMES.ferro="Ferro";MAT_NAMES.chiodi="Chiodi";
+MAT_NAMES.vasellame="Vasellame";MAT_NAMES.paglia="Paglia";MAT_NAMES.farina="Farina";MAT_NAMES.lingotti="Bronzo";MAT_NAMES.assi="Assi";MAT_NAMES.tessuti="Tessuti";MAT_NAMES.carbone="Carbone";MAT_NAMES.ferro="Ferro";MAT_NAMES.chiodi="Chiodi";MAT_NAMES.laterizi="Mattoni cotti";MAT_NAMES.vetro="Vetro";MAT_NAMES.papiro="Papiro";
 var RECIPES={
   fibre:{out:"fibre",in:{legno:2},time:6,era:0,eff:"Fusti e cortecce battuti e intrecciati: la base di corde, stuoie e cesti.",
     req:null,hint:""},
@@ -15588,9 +15621,15 @@ var RECIPES={
   ferro:{out:"ferro",in:{pietra:2,carbone:1},time:10,era:3,eff:"La pietra rossa nel bassofuoco, poi martellata: ferro battuto.",
     req:function(){return countType("bassofuoco")>=1},hint:"si impara con un bassofuoco"},
   chiodi:{out:"chiodi",in:{ferro:1},time:6,era:3,eff:"Chiodi forgiati uno per uno: case, ruote e porte che tengono.",
-    req:function(){return countType("fucina")>=1},hint:"si impara con la fucina del fabbro"}
+    req:function(){return countType("fucina")>=1},hint:"si impara con la fucina del fabbro"},
+  laterizi:{out:"laterizi",in:{pietra:2,carbone:1},time:8,era:4,eff:"Argilla e pietra cotte al carbone: mattoni tutti uguali per la città.",
+    req:function(){return state.eraStage>=4||countType("foro")>=1},hint:"arriva con le città"},
+  vetro:{out:"vetro",in:{pietra:2,carbone:2},time:10,era:4,eff:"Sabbia fusa e soffiata: coppe, finestre e luce.",
+    req:function(){return countType("bottegaVetro")>=1},hint:"si impara con la bottega del vetro"},
+  papiro:{out:"papiro",in:{fibre:2},time:7,era:4,eff:"Fibre battute e lisciate in fogli: si scrive, si conta, si ricorda.",
+    req:function(){return countType("scuola")>=1},hint:"si impara con la scuola di scrittura"}
 };
-var RECIPE_ORDER=["fibre","selce","pelli","vasellame","paglia","farina","lingotti","assi","tessuti","carbone","ferro","chiodi"];
+var RECIPE_ORDER=["fibre","selce","pelli","vasellame","paglia","farina","lingotti","assi","tessuti","carbone","ferro","chiodi","laterizi","vetro","papiro"];
 /* Utilità: oggetti permanenti fabbricati al Banco, un esemplare, non occupano lotti (fetta C2) */
 var UTILS={
   stuoie:{name:"Stuoie intrecciate",in:{fibre:3},time:9,era:0,eff:"Gli abitanti si riposano meglio: il sonno rende di più."},
@@ -15617,9 +15656,15 @@ var UTILS={
   lanterne:{name:"Lanterne di Ferro",in:{ferro:1,carbone:2},time:10,era:3,eff:"Luce fino a tardi: la cittadina produce anche di sera. +3 felicità.",
     req:function(){return recipeUnlocked("ferro")},hint:"arriva con il ferro battuto"},
   pentole:{name:"Pentole di Ferro",in:{ferro:2},time:10,era:3,eff:"Il cibo cotto rende di più: +1 cibo a ogni raccolto della cittadina.",
-    req:function(){return recipeUnlocked("ferro")},hint:"arriva con il ferro battuto"}
+    req:function(){return recipeUnlocked("ferro")},hint:"arriva con il ferro battuto"},
+  tavolette:{name:"Tavolette e Rotoli",in:{papiro:2},time:10,era:4,eff:"Si scrive quello che si impara: +10% esperienza.",
+    req:function(){return recipeUnlocked("papiro")},hint:"arriva con il papiro"},
+  statue:{name:"Statue di Pietra",in:{pietra:4,ferro:1},time:12,era:4,eff:"Volti scolpiti nella piazza: +5 felicità.",
+    req:function(){return state.eraStage>=4},hint:"arriva con le città"},
+  vetrate:{name:"Vetrate",in:{vetro:2},time:10,era:4,eff:"Finestre di vetro nelle case: più luce e +4 felicità.",
+    req:function(){return recipeUnlocked("vetro")},hint:"arriva con il vetro"}
 };
-var UTIL_ORDER=["stuoie","otri","lame","collane","ami","giare","cesti","pane","utensili","monili","vesti","cardini","lanterne","pentole"];
+var UTIL_ORDER=["stuoie","otri","lame","collane","ami","giare","cesti","pane","utensili","monili","vesti","cardini","lanterne","pentole","tavolette","statue","vetrate"];
 function utilUnlocked(id){var u=UTILS[id];return !!u&&(!u.req||u.req())}
 function lockedHint(x){return x.era>state.eraStage?"un'era nuova porterà altro":x.hint}
 function hasUtil(id){return !!(state&&state.craft&&state.craft.util&&state.craft.util[id])}
@@ -15929,11 +15974,17 @@ function craftSymbolSVG(id){
     cardini:'<rect x="14"y="12"width="20"height="40"fill="none"stroke="'+c+'"stroke-width="3"/><path d="M34 18 H50 M34 46 H50"stroke="'+o+'"stroke-width="5"stroke-linecap="round"/><circle cx="44"cy="18"r="2.4"fill="'+c+'"/><circle cx="44"cy="46"r="2.4"fill="'+c+'"/>',
     lanterne:'<path d="M26 10 H38 L36 16 H28Z M22 18 H42 L40 48 H24Z"fill="'+o+'"/><path d="M32 26 Q26 34 32 42 Q38 34 32 26Z"fill="'+c+'"/><path d="M22 52 H42"stroke="'+c+'"stroke-width="3"/>',
     pentole:'<path d="M12 26 H52 L48 50 Q32 56 16 50Z"fill="'+o+'"/><path d="M8 26 H56 M20 20 Q32 12 44 20"stroke="'+c+'"stroke-width="3.2"fill="none"/>',
+    laterizi:'<rect x="10"y="34"width="20"height="10"fill="'+o+'"/><rect x="34"y="34"width="20"height="10"fill="'+o+'"/><rect x="22"y="22"width="20"height="10"fill="none"stroke="'+c+'"stroke-width="3"/><rect x="10"y="46"width="44"height="8"fill="none"stroke="'+c+'"stroke-width="2.4"/>',
+    vetro:'<path d="M22 12 H42 L38 30 Q32 36 26 30Z"fill="none"stroke="'+c+'"stroke-width="3.2"/><path d="M32 34 V50 M22 52 H42"stroke="'+c+'"stroke-width="3.2"/><path d="M25 18 H39 L37 27 Q32 31 27 27Z"fill="'+o+'"/>',
+    papiro:'<path d="M14 14 H46 Q52 14 52 20 V50 H20 Q14 50 14 44Z"fill="'+o+'"/><path d="M22 24 H44 M22 32 H44 M22 40 H38"stroke="'+c+'"stroke-width="2.6"/>',
+    tavolette:'<rect x="12"y="12"width="22"height="30"rx="3"fill="'+o+'"/><path d="M16 20 H30 M16 26 H30 M16 32 H26"stroke="'+c+'"stroke-width="2.4"/><path d="M38 20 H52 V52 H38Z"fill="none"stroke="'+c+'"stroke-width="3"/>',
+    statue:'<circle cx="32"cy="16"r="7"fill="'+o+'"/><path d="M22 26 H42 L40 46 H24Z"fill="'+o+'"/><path d="M16 50 H48 V56 H16Z"fill="none"stroke="'+c+'"stroke-width="3"/>',
+    vetrate:'<path d="M16 54 V24 Q32 6 48 24 V54Z"fill="none"stroke="'+c+'"stroke-width="3.2"/><path d="M32 14 V54 M16 34 H48"stroke="'+c+'"stroke-width="2.4"/><path d="M19 37 H30 V52 H19Z"fill="'+o+'"/>',
     attrezzo:'<path d="M18 52 L38 22"stroke="'+c+'"stroke-width="5"stroke-linecap="round"/><rect x="30"y="8"width="24"height="14"rx="2"transform="rotate(34 42 15)"fill="'+o+'"/>'
   };
   return '<svg viewBox="0 0 64 64"aria-hidden="true">'+(P[id]||P.attrezzo)+'</svg>';
 }
-var ERA_SHORT=["Pietra","Agricoltura","Bronzo","Ferro"];
+var ERA_SHORT=["Pietra","Agricoltura","Bronzo","Ferro","Città"];
 function benchCostHtml(inp,outTxt){ /* rinominata: costHtml esiste già per le carte in mano */
   return '<div class="bCost">'+Object.keys(inp).map(function(k){
     var lack=(state.stocks[k]||0)<inp[k];
@@ -16061,6 +16112,24 @@ function thumbModel(id){
   }else if(id==="pentole"){
     var ir3=pmat(0x3e4146,.45,.7);cyl(g,0.42,0.34,0.42,ir3,0,0.24,0,16);cyl(g,0.44,0.44,0.04,ir3,0,0.46,0,16);
     addMesh(g,new THREE.TorusGeometry(0.36,0.025,6,20,Math.PI),ir3,0,0.48,0,0,0,0);
+  }else if(id==="laterizi"){
+    var brick=pmat(0xb0553a,.85);
+    [[-0.22,0.09,0],[0.22,0.09,0],[0,0.27,0]].forEach(function(q){box(g,0.4,0.17,0.24,brick,q[0],q[1],q[2])});
+  }else if(id==="vetro"){
+    var gl=new THREE.MeshStandardMaterial({color:0x8ad0e0,roughness:.08,metalness:.1,transparent:true,opacity:.7});
+    latheMesh(g,[[0,0],[0.18,0],[0.2,0.04],[0.06,0.1],[0.05,0.36],[0.22,0.5],[0.24,0.8],[0,0.8]],gl,0,0,0,18);
+  }else if(id==="papiro"){
+    var pap=pmat(0xe8d8a8,.9);var rl=cyl(g,0.12,0.12,0.8,pap,0,0.14,0,14);rl.rotation.z=Math.PI/2;
+    box(g,0.7,0.02,0.5,pap,0,0.03,0.3);
+  }else if(id==="tavolette"){
+    var clay3=pmat(0xb5653a,.85);[0,1,2].forEach(function(i){var t=box(g,0.5,0.06,0.36,clay3,0,0.04+i*0.07,0);t.rotation.y=i*0.2});
+    var rl2=cyl(g,0.09,0.09,0.6,pmat(0xe8d8a8,.9),0.1,0.3,0,12);rl2.rotation.z=Math.PI/2;
+  }else if(id==="statue"){
+    var marble=pmat(0xe8e2d4,.45);box(g,0.5,0.14,0.5,marble,0,0.07,0);cyl(g,0.14,0.18,0.5,marble,0,0.4,0,10);
+    addMesh(g,new THREE.SphereGeometry(0.12,12,10),marble,0,0.76,0);
+  }else if(id==="vetrate"){
+    box(g,0.6,0.86,0.06,pmat(0x3e2a16,.8),0,0.45,0);
+    [[-0.13,0.28,0x8ad0e0],[0.13,0.28,0xc8a050],[-0.13,0.62,0xc85a5a],[0.13,0.62,0x8ad0e0]].forEach(function(q){box(g,0.22,0.28,0.07,pmat(q[2],.1,.1),q[0],q[1],0)});
   }else if(id.indexOf("tool:")===0&&typeof gearModel==="function"){
     var gm=null;try{gm=gearModel(id.slice(5))}catch(e){gm=null}
     if(gm&&gm.children.length){g.add(gm)}else return thumbModel("attrezzo");
@@ -16328,7 +16397,7 @@ function craftProjectOrders(){
 }
 function craftTick(dt){
   craftTickT+=dt;if(craftTickT<3)return;craftTickT=0;
-  if(state&&state.started){maybeBivioBronzo();maybeBivioFerro()}
+  if(state&&state.started){maybeBivioBronzo();maybeBivioFerro();maybeBivioCitta()}
   if(!state||!state.craft||!countType("banco"))return;
   craftProjectOrders();
   var m=state.craft.minimi||{};
@@ -16655,6 +16724,151 @@ function maybeBivioFerro(){
    nella Slot delle Ere e nell'Album */
 Object.keys(CARDS).forEach(function(id){if(ROSTER.indexOf(id)<0)ROSTER.push(id)});
 /* ================= fine ERE E2 ================= */
+/* ================= ERE · E3: Era delle Città (ERE.md) =================
+   15 carte nuove dell'era 4. Garantite: Foro all'arrivo dell'era, Scuola di Scrittura dopo il Foro.
+   Nel Ferro arrivano da sole anche Casa di Pietra (livello 11) e Mura di Pietra (3 case), che servono al passaggio.
+   Le carte che costano papiro chiedono la Scuola (req "scuola"). */
+var MARMO=0xe8e2d4;
+defCard("foro","progetto","Foro","Città",4,1,{legno:4,pietra:8,laterizi:2},16,
+  "La grande piazza della città: +10% esperienza e +5 felicità.",{symbol:"sole",motif:"cerchio",pool:false});
+defCard("scuola","progetto","Scuola di Scrittura","Città",4,1,{legno:5,pietra:6,laterizi:2},14,
+  "Si impara a scrivere: al Banco i Fogli di papiro, +10% esperienza.",{symbol:"totem",motif:"casa",pool:false});
+defCard("tempioPietra","progetto","Tempio di Pietra","Città",4,2,{pietra:12,laterizi:3},18,
+  "Colonne di marmo e un tetto che si vede da lontano: +8 felicità.",{symbol:"totem",motif:"tempio"});
+defCard("stradaLastricata","progetto","Strada Lastricata","Città",4,1,{pietra:8,laterizi:2},13,
+  "Lastre di pietra fino alle porte della città: +1 legno e +1 pietra a ogni raccolto.",{symbol:"pietra",motif:"sentiero"});
+defCard("casaDuePiani","progetto","Casa a Due Piani","Città",4,0,{legno:4,pietra:6,laterizi:3},15,
+  "Una scala, un piano di sopra e un balcone: +4 felicità per ogni casa.",{symbol:"tenda",motif:"casa",unique:false});
+defCard("biblioteca","progetto","Biblioteca","Città",4,2,{pietra:8,laterizi:3,papiro:2},16,
+  "Rotoli su rotoli: quello che si sa non si perde più. +15% esperienza.",{symbol:"totem",motif:"tempio",req:"scuola"});
+defCard("teatro","progetto","Teatro","Città",4,2,{pietra:10,laterizi:4},18,
+  "Gradoni di pietra in semicerchio: storie, risate e +8 felicità.",{symbol:"sole",motif:"cerchio"});
+defCard("fontana","progetto","Fontana Pubblica","Città",4,1,{pietra:6,ferro:1},12,
+  "Acqua che zampilla in piazza: si beve qui. +4 felicità.",{symbol:"acqua",motif:"pozzo",req:"fucina"});
+defCard("mercatoCoperto","progetto","Mercato Coperto","Città",4,1,{legno:5,pietra:6,laterizi:2},14,
+  "Banchi al riparo dalla pioggia: +3 legno, pietra o cibo a ogni raccolto.",{symbol:"cesta",motif:"mercato"});
+defCard("bottegaVetro","progetto","Bottega del Vetro","Città",4,1,{pietra:6,carbone:2},12,
+  "Forno caldissimo e canne per soffiare: al Banco si fa il Vetro. +2 felicità.",{symbol:"fuoco",motif:"forno"});
+defCard("magistrato","progetto","Magistrato","Evoluzione",4,2,{pietra:6,laterizi:2,papiro:1},14,
+  "Giocalo sul Consiglio del Villaggio: le decisioni diventano leggi. +6 felicità, viandanti più spesso.",{symbol:"totem",motif:"cerchio",evolves:"consiglio",req:"scuola"});
+defCard("calendario","progetto","Calendario di Pietra","Città",4,1,{pietra:8,selce:2},12,
+  "Ombre e pietre che segnano le stagioni: +1 cibo per ogni campo di grano.",{symbol:"sole",motif:"totem"});
+defCard("festaCitta","evento","Festa della Città","Evento",4,1,null,0,
+  "Teatro, musica in piazza e lanterne fino a tardi: cibo condiviso, legami ed esperienza.",{symbol:"fuoco",motif:"fuoco"});
+defCard("alfabeto","attrezzo","La Scrittura","Attrezzo",4,2,{legno:2,papiro:2},10,
+  "Lettere per tutti: +15% esperienza e carte rare più frequenti nella Slot.",{symbol:"totem",motif:"pitture",pool:false});
+defCard("pietraLegge","progetto","Pietra della Legge","Città",4,2,{pietra:8,laterizi:2},13,
+  "La Legge incisa per tutti: +6 felicità e viandanti più spesso.",{symbol:"pietra",motif:"totem",pool:false});
+
+function marmo(){return mat(MARMO,{rough:.45})}
+function colonne(g,n,r,h,cx,cz,y0){
+  for(var i=0;i<n;i++){var a=i/n*Math.PI*2;cyl(g,0.05,0.06,h,marmo(),cx+Math.cos(a)*r,(y0||0)+h/2,cz+Math.sin(a)*r,8)}
+}
+lotModel("foro",function(){return eraModel(function(){return null},function(g){
+  box(g,1.7,0.06,1.7,marmo(),0,0.03,0);
+  [-0.7,-0.35,0,0.35,0.7].forEach(function(x){cyl(g,0.05,0.06,0.8,marmo(),x,0.46,-0.72,8)});
+  box(g,1.6,0.08,0.2,marmo(),0,0.9,-0.72);
+  box(g,0.3,0.4,0.3,marmo(),0,0.26,0.2);
+  addMesh(g,new THREE.SphereGeometry(0.12,10,8),marmo(),0,0.56,0.2);
+})});
+lotModel("scuola",function(){return eraModel(buildCasa,function(g){
+  [-0.7,-0.5].forEach(function(x){box(g,0.14,0.2,0.04,mat(0xb5653a),x,0.12,0.62)});
+  box(g,0.5,0.05,0.25,MATS.woodDark,0.62,0.3,0.6);
+})});
+lotModel("tempioPietra",function(){return eraModel(function(){return null},function(g){
+  box(g,1.4,0.16,1.0,marmo(),0,0.08,0);box(g,1.3,0.06,0.9,marmo(),0,0.19,0);
+  [-0.55,-0.18,0.18,0.55].forEach(function(x){[-0.36,0.36].forEach(function(z){cyl(g,0.06,0.07,0.8,marmo(),x,0.62,z,10)})});
+  box(g,1.36,0.1,0.96,marmo(),0,1.07,0);
+  var roof=addMesh(g,new THREE.CylinderGeometry(0.01,0.6,0.32,4,1),mat(0xb0553a,{rough:.8}),0,1.28,0,0,Math.PI/4,0);roof.scale.set(1.6,1,1.1);
+})});
+lotModel("stradaLastricata",function(){return eraModel(function(){return buildGeneric("strada")},function(g){
+  for(var i=0;i<6;i++){box(g,0.34,0.05,0.26,marmo(),-0.8+i*0.32,0.03,(i%2)*0.06-0.03)}
+  cyl(g,0.04,0.05,0.7,marmo(),0.85,0.35,0.5,8);
+})});
+lotModel("casaDuePiani",function(){return eraModel(buildMattoni,function(g){
+  box(g,0.9,0.5,0.7,mat(0xd8c8a8,{rough:.9}),0,1.15,0);
+  box(g,0.5,0.04,0.25,MATS.woodDark,0,0.92,0.48);
+  var rf=addMesh(g,new THREE.CylinderGeometry(0.01,0.72,0.36,4,1),mat(0xb0553a,{rough:.8}),0,1.58,0,0,Math.PI/4,0);
+})});
+lotModel("biblioteca",function(){return eraModel(buildMattoni,function(g){
+  [-0.5,-0.17,0.17,0.5].forEach(function(x){cyl(g,0.05,0.06,0.7,marmo(),x,0.35,0.68,8)});
+  box(g,1.2,0.08,0.2,marmo(),0,0.74,0.68);
+})});
+lotModel("teatro",function(){return eraModel(function(){return null},function(g){
+  for(var r=0;r<4;r++){
+    var step=addMesh(g,new THREE.CylinderGeometry(0.5+r*0.22,0.5+r*0.22,0.12,18,1,false,Math.PI*0.5,Math.PI),marmo(),0,0.06+r*0.12,0.2);
+  }
+  box(g,1.0,0.1,0.4,mat(0xa87f4e,{map:TEX.wood}),0,0.05,-0.6);
+})});
+lotModel("fontana",function(){return eraModel(function(){return null},function(g){
+  cyl(g,0.6,0.66,0.26,marmo(),0,0.13,0,20);cyl(g,0.5,0.5,0.05,mat(0x4a8aaa,{rough:.1}),0,0.25,0,20);
+  cyl(g,0.08,0.1,0.6,marmo(),0,0.5,0,10);cyl(g,0.24,0.1,0.08,marmo(),0,0.82,0,14);
+})});
+lotModel("mercatoCoperto",function(){return eraModel(buildMercato,function(g){
+  [[-0.7,-0.5],[0.7,-0.5],[-0.7,0.5],[0.7,0.5]].forEach(function(q){cyl(g,0.05,0.05,1.0,MATS.woodDark,q[0],0.5,q[1],8)});
+  box(g,1.6,0.06,1.2,mat(0xb0553a,{rough:.8}),0,1.03,0);
+})});
+lotModel("bottegaVetro",function(){return eraModel(buildForno,function(g){
+  [[0.62,0.45,0x8ad0e0],[0.78,0.25,0x7ab870],[0.7,0.6,0xc8a050]].forEach(function(q){
+    var gl=new THREE.MeshStandardMaterial({color:q[2],roughness:.1,transparent:true,opacity:.75});
+    latheMesh(g,[[0,0],[0.07,0],[0.08,0.04],[0.03,0.1],[0.03,0.2],[0.08,0.26],[0,0.26]],gl,q[0],0,q[1],10);
+  });
+})});
+lotModel("magistrato",function(){return eraModel(function(){return buildGeneric("consiglio")},function(g){
+  colonne(g,6,0.86,0.7,0,0);
+  box(g,0.36,0.5,0.06,marmo(),0.5,0.25,-0.75);
+})});
+lotModel("calendario",function(){return eraModel(function(){return null},function(g){
+  cyl(g,0.75,0.8,0.08,MATS.rock,0,0.04,0,24);
+  for(var i=0;i<12;i++){var a=i/12*Math.PI*2;box(g,0.06,0.05,0.18,marmo(),Math.cos(a)*0.62,0.1,Math.sin(a)*0.62).rotation.y=-a}
+  var gn=box(g,0.06,0.7,0.3,marmo(),0,0.4,0);gn.rotation.z=0.3;
+})});
+lotModel("pietraLegge",function(){return eraModel(function(){return null},function(g){
+  box(g,0.6,0.12,0.4,marmo(),0,0.06,0);box(g,0.44,1.0,0.16,MATS.rock,0,0.62,0);
+  for(var i=0;i<5;i++)box(g,0.3,0.025,0.02,mat(0x3a3028),0,0.9-i*0.12,0.085);
+})});
+
+/* il bivio delle Città: La Scrittura o La Legge (si offre dopo il Foro) */
+function maybeBivioCitta(){
+  if(!state.ere)state.ere=ereSanitize(null);
+  var c=state.ere.citta;
+  if(c.chosen||state.eraStage<4||countType("foro")<1)return;
+  if(anyOverlayOpen()||state.desire.active)return;
+  c.offered=true;
+  showChoice("Scoperta delle Città","Lettere o leggi?",
+    "In piazza si discute: scrivere tutto quello che si sa, oppure scrivere le regole per vivere insieme. Entrambe le strade fanno grande una città.",
+    [
+      {title:"La Scrittura",text:"«Quello che è scritto non si dimentica.» Ricevi La Scrittura: +15% esperienza e carte rare più frequenti nella Slot.",
+       note:"Ricevi la carta: la fanno al Banco.",fn:function(){applyOrder({t:"bivio",era:"citta",card:"alfabeto"})}},
+      {title:"La Legge",text:"«Regole uguali per tutti, liti più brevi.» Ricevi la Pietra della Legge: +6 felicità e viandanti più spesso.",
+       note:"Ricevi la carta: giocala su un lotto.",fn:function(){applyOrder({t:"bivio",era:"citta",card:"pietraLegge"})}}
+    ]);
+  SFX.unlock();
+}
+(function(){
+  var oldSan=ereSanitize;
+  ereSanitize=function(e){
+    var out=oldSan(e),c=(e&&e.citta)||{};
+    out.citta={offered:!!c.offered,chosen:(c.chosen==="alfabeto"||c.chosen==="pietraLegge")?c.chosen:null};
+    return out;
+  };
+  var oldRule=ORDER_RULES.bivio,oldExec=ORDER_EXEC.bivio;
+  ORDER_RULES.bivio=function(o){
+    if(o.era!=="citta")return oldRule(o);
+    return !!state.ere&&!!state.ere.citta&&!state.ere.citta.chosen&&state.eraStage>=4&&countType("foro")>=1&&(o.card==="alfabeto"||o.card==="pietraLegge");
+  };
+  ORDER_EXEC.bivio=function(o){
+    if(o.era!=="citta")return oldExec(o);
+    state.ere.citta.chosen=o.card;
+    grantCard(o.card,o.card==="alfabeto"?"la Scrittura":"la Legge");
+    diaryAdd("Scoperta delle Città: "+(o.card==="alfabeto"?"la Scrittura. Ogni cosa imparata resta sui fogli.":"la Legge. Le regole sono incise in piazza, uguali per tutti."));
+    gainXP(30,"scoperta delle Città");
+    renderAll();saveGame();
+  };
+})();
+Object.keys(CARDS).forEach(function(id){if(ROSTER.indexOf(id)<0)ROSTER.push(id)});
+/* ================= fine ERE E3 ================= */
+
 
 
 /* ================= PANNELLO DI PROVA (F8) =================
@@ -16708,15 +16922,19 @@ var DEV_ACTIONS=[
     ["Lavorati +5",function(){Object.keys(CRAFT_MATS).forEach(function(k){state.stocks[k]=Math.min(Math.max(stockCap(k),5),(state.stocks[k]||0)+5)})}],
     ["Svuota tutto",function(){Object.keys(state.stocks).forEach(function(k){state.stocks[k]=0})}]]},
   {box:"Ere e scoperte",items:[
-    ["Agricoltura",function(){devSetEra(1)}],["Bronzo",function(){devSetEra(1);devSetEra(2)}],["Ferro",function(){devSetEra(1);devSetEra(2);devSetEra(3)}],
+    ["Agricoltura",function(){devSetEra(1)}],["Bronzo",function(){devSetEra(1);devSetEra(2)}],["Ferro",function(){devSetEra(1);devSetEra(2);devSetEra(3)}],["Città",function(){devSetEra(4)}],
     ["Argilla",function(){state.discovery.chosen=state.discovery.chosen||"ascia";state.discovery2.chosen="argilla";state.tools.argilla=true}],
     ["Semi",function(){state.discovery.chosen=state.discovery.chosen||"cesta";state.discovery2.chosen="semi";state.tools.semi=true}],
-    ["Bivio Ferro",function(){devSetEra(1);devSetEra(2);devSetEra(3);["carbonaia","bassofuoco","fucina"].forEach(function(t){if(!countType(t))devBuild(t)});$("devOverlay").classList.remove("show");maybeBivioFerro();return "skip"}],
-    ["Bivio Bronzo",function(){devSetEra(1);devSetEra(2);if(!countType("forgia"))devBuild("forgia");$("devOverlay").classList.remove("show");maybeBivioBronzo();return "skip"}]]},
+    ["Bivio",function(){
+      var e=Math.max(2,state.eraStage);devSetEra(e);$("devOverlay").classList.remove("show");
+      if(e===2){if(!countType("forgia"))devBuild("forgia");maybeBivioBronzo()}
+      else if(e===3){["carbonaia","bassofuoco","fucina"].forEach(function(t){if(!countType(t))devBuild(t)});maybeBivioFerro()}
+      else{if(!countType("foro"))devBuild("foro");maybeBivioCitta()}
+      return "skip"}]]},
   {box:"Carte e livelli",items:[
     ["Tutte le ricette",function(){
       state.tools.lancia=true;state.tools.asciaBronzo=true;
-      ["campoGrano","mulino","forno","forgia","tessitore","carbonaia","bassofuoco","fucina"].forEach(function(t){if(!countType(t))devBuild(t)});
+      ["campoGrano","mulino","forno","forgia","tessitore","carbonaia","bassofuoco","fucina","foro","scuola","bottegaVetro"].forEach(function(t){if(!countType(t))devBuild(t)});
       if(!state.discovery2.chosen){state.discovery2.chosen="argilla";state.tools.argilla=true}}],
     ["+1 giro Slot",function(){state.pendingSpins++}],
     ["+1 livello",function(){gainXP(xpNeed(state.level)-state.xp+1,"prova")}],
@@ -16841,7 +17059,7 @@ function restoreFromSave(data){
   state.happyBonus=data.happyBonus||0;
   state.stats=Object.assign({hunts:0,fish:0,gathers:0,traps:0},data.stats||{});
   state.nextProjectId=data.nextProjectId||1;
-  state.stocks=Object.assign({legno:0,pietra:0,cibo:0,fibre:0,selce:0,pelli:0,ossa:0,vasellame:0,paglia:0,farina:0,lingotti:0,assi:0,tessuti:0,carbone:0,ferro:0,chiodi:0},data.stocks||{});
+  state.stocks=Object.assign({legno:0,pietra:0,cibo:0,fibre:0,selce:0,pelli:0,ossa:0,vasellame:0,paglia:0,farina:0,lingotti:0,assi:0,tessuti:0,carbone:0,ferro:0,chiodi:0,laterizi:0,vetro:0,papiro:0},data.stocks||{});
   state.food=foodSanitize(data.food,state.stocks.cibo);
   state.craft=craftSanitize(data.craft);
   state.ere=ereSanitize(data.ere);

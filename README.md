@@ -13,12 +13,12 @@ Apri `index.html` in un browser (PC consigliato). Parti da un campo vuoto con le
 - Evoluzione: personaggi, città e carte (materiali per era) crescono insieme.
 - Single player (decisione di Nicholas, 22/12/2026): la coop online è annullata. Tutte le azioni del giocatore passano comunque da `applyOrder` (ordini validati in un punto solo).
 - Banco da Lavoro: materiali lavorati, utilità e attrezzi fabbricati dagli abitanti su ordine; alcune carte di Agricoltura e Bronzo chiedono fibre, selce o paglia (vedi `CRAFTING.md`).
-- Ere: Pietra, Agricoltura, Bronzo e Ferro giocabili; Città e Impero in arrivo (vedi `ERE.md`).
+- Ere: Pietra, Agricoltura, Bronzo, Ferro e Città giocabili; l'Impero in arrivo (vedi `ERE.md`).
 - Pannello di Prova (tasto F8): scorciatoie per i playtest.
 
 ## Squadra
 Istruzioni per le IA in `AGENTS.md`, registro in `IN-CORSO.md`. Lavori assegnati a Codex: `LAVORI-CODEX.md`.
 
 ## Stato
-Prototipo in sviluppo attivo: diorama 3D low poly materico, oltre 85 carte dalla Pietra al Ferro, giorno/notte, stagioni, scorte fisiche, salvataggio locale.
+Prototipo in sviluppo attivo: diorama 3D low poly materico, oltre 100 carte dalla Pietra alle Città, giorno/notte, stagioni, scorte fisiche, salvataggio locale.
 Nessuna pubblicazione o release senza l'ok esplicito di Nicholas.

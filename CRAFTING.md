@@ -187,3 +187,14 @@ Regola di sicurezza: una carta chiede solo materiali che la cittadina **può sem
   - **Pentole di Ferro:** 2 ferro. +1 cibo a ogni raccolto.
 - **Novità generale:** il Banco ordina da solo i lavorati che servono ad altri lavori del Banco, non solo quelli dei cantieri. Per esempio, i chiodi fanno partire il ferro battuto, che fa partire il carbone. Gli ordini automatici sono segnati come "per cantiere", uno per ricetta, e restano dentro il limite della coda (5).
 - Dettagli e verifiche in `ERE.md`, sezione E2.
+
+## 11. Era delle Città al Banco (E3, 22/12/2026)
+- **Materiali:**
+  - **Mattoni cotti:** 2 pietra e 1 carbone. Dall'arrivo dell'era.
+  - **Vetro:** 2 pietra e 2 carbone. Si impara con la Bottega del Vetro.
+  - **Fogli di papiro:** 2 fibre. Si imparano con la Scuola di Scrittura.
+- **Utilità:**
+  - **Tavolette e Rotoli:** 2 papiro. +10% esperienza.
+  - **Statue di Pietra:** 4 pietra e 1 ferro. +5 felicità.
+  - **Vetrate:** 2 vetro. +4 felicità.
+- Dettagli e verifiche in `ERE.md`, sezione E3.

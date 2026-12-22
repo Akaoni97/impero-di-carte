@@ -1,6 +1,6 @@
 # ERE — Impero di Carte: dall'età della pietra all'impero
 
-Reparto: Claude (progetto) · Stato: **E1 (Bronzo completo) ed E2 (Ferro) FATTE e su main**; Città e Impero da fare.
+Reparto: Claude (progetto) · Stato: **E1 (Bronzo), E2 (Ferro) ed E3 (Città) FATTE e su main**; Impero da fare.
 
 **Decisione di Nicholas (22/12/2026): 6 ere.** Età della Pietra → Agricoltura → Bronzo → Ferro → Città → Impero. L'Età del Rame è storicamente reale, ma è esclusa perché nel gioco sarebbe troppo simile al Bronzo.
 
@@ -66,7 +66,7 @@ Campi, pozzo, forno, case di fango e paglia, mulino a mano, mercatino. Territori
 - **Territorio:** B1 Dorsale nord (miniere e osservazione).
 - **Passaggio alle Città:** livello 13 + Fucina + Mulino ad Acqua + 3 Case di Pietra + Mura di Pietra.
 
-### 5 · Città (nuova: ~16 carte)
+### 5 · Città (**fatto in E3, 22/12/2026**: 15 carte, vedi sotto)
 - **Tema:** il villaggio diventa città: piazze, leggi, scrittura, bellezza.
 - **Carte:** Foro (piazza della città), Tempio di Pietra, Strada Lastricata, Casa a Due Piani, Scuola di Scrittura, Biblioteca, Teatro, Fontana Pubblica, Mercato Coperto, Bottega del Vetro, Magistrato (evoluzione del Consiglio), Calendario di Pietra, Festa della Città (evento), il Maestro di Scrittura (viandante).
 - **Scoperta-bivio:** *La Scrittura* (più esperienza, carte più rare nella Slot) oppure *La Legge* (felicità e legami più stabili, viandanti più spesso).
@@ -151,6 +151,50 @@ Nicholas ha detto di procedere. **Passaggio dal Bronzo:** livello 9, Forgia, Cas
 - **Verificato a schermo:** Pannello di Prova senza scorrimento a 1280×650 e 390×844. Test di Pietra, Bronzo, costi e scorta minima invariati.
 - **Non misurati ma presenti nel codice:** Cardini, Ferro Dolce e Ponte di Pietra (velocità dei cantieri), Torre di Guardia (viandanti). MANUAL TEST REQUIRED.
 
+### E3 · cosa è entrato nel gioco (22/12/2026)
+Nicholas ha detto di procedere. **Passaggio dal Ferro:** livello 13, Fucina, Mulino ad Acqua, 3 Case di Pietra e Mura di Pietra. All'arrivo c'è la scoperta "la prima legge scritta": banner, diario, esperienza e un giro di Slot. Il Maestro di Scrittura (viandante) è assegnato a Codex, in `LAVORI-CODEX.md`.
+
+**Carte garantite** (così il passaggio non dipende dalla fortuna nella Slot):
+- nel Ferro: la Casa di Pietra dal livello 11, e le Mura di Pietra quando ci sono 3 Case di Pietra;
+- nelle Città: il Foro all'arrivo e la Scuola di Scrittura dopo il Foro.
+
+| Carta | Costo | Effetto |
+|---|---|---|
+| Foro (garantita) | 4 legno, 8 pietra, 2 mattoni cotti | +10% esperienza, +5 felicità |
+| Scuola di Scrittura (garantita) | 5 legno, 6 pietra, 2 mattoni cotti | Banco: Fogli di papiro; +10% esperienza |
+| Tempio di Pietra | 12 pietra, 3 mattoni cotti | +8 felicità |
+| Strada Lastricata | 8 pietra, 2 mattoni cotti | +1 legno e +1 pietra a ogni raccolto |
+| Casa a Due Piani (si ripete) | 4 legno, 6 pietra, 3 mattoni cotti | +4 felicità ciascuna |
+| Biblioteca (dopo la Scuola) | 8 pietra, 3 mattoni cotti, 2 papiro | +15% esperienza |
+| Teatro | 10 pietra, 4 mattoni cotti | +8 felicità |
+| Fontana Pubblica | 6 pietra, 1 ferro | Si beve qui, +4 felicità |
+| Mercato Coperto | 5 legno, 6 pietra, 2 mattoni cotti | +3 legno, pietra o cibo a ogni raccolto |
+| Bottega del Vetro | 6 pietra, 2 carbone | Banco: Vetro; +2 felicità |
+| Magistrato (evoluzione del Consiglio, dopo la Scuola) | 6 pietra, 2 mattoni cotti, 1 papiro | +6 felicità, viandanti ×1,15 |
+| Calendario di Pietra | 8 pietra, 2 selce | +1 cibo per campo di grano |
+| Festa della Città (evento) | — | Cibo condiviso, legami, esperienza |
+| La Scrittura (bivio, attrezzo) | 2 legno, 2 papiro | +15% esperienza, carte rare più frequenti nella Slot |
+| Pietra della Legge (bivio) | 8 pietra, 2 mattoni cotti | +6 felicità, viandanti ×1,25 |
+
+- **Bivio delle Città:** dopo il Foro si sceglie tra *La Scrittura* e *La Legge* (ordine `bivio` con `era:"citta"`, salvato in `state.ere.citta`).
+- **Banco:**
+  - materiali: **Mattoni cotti** (2 pietra e 1 carbone, dall'arrivo dell'era), **Vetro** (2 pietra e 2 carbone, con la Bottega del Vetro), **Fogli di papiro** (2 fibre, con la Scuola);
+  - utilità: **Tavolette e Rotoli** (+10% esperienza), **Statue di Pietra** (+5 felicità), **Vetrate** (+4 felicità).
+- **Cambio rispetto al progetto:** la Pergamena è diventata **Fogli di papiro** e si fa con le fibre. La pergamena chiede pelli, e le pelli si fanno solo se la cittadina caccia: non è sicuro che succeda, e la Biblioteca rischiava di bloccarsi.
+- **Aspetto:** carte in marmo (pietra chiara calda con cuciture bianche), Altare di Marmo Bianco nella Slot, "Città" nella barra in alto e al Banco. I modelli 3D usano il marmo e i tetti di coccio; sono provvisori (**@Codex**).
+- **Album:** segue da solo tutte le ere che esistono, e non va più aggiornato a ogni era nuova.
+- **Pannello di Prova (F8):** nuovo pulsante "Città". I due bivi sono diventati un solo pulsante "Bivio", che apre il bivio dell'era in corso. "Tutte le ricette" costruisce anche Foro, Scuola e Bottega del Vetro.
+- **Verificato in headless** (Chrome, test `citta_test`):
+  - 15/15 carte nel registro; nessuna nella Slot prima delle Città; la Biblioteca solo dopo la Scuola; il Magistrato solo se c'è il Consiglio;
+  - le carte garantite arrivano nei momenti giusti e il passaggio scatta solo con tutti i requisiti;
+  - tutti gli edifici si costruiscono;
+  - effetti misurati con e senza: felicità 39 → 76, esperienza ×1,15 → ×1,50, Strada +2, Mercato Coperto +3, Calendario +1, la Fontana fa bere, utilità felicità +9 ed esperienza +0,10;
+  - carte rare nella Slot: 88 → 139 su 400 estrazioni con la Scrittura;
+  - le Vetrate ordinate da zero mettono in coda da sole vetro e carbone; La Scrittura viene fabbricata davvero; la Festa funziona;
+  - il bivio non si offre prima del Foro, non si sceglie due volte e resta dopo la ricarica.
+- **Verificato a schermo:** carte leggibili, Pannello di Prova senza scorrimento a 1280×650 e 390×844. I test di Pietra, Bronzo, Ferro, costi e scorta minima sono invariati. MANUAL TEST REQUIRED.
+- **Nota per E4:** il passaggio all'Impero chiederà Foro, Tempio di Pietra, Strada Lastricata, Teatro e 12 abitanti. Le carte che oggi escono solo dalla Slot dovranno arrivare garantite, come qui.
+
 ## 5. Ritmo indicativo (da bilanciare con Kael)
 | Era | Livelli | Carte | Durata di gioco (stima) |
 |---|---|---|---|
@@ -179,4 +223,4 @@ Fette: E1 completare il Bronzo → E2 Ferro → E3 Città → E4 Impero → E5 e
 2. Vanno bene le **scoperte-bivio** (Ruota/Vela, Ferro Dolce/Acqua che Muove, Scrittura/Legge, Strade/Mare)?
 3. **Finale**: va bene il Monumento dell'Impero con l'epilogo, e poi il gioco libero?
 4. **Territori**: le ere aprono i territori della tavola (da concordare con Kael)?
-5. ~~Da dove partiamo~~: E1 ed E2 fatte. Prossima: **E3 Città**.
+5. ~~Da dove partiamo~~: E1, E2 ed E3 fatte. Prossima: **E4 Impero** (il traguardo).
