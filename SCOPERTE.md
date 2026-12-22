@@ -193,4 +193,53 @@ Ogni fetta si può giocare da sola. Dopo S1, Nicholas la prova e decide se conti
 - **Da rifinire (@Codex):**
   - la scenetta eureka: gesto dell'abitante, scintilla più bella, carta che sale. A volte il fumetto dell'idea viene coperto subito da una chiacchiera normale;
   - le illustrazioni delle scoperte nel Libro: oggi usa quelle delle carte.
-- **Prossima:** S2, le scoperte di Bronzo e Ferro.
+- **Prossima:** S2, le scoperte di Bronzo e Ferro (fatta, vedi §8).
+
+## 8. S2 · cosa è entrato nel gioco (22/12/2026)
+Nicholas ha detto di procedere.
+
+**Tracce per era:** ora ogni traccia si conta anche per l'era in cui succede. Una scoperta del Bronzo nasce solo da quello che la cittadina fa dal Bronzo in poi: le pietre portate nella Pietra non fanno nascere la pietra verde. Le scoperte della Pietra contano tutto, come prima.
+
+**Tracce nuove:**
+- legno e pietra trasportati;
+- lavori finiti al Banco, in tutto e per ricetta;
+- bevute;
+- feste;
+- giorni passati.
+
+**Scoperte del Bronzo (8):**
+| Scoperta | Traccia | Porta | Rete |
+|---|---|---|---|
+| La pietra verde | 8 pietre portate | Forgia | liv. 7 |
+| Rame e stagno | 2 lingotti fatti al Banco | Ascia di Bronzo | liv. 8 |
+| La ruota | 25 trasporti di legno o pietra | Carro con Ruote | liv. 7 |
+| Il tornio | 8 lavori al Banco | Bottega del Vasaio | liv. 8 |
+| Il telaio grande | 6 fibre fatte al Banco | Bottega del Tessitore | liv. 8 |
+| Il cavallo selvatico | 3 cacce (Rurik o Ugo) | Stalla dei Cavalli | liv. 8 |
+| L'acqua della pioggia | 20 bevute | Cisterna | liv. 8 |
+| Il luogo sacro | 2 feste | Santuario sulla Collina | liv. 8 |
+
+**Scoperte del Ferro (6):**
+| Scoperta | Traccia | Porta | Rete |
+|---|---|---|---|
+| La falce lunga | 3 raccolti di grano | Falce di Ferro (serve la Fucina) | liv. 11 |
+| Il vomere di ferro | 6 raccolti di grano | Aratro di Ferro (serve la Fucina) | liv. 12 |
+| L'arco di pietra | 25 trasporti | Ponte di Pietra | liv. 11 |
+| Guardare lontano | 6 giorni | Torre di Guardia | liv. 12 |
+| Il gregge | 3 cacce (Rurik o Ugo) | Pascolo Recintato | liv. 11 |
+| Monete tutte uguali | 4 ferri battuti al Banco | Zecca (serve la Fucina) | liv. 12 |
+
+- **Carte non legate a scoperte:** quelle garantite (Casa di Pietra, Mura di Pietra, catena del ferro) e quelle che servono al passaggio d'era senza rete (Casa di Mattoni, Porto). La Forgia e il Carro sono legati a scoperte con rete ai livelli 7, quindi arrivano prima del livello 9, che serve per il Ferro.
+- **Verificato in headless** (test `scoperte2_test`):
+  - 28 scoperte in tutto, tutte con una carta vera;
+  - le pietre della Pietra non contano per la pietra verde, e nessuna carta di scoperta è nella Slot prima della sua scoperta;
+  - la Forgia nasce dalle pietre portate, e la scopre Ugo;
+  - Rame e stagno nasce da 2 lingotti fatti davvero al Banco; la Cisterna da 20 bevute vere; il Santuario da 2 feste vere;
+  - mai più di una scoperta al giorno, anche con tre pronte;
+  - il tornio arriva con il viandante al livello 8;
+  - le carte che chiedono la Fucina aspettano la Fucina; tutte e 6 le scoperte del Ferro arrivano;
+  - salvataggio e ricarica funzionano.
+
+  I test di S1, delle ere, del Banco e del Pannello sono invariati. MANUAL TEST REQUIRED.
+- **Da sapere:** con 4 ere il Libro sta ancora in una riga di schede anche su un telefono stretto (360 px). Con Città e Impero (S3) le schede andranno ripensate, per esempio su due righe o con nomi brevi.
+- **Prossima:** S3, le scoperte di Città e Impero.

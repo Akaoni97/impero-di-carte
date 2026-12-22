@@ -10764,7 +10764,7 @@ function onWorkDone(h){
   }
   if(kind==="chop")gainSkill(h,"raccolta",1.2);
   if(kind==="pick")gainSkill(h,"raccolta",1);
-  if(kind==="drink"){h.needs.sete=100}
+  if(kind==="drink"){h.needs.sete=100;scopTraccia("bevute",h)}
   if(kind==="sleep"){
     h.needs.sonno=clamp(h.needs.sonno+78+(countType("giaciglio")?14:0)+(countType("grotta")?8:0)+(hasUtil("stuoie")?12:0),0,100);
     if(isDeepNight()&&h.needs.sonno<96){
@@ -10972,6 +10972,7 @@ function onWorkDone(h){
   }
   if(kind==="wash"){h.needs.sete=clamp(h.needs.sete+26,0,100);h.needs.calore=clamp(h.needs.calore+6,0,100)}
   if(n&&(n.action==="carryStock"||n.action==="carryBack")&&n.mat==="pietra"&&!n.fromStock)scopTraccia("pietre",h);
+  if(n&&(n.action==="carryStock"||n.action==="carryBack")&&(n.mat==="pietra"||n.mat==="legno")&&!n.fromStock)scopTraccia("trasporti",h);
   if(n&&n.action==="carryStock"){
     var dep=buildingPos("deposito");
     if(!dep){h.gatherMat=null;h.mode="idle";h.timer=0.4;return}
@@ -13495,6 +13496,7 @@ function showAlbum(){
 }
 /* ---- Feste (eventi) ---- */
 function celebrate(kind){
+  scopTraccia("feste",null);
   var isHarvest=kind==="festaRaccolto",isBronzo=kind==="festaBronzo",isFerro=kind==="fieraFerro",isCitta=kind==="festaCitta",isImpero=kind==="festaImpero";
   takeStock("cibo",Math.min(isHarvest?3:2,state.stocks.cibo));
   state.desire.lastFesta=state.playSec;
@@ -15920,6 +15922,7 @@ function craftWorkDone(h,n){
   burst(lp.x,1.3,lp.z,craftOutMat(job)?CRAFT_MATS[craftOutMat(job)].color:0xd9a45b,12,1.0,0.7,0.15,1.4);
   SFX.hammer();
   job.delivered={};job.made++;
+  scopTraccia("lavoriBanco",h);if(!job.tool&&!job.util)scopTraccia("banco:"+job.what,h);
   if(job.tool){
     state.craft.queue=state.craft.queue.filter(function(j){return j.id!==job.id});
     grantToolEffect(job.what);
@@ -17159,7 +17162,51 @@ var SCOPERTE={
     idea:"Una pietra che gira sopra un'altra: farina per tutti!"},
   animali:{era:1,carta:"stalla",traccia:"cacceRecinto",soglia:4,rete:9,nome:"Animali che restano",
     indizio:"Gli animali vicino al recinto non scappano più così in fretta…",
-    idea:"E se li tenessimo qui, al riparo? Latte e lana ogni giorno."}
+    idea:"E se li tenessimo qui, al riparo? Latte e lana ogni giorno."},
+  /* ---- Bronzo (S2): contano solo le cose fatte dal Bronzo in poi ---- */
+  pietraVerde:{era:2,carta:"forgia",traccia:"pietre",soglia:8,rete:7,nome:"La pietra verde",
+    indizio:"Tra le pietre portate dalle cave ce n'è una verdastra che nel fuoco cambia colore…",
+    idea:"Nel fuoco più caldo questa pietra cola come acqua: è metallo!"},
+  lega:{era:2,carta:"asciaBronzo",traccia:"banco:lingotti",soglia:2,rete:8,nome:"Rame e stagno",
+    indizio:"Al Banco il metallo fuso a volte esce più duro, a volte più morbido…",
+    idea:"Un po' di stagno nel rame e la lama non si piega più!"},
+  ruota:{era:2,carta:"carro",traccia:"trasporti",soglia:25,rete:7,nome:"La ruota",
+    indizio:"A forza di trascinare carichi, qualcuno ha notato che i tronchi rotolano…",
+    idea:"Un tronco tagliato a fette rotola da solo: mettiamoci sopra il carico!"},
+  tornio:{era:2,carta:"vasaio",traccia:"lavoriBanco",soglia:8,rete:8,nome:"Il tornio",
+    indizio:"Al Banco le mani girano e rigirano l'argilla sempre nello stesso modo…",
+    idea:"Se l'argilla gira da sola, le mani la modellano perfetta."},
+  telaioGrande:{era:2,carta:"tessitore",traccia:"banco:fibre",soglia:6,rete:8,nome:"Il telaio grande",
+    indizio:"Le fibre intrecciate a mano diventano sempre più fini e lunghe…",
+    idea:"Fili tesi su un telaio grande: un tessuto intero in un giorno!"},
+  cavalli:{era:2,carta:"cavalli",traccia:"cacce",soglia:3,rete:8,chi:["rurik","ugo"],nome:"Il cavallo selvatico",
+    indizio:"Durante la caccia un cavallo selvatico si avvicina sempre di più al villaggio…",
+    idea:"Non scappa più: se lo nutriamo, porterà i nostri carichi."},
+  acquaPiovana:{era:2,carta:"cisterna",traccia:"bevute",soglia:20,rete:8,nome:"L'acqua della pioggia",
+    indizio:"Ogni volta che si va a bere, qualcuno guarda le pozze piene dopo la pioggia…",
+    idea:"Raccogliamo la pioggia in una vasca di pietra: acqua senza camminare!"},
+  luogoSacro:{era:2,carta:"santuario",traccia:"feste",soglia:2,rete:8,nome:"Il luogo sacro",
+    indizio:"Dopo ogni festa, qualcuno sale sulla collina a guardare il tramonto…",
+    idea:"Sulla collina, pietre in cerchio: un posto per ricordare insieme."},
+  /* ---- Ferro (S2) ---- */
+  falceLunga:{era:3,carta:"falceFerro",traccia:"raccoltiGrano",soglia:3,rete:11,nome:"La falce lunga",
+    indizio:"Con il ferro nuovo, chi miete il grano guarda la sua vecchia falce di selce…",
+    idea:"Una lama di ferro lunga e curva: si miete il campo in metà tempo!"},
+  vomere:{era:3,carta:"aratroFerro",traccia:"raccoltiGrano",soglia:6,rete:12,nome:"Il vomere di ferro",
+    indizio:"La terra dura spezza i vecchi aratri di legno…",
+    idea:"Una punta di ferro davanti all'aratro: la terra si apre come burro!"},
+  archi:{era:3,carta:"pontePietra",traccia:"trasporti",soglia:25,rete:11,nome:"L'arco di pietra",
+    indizio:"Portando pietre al guado, qualcuno nota che due pietre appoggiate si reggono a vicenda…",
+    idea:"Pietre messe ad arco reggono tutto il peso: un ponte che non crolla!"},
+  vedetta:{era:3,carta:"torreGuardia",traccia:"giorni",soglia:6,rete:12,nome:"Guardare lontano",
+    indizio:"Ogni mattina qualcuno sale sul punto più alto per vedere chi arriva…",
+    idea:"Una torre alta: vedremo i viandanti arrivare da lontano!"},
+  gregge:{era:3,carta:"pascolo",traccia:"cacce",soglia:3,rete:11,chi:["rurik","ugo"],nome:"Il gregge",
+    indizio:"Capre e pecore selvatiche pascolano sempre più vicine alle case…",
+    idea:"Un recinto grande e un pastore: carne, latte e pelli senza cacciare."},
+  coniare:{era:3,carta:"zecca",traccia:"banco:ferro",soglia:4,rete:12,nome:"Monete tutte uguali",
+    indizio:"Al Banco i pezzi di ferro battuto escono sempre più precisi…",
+    idea:"Uno stampo e un martello: monete tutte uguali, di cui ci si fida!"}
 };
 var SCOPERTE_ORDINE=Object.keys(SCOPERTE);
 var SCOP_CARTA={};SCOPERTE_ORDINE.forEach(function(id){SCOP_CARTA[SCOPERTE[id].carta]=id});
@@ -17178,7 +17225,15 @@ function scopTraccia(t,h){
   if(!state||!state.started)return;
   var sc=scopState();
   sc.tracce[t]=(sc.tracce[t]||0)+1;
+  var te=t+"@"+state.eraStage;sc.tracce[te]=(sc.tracce[te]||0)+1;
   if(h&&h.id){sc.chi[t]=sc.chi[t]||{};sc.chi[t][h.id]=(sc.chi[t][h.id]||0)+1}
+}
+/* quante volte, contando solo dall'era della scoperta in poi (le scoperte della Pietra contano tutto) */
+function scopConta(t,era){
+  var tr=scopState().tracce;
+  if(!era)return tr[t]||0;
+  var n=0;for(var e=era;e<=5;e++)n+=tr[t+"@"+e]||0;
+  return n;
 }
 function scopNuovoGiorno(){
   if(!state||!state.started||!bothPlaced())return;
@@ -17186,9 +17241,10 @@ function scopNuovoGiorno(){
   if(countType("cerchio"))scopTraccia("giorniCerchio",null);
   if(state.season>=2&&firePos())scopTraccia("nottiFredde",null);
   if(state.season===3&&countType("deposito")&&state.stocks.cibo>=3)scopTraccia("inverno",null);
+  scopTraccia("giorni",null);
 }
 function scopProgresso(id){
-  var d=SCOPERTE[id];return clamp((scopState().tracce[d.traccia]||0)/d.soglia,0,1);
+  var d=SCOPERTE[id];return clamp(scopConta(d.traccia,d.era)/d.soglia,0,1);
 }
 function scopPronta(id){
   var d=SCOPERTE[id],card=CARDS[d.carta];
@@ -17425,7 +17481,7 @@ var DEV_ACTIONS=[
     ["Desiderio ora",function(){state.desire.cooldown=0}],
     ["Scoperta ora",function(){var sc=scopState();sc.ultimoGiorno=-1;
       var id=SCOPERTE_ORDINE.filter(function(k){var d=SCOPERTE[k];return !scopFatta(k)&&d.era<=state.eraStage&&cardReqMet(CARDS[d.carta])&&!(CARDS[d.carta].evolves&&countType(CARDS[d.carta].evolves)<1)})[0];
-      if(id)sc.tracce[SCOPERTE[id].traccia]=Math.max(sc.tracce[SCOPERTE[id].traccia]||0,SCOPERTE[id].soglia);
+      if(id){var dd=SCOPERTE[id],k=dd.era?dd.traccia+"@"+state.eraStage:dd.traccia;sc.tracce[k]=(sc.tracce[k]||0)+dd.soglia}
       $("devOverlay").classList.remove("show");scopTick();return "skip"}],
     ["Salva ora",function(){saveGame(true)}]]}
 ];

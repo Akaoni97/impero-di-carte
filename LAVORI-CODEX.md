@@ -79,7 +79,7 @@ Le miniature 3D di `carbone`, `ferro`, `chiodi`, `cardini`, `lanterne`, `pentole
 
 **Cosa fare:**
 - **Scenetta eureka:** quando un abitante fa una scoperta (`ORDER_EXEC.scoperta`), oggi dice l'idea, ha una scintilla (`burst`) e compare un messaggio. Serve un gesto (si ferma e alza la mano o l'oggetto), una scintilla più bella e la carta che sale sopra la sua testa. Il fumetto dell'idea non deve essere coperto subito dalle chiacchiere normali.
-- **Illustrazioni del Libro delle Scoperte:** oggi ogni scoperta usa l'illustrazione della sua carta (`scopArt`). Una scena per scoperta sarebbe più bella (Lia che intreccia le fibre, Ugo che lega la punta al bastone…). Le 14 scoperte sono nella tabella `SCOPERTE`.
+- **Illustrazioni del Libro delle Scoperte:** oggi ogni scoperta usa l'illustrazione della sua carta (`scopArt`). Una scena per scoperta sarebbe più bella (Lia che intreccia le fibre, Ugo che lega la punta al bastone…). Le scoperte (28 dopo S2: Pietra, Agricoltura, Bronzo, Ferro) sono nella tabella `SCOPERTE`.
 
 **Fatto quando:** il momento eureka si nota anche senza leggere il messaggio, e il Libro ha le sue illustrazioni, senza scorrimento a 1366×768, 1280×650 e 390×844.
 
