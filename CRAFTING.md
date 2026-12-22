@@ -147,5 +147,29 @@ Stati di verifica: test automatici in headless per ogni fetta, poi **MANUAL TEST
 
 ---
 
-## 9. Ancora aperto
-- **Costi delle carte future:** più avanti alcune carte di Agricoltura e Bronzo potranno chiedere materiali lavorati (es. la Casa di mattoni chiede vasellame). Lo decidiamo dopo C3, insieme a Kael per il bilanciamento.
+## 9. Materiali lavorati nei costi delle carte (fatto 22/12/2026, decisione di Nicholas)
+Regola di sicurezza: una carta chiede solo materiali che la cittadina **può sempre fare** in quell'era, così nessuna carta resta bloccata. Fibre e Selce si possono chiedere dall'Agricoltura, perché il Banco arriva garantito col Deposito. La Paglia solo nel Bronzo, perché per arrivarci serve il Campo di Grano. Vasellame, Farina, Lingotti e Assi **non** compaiono nei costi, perché dipendono da scelte o da carte non garantite.
+
+| Carta | Era | Costo nuovo |
+|---|---|---|
+| Casa di Fango e Paglia | Agricoltura | 5 legno, 3 pietra, 2 fibre |
+| Granaio | Agricoltura | 5 legno, 2 pietra, 2 fibre |
+| Forno d'Argilla | Agricoltura | 4 pietra, 1 selce |
+| Telaio Primitivo | Agricoltura | 3 legno, 2 fibre |
+| Falce di Selce | Agricoltura | 2 legno, 1 selce |
+| Stalla | Agricoltura | 5 legno, 2 fibre |
+| Mercatino | Agricoltura | 4 legno, 1 fibre, 1 selce |
+| Ponte di Legno | Agricoltura | 6 legno, 2 fibre |
+| Consiglio del Villaggio | Agricoltura | 4 legno, 3 pietra, 1 selce |
+| Forgia | Bronzo | 4 legno, 5 pietra, 2 selce |
+| Casa di Mattoni | Bronzo | 3 legno, 6 pietra, 2 paglia |
+| Porto Fluviale | Bronzo | 6 legno, 3 fibre |
+| Tempio Piccolo | Bronzo | 3 legno, 7 pietra, 2 selce |
+| Mura di Legno | Bronzo | 7 legno, 2 fibre |
+
+- Il cantiere **ordina da solo al Banco** quello che manca: in coda compare la scritta "per un cantiere".
+- Gli abitanti non vanno a "raccogliere" materiali lavorati in natura: li prendono solo dal Deposito.
+- Senza Banco l'etichetta del cantiere dice "(serve il Banco)".
+- Nelle carte in mano i materiali lavorati si vedono con il loro simbolo.
+- La tabella è `CRAFT_CARD_COSTS` in `index.html` e si ritocca facilmente. **@Kael:** è il tuo bilanciamento, rivedila pure.
+- Verificato in headless: Casa di Fango senza Banco consegna legno e pietra e aspetta le fibre (nessuna pietra al loro posto); con il Banco ordina 2 fibre e si costruisce; nel Bronzo la Casa di Mattoni ottiene la paglia e si costruisce. MANUAL TEST REQUIRED.

@@ -1,3 +1,5 @@
+> **ANNULLATO (22/12/2026, decisione di Nicholas):** Impero di Carte resta single player. Questo documento è conservato solo come archivio; la fetta 1 (`applyOrder`) resta nel gioco perché tiene ordinate le azioni del giocatore.
+
 # COOP ONLINE — Impero di Carte
 
 Reparto: Claude · Stato: **fetta 1 fatta; fetta 2 sospesa; architettura definitiva in attesa di Nicholas** · Fase 1: solo progetto, `index.html` non toccato.

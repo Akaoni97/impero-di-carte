@@ -1,6 +1,6 @@
 # Impero di Carte
 
-Gestionale di carte cooperativo per PC, di Nicholas e Luca: una cittadina che cresce dal niente, dall'età della pietra all'impero, senza timer e senza fretta.
+Gestionale di carte single player per PC, di Nicholas e Luca: una cittadina che cresce dal niente, dall'età della pietra all'impero, senza timer e senza fretta.
 
 ## Come si gioca
 Apri `index.html` in un browser (PC consigliato). Parti da un campo vuoto con le carte dei primi due umani, Ugo e Lia: mettili in campo e vivranno di vita propria. Le carte sono i tuoi ordini: giochi Tenda o Fuoco e loro raccolgono i materiali e costruiscono. Le carte nuove si guadagnano con l'esperienza della cittadina e la Slot delle Ere.
@@ -11,7 +11,9 @@ Apri `index.html` in un browser (PC consigliato). Parti da un campo vuoto con le
 - Ere: obiettivi morbidi + scoperte a sorpresa, niente timer.
 - Carte guadagnate: barra esperienza, Slot delle Ere a ogni livello (scegli 1 tra 3), essenziali garantite, doppioni convertiti in risorse, nessuna carta con contro. Rilassante ma non noioso.
 - Evoluzione: personaggi, città e carte (materiali per era) crescono insieme.
-- Coop obiettivo: ognuno da casa sua, online, cittadina condivisa. Non ancora implementata.
+- Single player (decisione di Nicholas, 22/12/2026): la coop online è annullata. Tutte le azioni del giocatore passano comunque da `applyOrder` (ordini validati in un punto solo).
+- Banco da Lavoro: materiali lavorati, utilità e attrezzi fabbricati dagli abitanti su ordine; alcune carte di Agricoltura e Bronzo chiedono fibre, selce o paglia (vedi `CRAFTING.md`).
+- Pannello di Prova (tasto F8): scorciatoie per i playtest.
 
 ## Stato
 Prototipo in sviluppo attivo: diorama 3D low poly materico, 68 carte Pietra/Agricoltura/assaggio Bronzo, giorno/notte, stagioni, scorte fisiche, salvataggio locale.
