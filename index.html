@@ -2434,8 +2434,9 @@ function freshState(){
     discovery:{offered:false,chosen:null,pending:false},
     discovery2:{offered:false,chosen:null,pending:false},
     desire:{type:null,active:false,cooldown:38,acceptedType:null,lastFesta:-999},
-    stocks:{legno:0,pietra:0,cibo:0,fibre:0,selce:0,pelli:0,vasellame:0,paglia:0,farina:0,lingotti:0,assi:0},
+    stocks:{legno:0,pietra:0,cibo:0,fibre:0,selce:0,pelli:0,vasellame:0,paglia:0,farina:0,lingotti:0,assi:0,tessuti:0},
     craft:{queue:[],nextId:1,util:{},minimi:{}},
+    ere:{bronzo:{offered:false,chosen:null}},
     bonds:{ugo_lia:34,ugo_bram:12,lia_bram:12},
     wanderer:{offered:false,accepted:false,refused:0,cooldown:0,valleySeed:1+Math.floor(Math.random()*4294967294)},
     time:{day:1,t:0.34,speed:1,prevSpeed:1},
@@ -2469,6 +2470,7 @@ function happiness(){
     +countType("totem")*7+countType("recinto")*3+countType("deposito")*4+countType("pozzo")*3+countType("orto")*3
     +countType("cerchio")*6+countType("pitture")*6+countType("consiglio")*6+countType("tempio")*8
     +countType("miele")*4+countType("apiario")*4+countType("grotta")*3+countType("mura")*4
+    +countType("cisterna")*3+countType("santuario")*6+countType("casaCapo")*4+countType("vasaio")*2+countType("tessitore")*2
     +(state.dog?5:0)+(state.tools.pittura?4:0)+(hasUtil("collane")?4:0)+(hasUtil("pane")?5:0)+(hasUtil("monili")?4:0)+state.happyBonus;
   return Math.round(clamp(h,5,100));
 }
@@ -7584,7 +7586,7 @@ function satisfyNeed(h,need){
       goTo(h,bx,bz+0.45,{action:"eat"},h.def.name+" va a raccogliere bacche");
     }
   }else if(need==="sete"){
-    var pozzo=buildingPos("pozzo");
+    var pozzo=buildingPos("pozzo")||buildingPos("cisterna");
     if(pozzo)goTo(h,pozzo.x,pozzo.z+0.82,{action:"drink",fx:pozzo.x,fz:pozzo.z},h.def.name+" va a bere al pozzo");
     else{
       var r=nearestSpot(RIVER_SPOTS,p.x,p.z);
@@ -8179,9 +8181,9 @@ function onWorkDone(h){
     var dep=buildingPos("deposito");
     if(!dep){h.gatherMat=null;h.mode="idle";h.timer=0.4;return}
     h.carry=n.mat;
-    h.carryAmt=n.mat==="legno"?((state.tools.cesta||state.tools.ascia||state.tools.corda)?2:1)+(state.tools.slitta?1:0)+(state.tools.carro?2:0):
+    h.carryAmt=n.mat==="legno"?((state.tools.cesta||state.tools.ascia||state.tools.corda)?2:1)+(state.tools.slitta?1:0)+(state.tools.carro?2:0)+(countType("cavalli")?1:0):
       (n.mat==="cibo"?((countType("raccolta")||countType("essiccatoio")||countType("orto")||state.tools.coltello||h.id==="sella")?3:2)+(hasUtil("cesti")?1:0):
-      1+(state.tools.slitta?1:0)+(state.tools.carro?1:0));
+      1+(state.tools.slitta?1:0)+(state.tools.carro?1:0)+(countType("cavalli")?1:0));
     setCarryVisual(h,n.mat);
     goTo(h,dep.x+0.95,dep.z+0.72,{action:"dropStock"},
       h.def.name+" porta "+MAT_NAMES[n.mat].toLowerCase()+" al deposito");
@@ -8194,7 +8196,7 @@ function onWorkDone(h){
     h.fromStock=!!n.fromStock;
     if(n.fromStock)h.stockReserved=null;
     h.carryAmt=n.fromStock?1:((n.mat==="legno"&&(state.tools.cesta||state.tools.corda))?2:1)
-      +(state.tools.slitta?1:0);
+      +(state.tools.slitta?1:0)+(!n.fromStock&&countType("cavalli")?1:0);
     setCarryVisual(h,n.mat);
     var sp=lotPos(pr.lot);
     var side=(HUMANS.indexOf(h)%2===0)?-1:1;
@@ -8551,7 +8553,7 @@ function updateGame(dt){
     }
     saveGame(true);
   }
-  if(state.wanderer.cooldown>0)state.wanderer.cooldown-=dt*(hasUtil("monili")?1.35:1);
+  if(state.wanderer.cooldown>0)state.wanderer.cooldown-=dt*(hasUtil("monili")?1.35:1)*(countType("barcaVela")?1.25:1);
   if(huntCooldown>0)huntCooldown-=dt;
   if(fishCooldown>0)fishCooldown-=dt;
   state.eventTimer-=dt;
@@ -8581,6 +8583,8 @@ function updateGame(dt){
         produce(tradeMat,state.tools.monete?4:2,"mercatino");
       }
       if(countType("porto"))produce(pick(["cibo","legno"]),2,"porto fluviale");
+      if(countType("stradaCarri")){produce("legno",1,"strada dei carri");produce("pietra",1,"strada dei carri")}
+      if(countType("barcaVela"))produce("cibo",2,"barca a vela");
       if(countType("mulino")&&state.stocks.cibo>0)produce("cibo",1,"mulino");
       if(produced.length){
         diaryAdd("Le scorte crescono da: "+produced.join(", ")+".");
@@ -8606,7 +8610,7 @@ function updateGame(dt){
     var f=firePos(),p=h.g.position;
     var nearFire=f&&Math.hypot(p.x-f.x,p.z-f.z)<1.7;
     if(nearFire)n.calore=clamp(n.calore+dt*(countType("paravento")?10:7),0,100);
-    else n.calore=clamp(n.calore-dt*(100/(520+clothesTier()*190+(state.tools.torcia?90:0))),18,100);
+    else n.calore=clamp(n.calore-dt*(100/(520+clothesTier()*190+(state.tools.torcia?90:0)+(hasUtil("vesti")?200:0))),18,100);
     if(state.humans[h.id]){state.humans[h.id].x=p.x;state.humans[h.id].z=p.z}
     /* bisogno urgente: interrompe il lavoro (se non sta trasportando) */
     var urg=urgentNeed(h);
@@ -9247,6 +9251,7 @@ function xpBonusMult(){
   if(countType("cerchio"))m+=0.1;
   if(countType("consiglio"))m+=0.15;
   if(countType("pitture"))m+=0.1;
+  if(countType("casaCapo"))m+=0.15;
   return m;
 }
 function gainXP(amount,reason){
@@ -10498,7 +10503,7 @@ function showAlbum(){
 }
 /* ---- Feste (eventi) ---- */
 function celebrate(kind){
-  var isHarvest=kind==="festaRaccolto";
+  var isHarvest=kind==="festaRaccolto",isBronzo=kind==="festaBronzo";
   takeStock("cibo",Math.min(isHarvest?3:2,state.stocks.cibo));
   state.desire.lastFesta=state.playSec;
   state.happyBonus=clamp(state.happyBonus+(isHarvest?7:5),0,18);
@@ -10514,9 +10519,9 @@ function celebrate(kind){
       :["Alla nostra cittadina.","Storie, cibo e fuoco.","Che bella serata."]),3.8);
   });
   if(f.x||f.z)burst(f.x,2.0,f.z,0xe8c987,34,2.0,1.3,0.18,1.1);
-  toast(isHarvest?"Festa del Raccolto: cibo condiviso, legami forti, esperienza grande."
+  toast(isBronzo?"Festa del Bronzo: bronzo lucidato al fuoco, musica e legami più forti.":isHarvest?"Festa del Raccolto: cibo condiviso, legami forti, esperienza grande."
     :"Festa del Primo Fuoco: tamburi di pelle, storie e legami più forti.",6400);
-  diaryAdd(isHarvest?"Festa del Raccolto, con il cibo dei campi e delle scorte."
+  diaryAdd(isBronzo?"Festa del Bronzo: bronzo lucidato, musica e racconti di viaggi lontani.":isHarvest?"Festa del Raccolto, con il cibo dei campi e delle scorte."
     :"Festa del Primo Fuoco, con tamburi di pelle e storie della valle.");
   SFX.festa();
   gainXP(isHarvest?20:16,"festa");
@@ -12528,10 +12533,11 @@ var CRAFT_MATS={
   paglia:{name:"Paglia",short:"Paglia",color:0xd9b85a},
   farina:{name:"Farina",short:"Farina",color:0xeee3c8},
   lingotti:{name:"Lingotti di bronzo",short:"Bronzo",color:0xb8893e},
-  assi:{name:"Assi di legno",short:"Assi",color:0xa87f4e}
+  assi:{name:"Assi di legno",short:"Assi",color:0xa87f4e},
+  tessuti:{name:"Tessuti",short:"Tessuti",color:0x9a5a6a}
 };
 MAT_NAMES.fibre="Fibre";MAT_NAMES.selce="Selce";MAT_NAMES.pelli="Pelli";
-MAT_NAMES.vasellame="Vasellame";MAT_NAMES.paglia="Paglia";MAT_NAMES.farina="Farina";MAT_NAMES.lingotti="Bronzo";MAT_NAMES.assi="Assi";
+MAT_NAMES.vasellame="Vasellame";MAT_NAMES.paglia="Paglia";MAT_NAMES.farina="Farina";MAT_NAMES.lingotti="Bronzo";MAT_NAMES.assi="Assi";MAT_NAMES.tessuti="Tessuti";
 var RECIPES={
   fibre:{out:"fibre",in:{legno:2},time:6,era:0,eff:"Fusti e cortecce battuti e intrecciati: la base di corde, stuoie e cesti.",
     req:null,hint:""},
@@ -12541,7 +12547,7 @@ var RECIPES={
     req:function(){return !!(state.tools.lancia||state.tools.arco)},hint:"si impara quando la cittadina sa cacciare"},
   /* Agricoltura (C3): le due strade della seconda scoperta restano diverse */
   vasellame:{out:"vasellame",in:{pietra:2,legno:1},time:8,era:1,eff:"Argilla modellata e cotta: vasi per l'acqua, il grano e i semi.",
-    req:function(){return state.discovery2.chosen==="argilla"||countType("forno")>=1},hint:"si impara con l'argilla, o con un forno"},
+    req:function(){return state.discovery2.chosen==="argilla"||countType("forno")>=1||countType("vasaio")>=1},hint:"si impara con l'argilla, con un forno o con un vasaio"},
   paglia:{out:"paglia",in:{cibo:2},time:6,era:1,eff:"Steli del grano seccati al sole: tetti, cesti e giacigli.",
     req:function(){return countType("campoGrano")>=1},hint:"si impara quando la cittadina ha un campo di grano"},
   farina:{out:"farina",in:{cibo:2},time:7,era:1,eff:"Chicchi macinati con pazienza: la base del pane.",
@@ -12550,9 +12556,11 @@ var RECIPES={
   lingotti:{out:"lingotti",in:{pietra:3,legno:1},time:10,era:2,eff:"Rame e stagno fusi nella forgia: il metallo dell'era nuova.",
     req:function(){return countType("forgia")>=1},hint:"si impara quando la cittadina ha una forgia"},
   assi:{out:"assi",in:{legno:3},time:8,era:2,eff:"Tronchi squadrati e piallati: legno dritto per lavori fini.",
-    req:function(){return !!state.tools.asciaBronzo},hint:"si impara con un'ascia di metallo"}
+    req:function(){return !!state.tools.asciaBronzo},hint:"si impara con un'ascia di metallo"},
+  tessuti:{out:"tessuti",in:{fibre:2},time:7,era:2,eff:"Fili tinti e tessuti al telaio grande: vesti, vele e stendardi.",
+    req:function(){return countType("tessitore")>=1},hint:"si impara quando nella cittadina lavora un tessitore"}
 };
-var RECIPE_ORDER=["fibre","selce","pelli","vasellame","paglia","farina","lingotti","assi"];
+var RECIPE_ORDER=["fibre","selce","pelli","vasellame","paglia","farina","lingotti","assi","tessuti"];
 /* Utilità: oggetti permanenti fabbricati al Banco, un esemplare, non occupano lotti (fetta C2) */
 var UTILS={
   stuoie:{name:"Stuoie intrecciate",in:{fibre:3},time:9,era:0,eff:"Gli abitanti si riposano meglio: il sonno rende di più."},
@@ -12569,9 +12577,11 @@ var UTILS={
   utensili:{name:"Utensili di bronzo",in:{lingotti:1,assi:1},time:10,era:2,eff:"I cantieri si costruiscono più in fretta.",
     req:function(){return recipeUnlocked("lingotti")&&recipeUnlocked("assi")},hint:"arriva con il bronzo e le assi"},
   monili:{name:"Monili di bronzo",in:{lingotti:2},time:10,era:2,eff:"+4 felicità e i viandanti passano più spesso.",
-    req:function(){return recipeUnlocked("lingotti")},hint:"arriva con il bronzo"}
+    req:function(){return recipeUnlocked("lingotti")},hint:"arriva con il bronzo"},
+  vesti:{name:"Vesti di lana",in:{tessuti:3},time:10,era:2,eff:"Al freddo si sta meglio: il calore scende molto più piano.",
+    req:function(){return recipeUnlocked("tessuti")},hint:"arriva con i tessuti"}
 };
-var UTIL_ORDER=["stuoie","otri","lame","collane","giare","cesti","pane","utensili","monili"];
+var UTIL_ORDER=["stuoie","otri","lame","collane","giare","cesti","pane","utensili","monili","vesti"];
 function utilUnlocked(id){var u=UTILS[id];return !!u&&(!u.req||u.req())}
 function lockedHint(x){return x.era>state.eraStage?"un'era nuova porterà altro":x.hint}
 function hasUtil(id){return !!(state&&state.craft&&state.craft.util&&state.craft.util[id])}
@@ -12865,6 +12875,8 @@ function craftSymbolSVG(id){
     pane:'<path d="M10 42 Q10 22 32 20 Q54 22 54 42 Q54 48 32 48 Q10 48 10 42Z"fill="'+o+'"/><path d="M22 30 L26 38 M32 28 L35 37 M42 30 L44 38"stroke="'+c+'"stroke-width="3"stroke-linecap="round"/>',
     utensili:'<path d="M16 50 L36 24"stroke="'+c+'"stroke-width="4.4"stroke-linecap="round"/><rect x="30"y="10"width="22"height="12"rx="2"transform="rotate(38 41 16)"fill="'+o+'"/><path d="M38 54 L50 34"stroke="'+o+'"stroke-width="4"stroke-linecap="round"/>',
     monili:'<circle cx="32"cy="36"r="15"fill="none"stroke="'+o+'"stroke-width="5"/><circle cx="32"cy="36"r="8"fill="none"stroke="'+c+'"stroke-width="2.4"/><path d="M32 14 L36 21 H28Z"fill="'+c+'"/>',
+    tessuti:'<path d="M12 18 H52 V30 H12Z"fill="'+o+'"/><path d="M14 34 H50 V46 H14Z"fill="none"stroke="'+c+'"stroke-width="3"/><path d="M16 22 H48 M18 40 H46"stroke="'+c+'"stroke-width="2"stroke-dasharray="3 3"/>',
+    vesti:'<path d="M22 10 L32 16 L42 10 L54 20 L48 28 L44 24 V54 H20 V24 L16 28 L10 20Z"fill="'+o+'"/><path d="M28 30 H36 M26 40 H38"stroke="'+c+'"stroke-width="3"/>',
     attrezzo:'<path d="M18 52 L38 22"stroke="'+c+'"stroke-width="5"stroke-linecap="round"/><rect x="30"y="8"width="24"height="14"rx="2"transform="rotate(34 42 15)"fill="'+o+'"/>'
   };
   return '<svg viewBox="0 0 64 64"aria-hidden="true">'+(P[id]||P.attrezzo)+'</svg>';
@@ -12965,6 +12977,14 @@ function thumbModel(id){
     addMesh(g,new THREE.TorusGeometry(0.36,0.07,12,36),bronze,0,0.42,0,0.35,0,0);
     addMesh(g,new THREE.TorusGeometry(0.2,0.04,10,28),bronzeLt,0.42,0.12,0.2,Math.PI/2,0,0);
     sph(g,0.09,pmat(0x2f8a7a,.2,.1),0,0.78,0.1);
+  }else if(id==="tessuti"){
+    [0,1,2].forEach(function(i){var t=box(g,0.9-i*0.06,0.1,0.6-i*0.04,pmat([0x9a5a6a,0xc49a58,0x5a7a8a][i],.9,0,{map:TEX.thatch}),0,0.05+i*0.11,0,0.15*i);});
+    var rl=cyl(g,0.09,0.09,0.8,pmat(0x7a4a5a,.9),0.1,0.44,0.05,12);rl.rotation.z=Math.PI/2;
+  }else if(id==="vesti"){
+    box(g,0.62,0.78,0.12,pmat(0xb89a78,.95,0,{map:TEX.hide}),0,0.5,0);
+    var sl=box(g,0.26,0.5,0.11,pmat(0xa88a68,.95,0,{map:TEX.hide}),-0.42,0.68,0);sl.rotation.z=0.7;
+    var sr=box(g,0.26,0.5,0.11,pmat(0xa88a68,.95,0,{map:TEX.hide}),0.42,0.68,0);sr.rotation.z=-0.7;
+    box(g,0.64,0.07,0.14,pmat(0x6b4426,.85),0,0.36,0.01);
   }else if(id.indexOf("tool:")===0&&typeof gearModel==="function"){
     var gm=null;try{gm=gearModel(id.slice(5))}catch(e){gm=null}
     if(gm&&gm.children.length){g.add(gm)}else return thumbModel("attrezzo");
@@ -13224,6 +13244,7 @@ function craftProjectOrders(){
 }
 function craftTick(dt){
   craftTickT+=dt;if(craftTickT<3)return;craftTickT=0;
+  if(state&&state.started)maybeBivioBronzo();
   if(!state||!state.craft||!countType("banco"))return;
   craftProjectOrders();
   var m=state.craft.minimi||{};
@@ -13299,6 +13320,105 @@ if(document.readyState==="loading")document.addEventListener("DOMContentLoaded",
 /* C3: ricette e utilità di Agricoltura e Bronzo, sbloccate da scoperte/edifici/attrezzi; sagome ??? con indizio morbido */
 /* C4: scorta minima automatica (state.craft.minimi, ordine scortaMinima, ordini auto nella coda) */
 /* ================= fine CRAFTING ================= */
+/* ================= ERE · E1: completare l'Era del Bronzo (ERE.md) =================
+   9 carte nuove (pool Slot dell'era 2), bivio Ruota/Vela, Tessuti e Vesti di lana al Banco.
+   Costi solo con materiali sempre ottenibili nel Bronzo (legno, pietra, fibre, selce, paglia). */
+defCard("vasaio","progetto","Bottega del Vasaio","Bronzo",2,1,{legno:4,pietra:3,paglia:1},11,
+  "Tornio e piccolo forno: al Banco si impara il Vasellame, anche senza argilla. +2 felicità.",{symbol:"acqua",motif:"forno"});
+defCard("tessitore","progetto","Bottega del Tessitore","Bronzo",2,1,{legno:5,fibre:3},11,
+  "Telai grandi e fili tinti: al Banco si tessono i Tessuti. +2 felicità.",{symbol:"cesta",motif:"casa"});
+defCard("casaCapo","progetto","Casa del Capo","Bronzo",2,2,{legno:5,pietra:6,paglia:2},15,
+  "Qualcuno tiene le fila della cittadina: +15% esperienza e +4 felicità.",{symbol:"tenda",motif:"casa"});
+defCard("cisterna","progetto","Cisterna","Bronzo",2,1,{pietra:6,selce:1},11,
+  "Acqua piovana raccolta e protetta: si beve qui anche senza pozzo. +3 felicità.",{symbol:"acqua",motif:"pozzo"});
+defCard("cavalli","progetto","Stalla dei Cavalli","Bronzo",2,2,{legno:6,paglia:2},12,
+  "Cavalli da soma: ogni viaggio di legno o pietra porta 1 in più.",{symbol:"cesta",motif:"recinto"});
+defCard("santuario","progetto","Santuario sulla Collina","Bronzo",2,2,{pietra:7,selce:1},14,
+  "Pietre in cerchio dove ci si ritrova al tramonto: +6 felicità.",{symbol:"totem",motif:"totem"});
+defCard("festaBronzo","evento","Festa del Bronzo","Evento",2,1,null,0,
+  "Bronzo lucidato al fuoco, musica e racconti di viaggi lontani: cibo condiviso, legami ed esperienza.",{symbol:"fuoco",motif:"fuoco"});
+defCard("stradaCarri","progetto","Strada dei Carri","Bronzo",2,2,{legno:5,pietra:4},12,
+  "La Ruota: solchi battuti fino alle cave e al bosco. +1 legno e +1 pietra a ogni raccolto della cittadina.",{symbol:"pietra",motif:"recinto",pool:false});
+defCard("barcaVela","progetto","Barca a Vela","Bronzo",2,2,{legno:6,fibre:2},12,
+  "La Vela: il vento porta lontano. +2 cibo a ogni raccolto e i viandanti arrivano più spesso.",{symbol:"acqua",motif:"pozzo",pool:false});
+
+function eraModel(base,extra){var g=new THREE.Group();try{var b=base();if(b)g.add(b)}catch(e){}extra(g);return g}
+function lotModel(id,make){BUILDERS[id]=typeof finishLot==="function"?function(){return finishLot(make(),id)}:make}
+lotModel("vasaio",function(){return eraModel(buildForno,function(g){
+  [[0.62,0.36],[0.78,0.1],[0.66,-0.2]].forEach(function(q,i){
+    addMesh(g,new THREE.LatheGeometry([[0,0],[0.12,0],[0.18,0.12],[0.15,0.26],[0.08,0.32],[0.1,0.36],[0,0.36]].map(function(v){return new THREE.Vector2(v[0],v[1])}),14),
+      mat(i%2?0xa85a32:0xb5653a,{rough:.85}),q[0],0,q[1]);
+  });
+  cyl(g,0.2,0.2,0.06,MATS.woodDark,-0.66,0.36,0.42,16);cyl(g,0.05,0.05,0.34,MATS.woodDark,-0.66,0.17,0.42,8);
+})});
+lotModel("tessitore",function(){return eraModel(buildCasa,function(g){
+  cyl(g,0.03,0.035,0.9,MATS.woodDark,0.55,0.45,0.62,6);cyl(g,0.03,0.035,0.9,MATS.woodDark,0.95,0.45,0.62,6);
+  box(g,0.46,0.04,0.05,MATS.woodDark,0.75,0.88,0.62);
+  box(g,0.38,0.55,0.02,mat(0x9a5a6a,{map:TEX.thatch,rough:1}),0.75,0.56,0.62);
+  box(g,0.3,0.06,0.3,mat(0xc49a58,{rough:.9}),-0.7,0.03,0.6);
+})});
+lotModel("casaCapo",function(){return eraModel(buildMattoni,function(g){
+  cyl(g,0.025,0.03,1.4,MATS.woodDark,0.78,0.7,0.55,6);
+  box(g,0.34,0.24,0.02,mat(0x9a3a2a,{rough:.8}),0.94,1.25,0.55);
+  rock(g,0.12,-0.8,0.08,0.6);rock(g,0.1,-0.62,0.06,0.7);
+})});
+lotModel("cisterna",function(){return eraModel(buildPozzo,function(g){
+  for(var i=0;i<12;i++){var a=i/12*Math.PI*2;rock(g,0.11,Math.cos(a)*0.72,0.08,Math.sin(a)*0.72)}
+})});
+lotModel("cavalli",function(){return eraModel(function(){return buildGeneric("stalla")},function(g){
+  [[0.6,0.5,0.4],[0.85,0.25,-0.6]].forEach(function(q){
+    var col=mat(q[2]>0?0x7a5232:0x5a3a22,{rough:.85}),hg=new THREE.Group();
+    box(hg,0.42,0.18,0.16,col,0,0.34,0);box(hg,0.08,0.22,0.08,col,0.22,0.48,0);box(hg,0.16,0.08,0.09,col,0.3,0.58,0);
+    [[-0.15,-0.05],[-0.15,0.05],[0.15,-0.05],[0.15,0.05]].forEach(function(l){cyl(hg,0.025,0.025,0.26,col,l[0],0.13,l[1],5)});
+    hg.position.set(q[0],0,q[1]);hg.rotation.y=q[2];g.add(hg);
+  });
+})});
+lotModel("santuario",function(){return eraModel(buildTotem,function(g){
+  for(var i=0;i<7;i++){var a=i/7*Math.PI*2;var st=box(g,0.16,0.5+0.12*(i%2),0.1,MATS.rock,Math.cos(a)*0.78,0.27,Math.sin(a)*0.78);st.rotation.y=-a}
+})});
+lotModel("stradaCarri",function(){return eraModel(function(){return buildGeneric("strada")},function(g){
+  var cart=new THREE.Group();box(cart,0.5,0.08,0.32,MATS.wood,0,0.22,0);
+  [[-0.17,0.19],[0.17,0.19],[-0.17,-0.19],[0.17,-0.19]].forEach(function(w){addMesh(cart,new THREE.TorusGeometry(0.11,0.03,6,14),MATS.woodDark,w[0],0.12,w[1])});
+  logMesh(cart,0.5,0.03,0.4,0.2,0,0);cart.position.set(0.5,0,0.5);cart.rotation.y=0.5;g.add(cart);
+})});
+lotModel("barcaVela",function(){return eraModel(buildPorto,function(g){
+  cyl(g,0.025,0.03,1.1,MATS.woodDark,0.55,0.75,0.35,6);
+  var sail=addMesh(g,new THREE.PlaneGeometry(0.5,0.6),mat(0xe8dcc2,{rough:.9,side:THREE.DoubleSide}),0.72,0.9,0.35);sail.rotation.y=0.3;
+})});
+
+/* bivio del Bronzo: la Ruota o la Vela (si offre dopo la Forgia) */
+function ereSanitize(e){
+  var b=(e&&e.bronzo)||{};
+  return {bronzo:{offered:!!b.offered,chosen:(b.chosen==="stradaCarri"||b.chosen==="barcaVela")?b.chosen:null}};
+}
+function maybeBivioBronzo(){
+  if(!state.ere)state.ere=ereSanitize(null);
+  var b=state.ere.bronzo;
+  if(b.chosen||state.eraStage<2||countType("forgia")<1)return;
+  if(anyOverlayOpen()||state.desire.active)return;
+  b.offered=true;
+  showChoice("Scoperta del Bronzo","Il mondo si allarga",
+    "Con il metallo arrivano strade e viaggi. La cittadina può guardare verso terra o verso l’acqua: entrambe le strade sono buone.",
+    [
+      {title:"La Ruota",text:"«Se il carro rotola, la cava è vicina.» Ricevi la Strada dei Carri: +1 legno e +1 pietra a ogni raccolto.",
+       note:"Ricevi la carta: giocala su un lotto.",fn:function(){applyOrder({t:"bivio",era:"bronzo",card:"stradaCarri"})}},
+      {title:"La Vela",text:"«Il vento spinge più forte di dieci braccia.» Ricevi la Barca a Vela: +2 cibo a ogni raccolto e viandanti più spesso.",
+       note:"Ricevi la carta: giocala su un lotto.",fn:function(){applyOrder({t:"bivio",era:"bronzo",card:"barcaVela"})}}
+    ]);
+  SFX.unlock();
+}
+ORDER_RULES.bivio=function(o){
+  return o.era==="bronzo"&&!!state.ere&&!state.ere.bronzo.chosen&&(o.card==="stradaCarri"||o.card==="barcaVela");
+};
+ORDER_EXEC.bivio=function(o){
+  state.ere.bronzo.chosen=o.card;
+  grantCard(o.card,o.card==="stradaCarri"?"la Ruota":"la Vela");
+  diaryAdd("Scoperta del Bronzo: "+(o.card==="stradaCarri"?"la Ruota. La cittadina guarda verso le cave e i boschi.":"la Vela. La cittadina guarda verso l’acqua."));
+  gainXP(20,"scoperta del Bronzo");
+  renderAll();saveGame();
+};
+/* ================= fine ERE E1 ================= */
+
 /* ================= PANNELLO DI PROVA (F8) =================
    Solo per i playtest: scorciatoie su tempo, scorte, ere, carte, cantieri e Banco.
    Si apre con F8 a partita iniziata. Non cambia regole né ordini: agisce direttamente sullo stato. */
@@ -13353,9 +13473,10 @@ var DEV_ACTIONS=[
     ["Agricoltura",function(){devSetEra(1)}],["Bronzo",function(){devSetEra(1);devSetEra(2)}],
     ["Argilla",function(){state.discovery.chosen=state.discovery.chosen||"ascia";state.discovery2.chosen="argilla";state.tools.argilla=true}],
     ["Semi",function(){state.discovery.chosen=state.discovery.chosen||"cesta";state.discovery2.chosen="semi";state.tools.semi=true}],
+    ["Bivio del Bronzo",function(){devSetEra(1);devSetEra(2);if(!countType("forgia"))devBuild("forgia");$("devOverlay").classList.remove("show");maybeBivioBronzo();return "skip"}],
     ["Sblocca tutte le ricette",function(){
       state.tools.lancia=true;state.tools.asciaBronzo=true;
-      ["campoGrano","mulino","forno","forgia"].forEach(function(t){if(!countType(t))devBuild(t)});
+      ["campoGrano","mulino","forno","forgia","tessitore"].forEach(function(t){if(!countType(t))devBuild(t)});
       if(!state.discovery2.chosen){state.discovery2.chosen="argilla";state.tools.argilla=true}}]]},
   {box:"Carte e livelli",items:[
     ["+1 giro Slot",function(){state.pendingSpins++}],
@@ -13424,7 +13545,7 @@ function saveGame(silent){
       projects:state.projects,nextProjectId:state.nextProjectId,
       tools:state.tools,discovery:state.discovery,discovery2:state.discovery2,obj:state.obj,
       diary:state.diary,playSec:state.playSec,happyBonus:state.happyBonus,stats:state.stats,
-      stocks:state.stocks,craft:state.craft,bonds:state.bonds,wanderer:state.wanderer,time:state.time,
+      stocks:state.stocks,craft:state.craft,ere:state.ere,bonds:state.bonds,wanderer:state.wanderer,time:state.time,
       turns:placed.map(function(p){return p?turns(p.turn):0}),
       desireCooldown:state.desire.cooldown,desireLastFesta:state.desire.lastFesta,
       placed:placed.map(function(p){return p?p.type:null})
@@ -13479,8 +13600,9 @@ function restoreFromSave(data){
   state.happyBonus=data.happyBonus||0;
   state.stats=Object.assign({hunts:0,fish:0},data.stats||{});
   state.nextProjectId=data.nextProjectId||1;
-  state.stocks=Object.assign({legno:0,pietra:0,cibo:0,fibre:0,selce:0,pelli:0,vasellame:0,paglia:0,farina:0,lingotti:0,assi:0},data.stocks||{});
+  state.stocks=Object.assign({legno:0,pietra:0,cibo:0,fibre:0,selce:0,pelli:0,vasellame:0,paglia:0,farina:0,lingotti:0,assi:0,tessuti:0},data.stocks||{});
   state.craft=craftSanitize(data.craft);
+  state.ere=ereSanitize(data.ere);
   state.bonds=Object.assign({ugo_lia:34,ugo_bram:12,lia_bram:12},data.bonds||{});
   state.wanderer=Object.assign(state.wanderer,data.wanderer||{});
   state.time=Object.assign({day:1,t:0.34,speed:1,prevSpeed:1},data.time||{});

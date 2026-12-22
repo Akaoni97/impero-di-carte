@@ -141,6 +141,8 @@ Ogni fetta è piccola e si prova da sola. Nessuna release senza ok di Nicholas.
 - Le ricette da scoprire mostrano la sagoma scura dell'oggetto, come le carte mancanti dell'Album.
 - Nessuno scorrimento verificato a 1920×1080, 1366×768, 1280×800, 1280×720, 1280×650, 390×844 e 360×740 (coda su 2 colonne sotto i 700 px di altezza; sui telefoni bassi 2 carte per pagina).
 
+**Era del Bronzo (E1, 22/12/2026):** nuovo materiale **Tessuti** (2 fibre, si impara con la Bottega del Tessitore) e nuova utilità **Vesti di lana** (3 tessuti, il calore scende più piano). Il **Vasellame** si impara anche con la Bottega del Vasaio. Dettagli in `ERE.md`.
+
 **Note C1:** nella barra in alto i materiali lavorati stanno in un solo riquadro "Lavorati", così la barra di Kael resta su una riga; il dettaglio è nel titolo del riquadro e nella scheda Banco. La carta Banco per ora ha il disegno di riserva: serve un'illustrazione come le altre 39 della Pietra. I gesti di Codex funzionano già al Banco (martello in mano se la cittadina ha il Martello); il pezzo in lavorazione visibile sul Banco (`showWorkpiece`) si può aggiungere più avanti.
 
 Stati di verifica: test automatici in headless per ogni fetta, poi **MANUAL TEST REQUIRED** sul PC di Nicholas.

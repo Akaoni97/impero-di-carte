@@ -1,6 +1,6 @@
 # ERE — Impero di Carte: dall'età della pietra all'impero
 
-Reparto: Claude (progetto) · Stato: **PROPOSTA, in attesa delle scelte di Nicholas** · Nessun codice ancora.
+Reparto: Claude (progetto) · Stato: **E1 (Bronzo completo) FATTA e su main**; Ferro, Città e Impero da fare.
 
 **Decisione di Nicholas (22/12/2026): 6 ere.** Età della Pietra → Agricoltura → Bronzo → Ferro → Città → Impero. L'Età del Rame è storicamente reale, ma è esclusa perché nel gioco sarebbe troppo simile al Bronzo.
 
@@ -49,7 +49,7 @@ Fuoco, tende, caccia e raccolta, selce, primo Banco. Territori: B2 Villaggio, A2
 ### 2 · Agricoltura (c'è già)
 Campi, pozzo, forno, case di fango e paglia, mulino a mano, mercatino. Territorio: B3 Piana fertile. Banco: Vasellame, Paglia, Farina.
 
-### 3 · Bronzo (da completare: +8–10 carte)
+### 3 · Bronzo (**completato in E1, 22/12/2026**: 8 → 17 carte)
 - **Tema:** il primo metallo, il commercio lontano e la ruota.
 - **Ci sono già:** Forgia, Casa di Mattoni, Porto Fluviale, Tempio Piccolo, Mura di Legno, Ascia di Bronzo, Carro con Ruote, Monete Primitive.
 - **Da aggiungere:** Bottega del Vasaio (tornio), Bottega del Tessitore, Casa del Capo, Cisterna, Stalla dei Cavalli, Santuario sulla collina, Mercato all'aperto, Festa del Bronzo (evento), il Mercante Venuto dal Mare (viandante speciale).
@@ -84,12 +84,33 @@ Campi, pozzo, forno, case di fango e paglia, mulino a mano, mercatino. Territori
 
 ---
 
+### E1 · cosa è entrato nel gioco (22/12/2026)
+Nicholas ha detto di procedere con le proposte del documento. Rispetto alla lista sopra, il Mercato all'aperto è stato tolto (era un doppione del Mercatino) e il Mercante dal mare è rimandato al sistema dei viandanti di Codex.
+
+| Carta | Costo | Effetto |
+|---|---|---|
+| Bottega del Vasaio | 4 legno, 3 pietra, 1 paglia | Vasellame al Banco anche senza argilla, +2 felicità |
+| Bottega del Tessitore | 5 legno, 3 fibre | Tessuti al Banco, +2 felicità |
+| Casa del Capo | 5 legno, 6 pietra, 2 paglia | +15% esperienza, +4 felicità |
+| Cisterna | 6 pietra, 1 selce | Si beve qui anche senza pozzo, +3 felicità |
+| Stalla dei Cavalli | 6 legno, 2 paglia | +1 legno o pietra a ogni viaggio |
+| Santuario sulla Collina | 7 pietra, 1 selce | +6 felicità |
+| Festa del Bronzo (evento) | — | Cibo condiviso, legami, esperienza |
+| Strada dei Carri (bivio: la Ruota) | 5 legno, 4 pietra | +1 legno e +1 pietra a ogni raccolto |
+| Barca a Vela (bivio: la Vela) | 6 legno, 2 fibre | +2 cibo a ogni raccolto, viandanti più spesso |
+
+- **Bivio del Bronzo:** dopo la Forgia arriva la scelta tra la Ruota e la Vela (ordine `bivio`, salvato in `state.ere`).
+- **Banco:** il materiale **Tessuti** (2 fibre, serve il Tessitore) e l'utilità **Vesti di lana** (3 tessuti: il calore scende circa il 28% più piano).
+- **Modelli 3D:** costruiti a partire da quelli esistenti (forno, casa, mattoni, pozzo, stalla, totem, strada, porto). **@Codex:** sono da rifinire e servono le illustrazioni delle carte.
+- **Verificato in headless:** le carte compaiono nella Slot solo dal Bronzo, si costruiscono tutte, gli effetti sono misurati con e senza l'edificio, il bivio si offre dopo la Forgia, non si sceglie due volte ed è salvato, e Tessuti e Vesti vengono fabbricati davvero. Il resto del gioco è invariato. MANUAL TEST REQUIRED.
+- **Nota:** il passaggio dal Bronzo al Ferro arriverà con E2.
+
 ## 5. Ritmo indicativo (da bilanciare con Kael)
 | Era | Livelli | Carte | Durata di gioco (stima) |
 |---|---|---|---|
 | Pietra | 1–3 | 39 | 1–2 ore |
 | Agricoltura | 3–6 | 17 (+ illustrazioni) | 1–2 ore |
-| Bronzo | 6–9 | 8 → ~17 | 2 ore |
+| Bronzo | 6–9 | 17 | 2 ore |
 | Ferro | 9–13 | ~16 | 2–3 ore |
 | Città | 13–18 | ~16 | 3 ore |
 | Impero | 18+ | ~16 | 3+ ore |
@@ -112,4 +133,4 @@ Fette: E1 completare il Bronzo → E2 Ferro → E3 Città → E4 Impero → E5 e
 2. Vanno bene le **scoperte-bivio** (Ruota/Vela, Ferro Dolce/Acqua che Muove, Scrittura/Legge, Strade/Mare)?
 3. **Finale**: va bene il Monumento dell'Impero con l'epilogo, e poi il gioco libero?
 4. **Territori**: le ere aprono i territori della tavola (da concordare con Kael)?
-5. **Da dove partiamo**: consiglio E1 (completare il Bronzo), così la terza era non è più solo un assaggio.
+5. ~~Da dove partiamo~~: E1 fatta. Prossima: **E2 Ferro**.
