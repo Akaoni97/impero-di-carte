@@ -851,6 +851,38 @@
   #stoneZoom img{display:block;width:100%;max-height:48vh;object-fit:contain}
   #stoneZoom div{padding:7px 10px}
   @media(max-width:700px){#hand .card.stone{height:clamp(98px,20vh,155px)}}
+
+  /* ===== Banco da Lavoro (crafting) ===== */
+  .benchPanel{width:min(820px,calc(100vw - 24px))}
+  .benchTabs{display:flex;gap:8px;margin:6px 0 10px}
+  .benchTabs button{flex:1;padding:8px 10px;border-radius:6px;border:1px solid rgba(196,154,88,.65);
+    background:rgba(40,28,16,.55);color:#f3e3c6;font:inherit;font-weight:800;cursor:pointer}
+  .benchTabs button.on{background:#c49a58;color:#2a1a0c}
+  .benchGrid{display:grid;grid-template-columns:repeat(3,1fr);gap:10px;min-height:236px}
+  .benchCard{border:1px solid rgba(196,154,88,.6);border-radius:8px;padding:10px;background:rgba(30,20,12,.5);
+    display:flex;flex-direction:column;gap:6px;color:#f3e3c6}
+  .benchCard h3{margin:0;font-size:15px}
+  .benchCard .io{font-size:13px;opacity:.95}
+  .benchCard .have{font-size:12px;opacity:.75}
+  .benchCard.locked{opacity:.55;justify-content:center;align-items:center;text-align:center}
+  .benchCard.locked h3{font-size:22px;letter-spacing:4px}
+  .benchQty{display:flex;align-items:center;gap:6px;margin-top:auto}
+  .benchQty button{min-width:30px;padding:4px 8px;border-radius:6px;border:1px solid rgba(196,154,88,.65);
+    background:rgba(40,28,16,.6);color:#f3e3c6;font:inherit;font-weight:800;cursor:pointer}
+  .benchQty .go{flex:1;background:#c49a58;color:#2a1a0c}
+  .benchQty button:disabled{opacity:.45;cursor:default}
+  .benchQueue{display:flex;flex-direction:column;gap:8px;min-height:236px}
+  .benchJob{display:flex;align-items:center;gap:10px;border:1px solid rgba(196,154,88,.5);border-radius:8px;
+    padding:8px 10px;background:rgba(30,20,12,.5);color:#f3e3c6}
+  .benchJob .what{flex:1}
+  .benchJob .st{font-size:12px;opacity:.8}
+  .benchJob button{border:1px solid rgba(196,154,88,.65);background:transparent;color:#f3e3c6;border-radius:6px;
+    padding:4px 9px;cursor:pointer;font:inherit}
+  .benchPager{display:flex;justify-content:center;align-items:center;gap:12px;margin:8px 0;min-height:30px;color:#f3e3c6}
+  .benchPager button{padding:4px 12px;border-radius:6px;border:1px solid rgba(196,154,88,.65);background:transparent;
+    color:#f3e3c6;cursor:pointer;font:inherit}
+  .benchEmpty{opacity:.8;padding:20px;text-align:center;color:#f3e3c6}
+  @media (max-width:760px){.benchGrid{grid-template-columns:repeat(2,1fr)}}
 </style>
 </head>
 <body>
@@ -898,6 +930,7 @@
       <span class="infoPill" id="deckInfo" title="Le carte si guadagnano con esperienza, slot, desideri e scoperte">Carte-ordine · <b>decidi tu</b></span>
       <span class="infoPill" id="happyInfo" title="Felicità morbida del villaggio">Felicità <b>—</b></span>
       <span id="saveState" aria-live="polite"></span>
+      <button class="tab" id="benchBtn" title="Banco da Lavoro: materiali lavorati e attrezzi" style="display:none">Banco</button>
       <button class="tab" id="albumBtn" title="Album delle carte: possedute, mancanti, progetti sbloccati">Album</button>
       <button class="tab" id="handToggle" aria-expanded="true" title="Mostra o nascondi la mano di carte">Carte ▾</button>
       <button class="tab" id="speedBtn" aria-label="Velocità del tempo: pausa, uno o due" title="Tempo: pausa / 1× / 2×">Tempo 1×</button>
@@ -942,6 +975,17 @@
     <h2 id="diaryTitle">Diario della cittadina</h2>
     <div id="diaryList"></div>
     <button class="bigBtn" id="diaryCloseBtn">Chiudi</button>
+  </div>
+</div>
+
+<div class="overlay" id="benchOverlay" role="dialog" aria-modal="true" aria-labelledby="benchTitle">
+  <div class="panel benchPanel">
+    <div class="sub">Gli abitanti fabbricano su tuo ordine, senza fretta</div>
+    <h2 id="benchTitle">Banco da Lavoro</h2>
+    <div class="benchTabs" id="benchTabs"></div>
+    <div id="benchBody"></div>
+    <div class="benchPager" id="benchPager"></div>
+    <button class="bigBtn" id="benchCloseBtn">Torna alla cittadina</button>
   </div>
 </div>
 
@@ -1292,7 +1336,8 @@ function freshState(){
     discovery:{offered:false,chosen:null,pending:false},
     discovery2:{offered:false,chosen:null,pending:false},
     desire:{type:null,active:false,cooldown:38,acceptedType:null,lastFesta:-999},
-    stocks:{legno:0,pietra:0,cibo:0},
+    stocks:{legno:0,pietra:0,cibo:0,fibre:0,selce:0,pelli:0},
+    craft:{queue:[],nextId:1},
     bonds:{ugo_lia:34,ugo_bram:12,lia_bram:12},
     wanderer:{offered:false,accepted:false,refused:0,cooldown:0},
     time:{day:1,t:0.34,speed:1,prevSpeed:1},
@@ -3750,6 +3795,7 @@ function buildingPos(type){
   return null;
 }
 function stockCap(mat){
+  if(CRAFT_MATS[mat])return craftCap(mat);
   if(!countType("deposito"))return 0;
   var granaio=countType("granaio")>0;
   if(mat==="cibo")return (granaio?26:10)+(countType("essiccatoio")?6:0)+(countType("fossa")?6:0)+(countType("grotta")?4:0);
@@ -3834,6 +3880,10 @@ function maybeUnlocks(){
   /* essenziale garantita: il Deposito arriva con fuoco e riparo, mai bloccati */
   if(countType("fuoco")>=1&&(countType("tenda")+countType("capanna"))>=1&&!state.owned.deposito){
     if(addCard("deposito","le scorte chiedono un posto loro"))added.push("Deposito");
+  }
+  /* essenziale garantita: con il Deposito arriva il Banco da Lavoro */
+  if(countType("deposito")>=1&&!state.owned.banco){
+    if(addCard("banco","il deposito chiede mani che trasformino le scorte"))added.push("Banco da Lavoro");
   }
   if(state.discovery2.chosen==="argilla"&&state.tools.argilla&&!state.owned.pozzo){
     if(addCard("pozzo","l’argilla sigilla le pareti"))added.push("Pozzo");
@@ -4292,7 +4342,7 @@ function makeHumanMesh(def){
 
 /* ===== Evoluzione dei personaggi: età, mestieri, vestiti, attrezzi ===== */
 var AGE_START={ugo:26,lia:24,bram:47,rurik:31,sella:29,tam:68,nia:6};
-var SKILL_NAMES={raccolta:"Raccolta",costruzione:"Costruzione",caccia:"Caccia",cucina:"Cucina"};
+var SKILL_NAMES={raccolta:"Raccolta",costruzione:"Costruzione",caccia:"Caccia",cucina:"Cucina",artigianato:"Artigianato"};
 function profileFor(id){
   if(!state.people[id]){
     var base={raccolta:2,costruzione:2,caccia:2,cucina:2};
@@ -4610,6 +4660,7 @@ function decideIdle(h){
 function onArrive(h){
   var n=h.next;h.next=null;
   if(!n){h.mode="idle";h.timer=rand(1,2.5);return}
+  if(n.action==="craftWork"){craftArrive(h,n);return}
   if(n.action==="eatStock"){
     if(state.stocks.cibo>0){
       takeStock("cibo",1);
@@ -4698,6 +4749,7 @@ function onArrive(h){
 function onWorkDone(h){
   var kind=h.workKind,n=h.next;
   h.workKind=null;h.next=null;
+  if(n&&n.action==="craftDone"){craftWorkDone(h,n);return}
   if(kind==="eat"&&!(n&&n.action==="carryStock")){
     h.needs.fame=clamp(h.needs.fame+58+(countType("spiedo")?10:0)+(countType("forno")?14:0),0,100);
     if(countType("spiedo")||countType("forno"))gainSkill(h,"cucina",0.7);
@@ -4757,6 +4809,7 @@ function onWorkDone(h){
 var projectVisuals={}; /* id -> {group,scaffold,pile,building,label} */
 function projectById(id){
   for(var i=0;i<state.projects.length;i++)if(state.projects[i].id===id)return state.projects[i];
+  if(state.craft)for(var j=0;j<state.craft.queue.length;j++)if(state.craft.queue[j].id===id)return state.craft.queue[j];
   return null;
 }
 function matsNeeded(pr){
@@ -4856,6 +4909,7 @@ function refreshProjectLabel(pr){
   if(btn)btn.addEventListener("click",function(){applyOrder({t:"annullaCantiere",id:pr.id})});
 }
 function cancelProject(id){
+  if(typeof id!=="number")return;
   var pr=projectById(id);if(!pr)return;
   var v=projectVisuals[id];
   if(v){buildingRoot.remove(v.group);v.label.remove();delete projectVisuals[id]}
@@ -4949,17 +5003,8 @@ function completeProject(pr){
     if(h.projectId===pr.id){h.projectId=null;h.mode="idle";h.timer=rand(0.6,1.6);h.next=null;h.workKind=null}
   });
   if(card.tool){
-    state.tools[pr.type]=true;
-    refreshAllLooks();
-    HUMANS.forEach(function(h){
-      if(h.profile.age>=12)gainSkill(h,pr.type==="lancia"||pr.type==="arco"?"caccia":"raccolta",1.2);
-      say(h,pick(["È pronto. Lo useremo bene.","Che attrezzo.","La vita diventa più leggera."]),3.4);
-    });
     if(v){buildingRoot.remove(v.group);v.label.remove();delete projectVisuals[pr.id]}
-    toast(card.name+" pronto. "+card.eff,6000);
-    diaryAdd("Attrezzo in uso: "+card.name+". "+card.eff);
-    SFX.unlock();
-    gainXP(14,"attrezzo fabbricato");
+    grantToolEffect(pr.type);
   }else{
     var group=v&&v.building?v.building:BUILDERS[pr.type]();
     if(v){
@@ -5182,7 +5227,7 @@ function updateGame(dt){
       h.timer-=dt;h.think-=dt;
       if(h.think<=0){
         h.think=rand(0.7,1.4);
-        if(bothPlaced()&&!isNight()&&assignWork(h)){/* ordine in corso */}
+        if(bothPlaced()&&!isNight()&&(assignWork(h)||assignCraftWork(h))){/* ordine in corso */}
         else if(h.timer<=0)decideIdle(h);
       }
     }
@@ -5710,7 +5755,7 @@ function drawSlotChoices(lucky){
 }
 var slotState={spinning:false,choices:[],picksLeft:0,lucky:false,done:false};
 function anyOverlayOpen(){
-  return ["startOverlay","choiceOverlay","diaryOverlay","restartOverlay","slotOverlay","albumOverlay"]
+  return ["startOverlay","choiceOverlay","diaryOverlay","restartOverlay","slotOverlay","albumOverlay","benchOverlay"]
     .some(function(id){return $(id).classList.contains("show")});
 }
 function maybeOpenSlot(){
@@ -7186,6 +7231,7 @@ function renderResources(){
     '<span class="res"title="Legno in deposito">'+resIcon("legno")+'<small>Legno</small>'+state.stocks.legno+'</span>'
     +'<span class="res"title="Pietra in deposito">'+resIcon("pietra")+'<small>Pietra</small>'+state.stocks.pietra+'</span>'
     +'<span class="res"title="Cibo in deposito">'+resIcon("cibo")+'<small>Cibo</small>'+state.stocks.cibo+'</span>'
+    +craftResHtml()
     +'<span class="res"title="Abitanti della cittadina">'+resIcon("abitanti")+'<small>Umani</small>'+nHumans+'</span>'
     +'<span class="res"title="Felicità morbida della cittadina">'+resIcon("felicita")+'<small>Felicità</small>'+(nHumans?happiness()+"%":"—")+'</span>';
   $("happyInfo").innerHTML="Felicità <b>"+(nHumans?happiness()+"%":"—")+"</b>"
@@ -7301,6 +7347,11 @@ function updatePlaceBar(){
     $("placeFirstBtn").textContent="Sì, festeggiamo";
     return;
   }
+  if(card.tool){
+    $("placeText").textContent="Fabbricare "+card.name+" "+craftWhereName()+"? Non occupa lotti: loro portano i materiali e lo fanno.";
+    $("placeFirstBtn").textContent="Sì, fabbricalo ✓";
+    return;
+  }
   if(ui.pendingLot!=null){
     $("placeText").textContent=(card.kind==="umano"||card.kind==="compagno")
       ?"Mettere "+card.name+" qui?"
@@ -7320,7 +7371,9 @@ function selectCard(id){
   SFX.card();
   renderAll();
   var card=CARDS[id];
-  toast(card.kind==="evento"
+  toast(card.tool
+    ?"Attrezzo "+card.name+": non serve un lotto, conferma con «Sì, fabbricalo»."
+    :card.kind==="evento"
     ?"Evento "+card.name+": conferma con «Sì, festeggiamo»."
     :(card.kind==="umano"||card.kind==="compagno")
     ?"Carta "+card.name+": tocca un lotto del campo, vedi l’anteprima e conferma."
@@ -7338,6 +7391,10 @@ function onCardTapped(id){
   selectCard(id);
 }
 function onLotTapped(i){
+  if(ui.selected&&CARDS[ui.selected].tool){
+    toast(CARDS[ui.selected].name+" non occupa lotti: si fabbrica "+craftWhereName()+". Conferma in basso.",4200);
+    return;
+  }
   if(ui.selected){
     if(!isValidTarget(ui.selected,i)){
       toast(ui.selected&&CARDS[ui.selected].evolves
@@ -7352,6 +7409,7 @@ function onLotTapped(i){
     renderAll();
     return;
   }
+  if(placed[i]&&placed[i].type==="banco"){openBench("materiali");return}
   if(placed[i]){
     var pc=CARDS[placed[i].type];
     toast(pc?pc.name+": "+pc.eff:"Costruito dagli abitanti, su tuo ordine.");
@@ -7367,12 +7425,14 @@ function confirmPlacement(){
   var id=ui.selected,lot=ui.pendingLot;
   if(!id)return;
   var card=CARDS[id];
-  if(card.kind!=="evento"&&lot==null)return;
+  var noLot=card.kind==="evento"||!!card.tool;
+  if(!noLot&&lot==null)return;
   hideGhost();ui.selected=null;ui.pendingLot=null;
-  applyOrder({t:"gioca",card:id,lot:card.kind==="evento"?null:lot});
+  applyOrder({t:"gioca",card:id,lot:noLot?null:lot});
 }
 function doPlayCard(id,lot){
   var card=CARDS[id];
+  if(card.tool){craftEnqueueTool(id);return}
   if(card.kind==="evento"){
     state.hand=state.hand.filter(function(x){return x!==id});
     if(state.desire.acceptedType===id)state.desire.acceptedType=null;
@@ -7527,10 +7587,10 @@ var ORDER_RULES={
   gioca:function(o){
     var c=CARDS[o.card];
     if(!c||state.hand.indexOf(o.card)<0)return false;
-    if(c.kind==="evento")return true;
+    if(c.kind==="evento"||c.tool)return true;
     return isValidTarget(o.card,o.lot);
   },
-  annullaCantiere:function(o){return !!projectById(o.id)},
+  annullaCantiere:function(o){return typeof o.id==="number"&&!!projectById(o.id)},
   desiderio:function(){return !!state.desire.active},
   scoperta:function(o){
     var d=o.livello===1?state.discovery:o.livello===2?state.discovery2:null;
@@ -7565,6 +7625,346 @@ function applyOrder(o){
   ORDER_EXEC[o.t](o);
   return true;
 }
+
+/* ================= CRAFTING · Banco da Lavoro (fetta C1) =================
+   - Carta-edificio "banco": si costruisce su un lotto, arriva garantita con il Deposito.
+   - Materiali lavorati in state.stocks (fibre, selce, pelli), capienza propria nel Deposito.
+   - Coda del Banco in state.craft.queue: ordini {id:"cN",what,tool,qty,made,delivered,lot}.
+     Riusa i viaggi dei cantieri (stockPickup / chop / pickStone / drop) tramite projectById.
+     Precedenza: prima i cantieri, poi il Banco; un solo abitante alla volta al Banco.
+   - Gli attrezzi (carte tool) non occupano lotti: si fabbricano al Banco, o al fuoco se il Banco non c'è.
+   - Ordini: {t:"fabbrica",ricetta,quantita} · {t:"annullaFabbrica",id}; gli attrezzi con {t:"gioca",card}. */
+var CRAFT_MATS={
+  fibre:{name:"Fibre intrecciate",short:"Fibre",color:0xb89a58},
+  selce:{name:"Selce lavorata",short:"Selce",color:0x8d8d86},
+  pelli:{name:"Pelli conciate",short:"Pelli",color:0x8a5a34}
+};
+MAT_NAMES.fibre="Fibre";MAT_NAMES.selce="Selce";MAT_NAMES.pelli="Pelli";
+var RECIPES={
+  fibre:{out:"fibre",in:{legno:2},time:6,era:0,eff:"Fusti e cortecce battuti e intrecciati: la base di corde, stuoie e cesti.",
+    req:null,hint:""},
+  selce:{out:"selce",in:{pietra:2},time:6,era:0,eff:"Pietre scheggiate con pazienza: lame, punte e raschiatoi.",
+    req:null,hint:""},
+  pelli:{out:"pelli",in:{cibo:2},time:8,era:0,eff:"Pelli della caccia raschiate e lasciate asciugare: calde e robuste.",
+    req:function(){return !!(state.tools.lancia||state.tools.arco)},hint:"si impara quando la cittadina sa cacciare"}
+};
+var RECIPE_ORDER=["fibre","selce","pelli"];
+var CRAFT_QUEUE_MAX=5,CRAFT_QTY_MAX=5;
+defCard("banco","progetto","Banco da Lavoro","Artigianato",0,0,{legno:4,pietra:2},10,
+  "Un piano robusto, una pietra-incudine e gli attrezzi a portata di mano: qui fabbricano attrezzi e materiali lavorati. Toccalo per aprirlo.",
+  {pool:false,unique:true,symbol:"ascia",motif:"casa"});
+BUILDERS.banco=function(){return mergeStatic(buildBanco())};
+
+function buildBanco(){
+  var g=new THREE.Group();
+  var floor=cyl(g,0.78,0.84,0.05,MATS.path,0,0.025,0,24);floor.castShadow=false;
+  /* piano di lavoro su quattro gambe */
+  box(g,1.3,0.1,0.66,MATS.wood,0,0.56,-0.05);
+  [[-0.56,-0.3],[0.56,-0.3],[-0.56,0.22],[0.56,0.22]].forEach(function(pp){
+    cyl(g,0.05,0.06,0.52,MATS.woodDark,pp[0],0.27,pp[1],8);
+  });
+  logMesh(g,1.1,0.03,0,0.18,-0.3,0);
+  /* pietra-incudine e ceppo */
+  roughSph(g,0.22,MATS.rock,0.78,0.2,0.42,1.25,0.8,1.05);
+  cyl(g,0.2,0.23,0.34,MATS.woodDark,-0.82,0.17,0.42,12);
+  /* attrezzi sul piano: martello di pietra, lama di selce, fascio di fibre */
+  var handle=cyl(g,0.022,0.026,0.42,MATS.woodDark,-0.32,0.66,0.02,6);handle.rotation.z=Math.PI/2;
+  rock(g,0.075,-0.1,0.66,0.02);
+  box(g,0.2,0.025,0.06,mat(0x6e6a64,{rough:.5}),0.22,0.625,0.12);
+  var fib=cyl(g,0.07,0.07,0.34,mat(0xb89a58,{map:TEX.thatch,rough:1}),0.38,0.66,-0.18,8);fib.rotation.z=Math.PI/2;
+  /* pelli tese su un telaio dietro il banco */
+  cyl(g,0.03,0.04,1.0,MATS.woodDark,-0.5,0.5,-0.55,7);cyl(g,0.03,0.04,1.0,MATS.woodDark,0.5,0.5,-0.55,7);
+  logMesh(g,1.1,0.028,0,0.98,-0.55,0);
+  box(g,0.82,0.6,0.03,MATS.hide,0,0.64,-0.56);
+  /* cesto di scorte e lanterna */
+  cyl(g,0.17,0.12,0.26,mat(0x8a6838,{map:TEX.thatch,rough:1}),0.62,0.13,-0.1,12);
+  lantern(g,-0.66,0.66,-0.36);
+  return g;
+}
+
+function craftSanitize(c){
+  var out={queue:[],nextId:1};
+  if(c&&typeof c==="object"){
+    out.nextId=Math.max(1,c.nextId|0);
+    (c.queue||[]).forEach(function(j){
+      if(!j||typeof j.id!=="string")return;
+      if(j.tool?!CARDS[j.what]:!RECIPES[j.what])return;
+      out.queue.push({id:j.id,what:j.what,tool:!!j.tool,qty:Math.max(1,j.qty|0),made:Math.max(0,j.made|0),
+        delivered:Object.assign({},j.delivered||{}),lot:-1});
+    });
+  }
+  return out;
+}
+function craftCap(mat){
+  if(!countType("deposito"))return 0;
+  return countType("granaio")?12:8;
+}
+function recipeUnlocked(id){var r=RECIPES[id];return !!r&&(!r.req||r.req())}
+function craftInputs(job){return job.tool?(CARDS[job.what].mats||{}):RECIPES[job.what].in}
+function craftNeed(job){
+  var inp=craftInputs(job),out={};
+  for(var k in inp){var left=inp[k]-(job.delivered[k]||0);if(left>0)out[k]=left}
+  return out;
+}
+function craftJobName(job){return job.tool?CARDS[job.what].name:CRAFT_MATS[RECIPES[job.what].out].name}
+function lotOfType(types){
+  for(var t=0;t<types.length;t++)for(var i=0;i<placed.length;i++)if(placed[i]&&placed[i].type===types[t])return i;
+  return -1;
+}
+function workplaceLot(job){
+  var b=lotOfType(["banco"]);if(b>=0)return b;
+  if(job&&!job.tool)return -1;
+  return lotOfType(["piazzaFuoco","focolare","fuoco"]);
+}
+function craftWhereName(){return countType("banco")>=1?"al Banco da Lavoro":"vicino al fuoco (finché non c'è il Banco)"}
+function craftWorkerBusy(except){
+  return HUMANS.some(function(o){return o!==except&&typeof o.projectId==="string"});
+}
+function craftStatus(job){
+  var lot=workplaceLot(job);
+  if(lot<0)return job.tool?"aspetta il fuoco":"aspetta il Banco";
+  var worker=HUMANS.filter(function(o){return o.projectId===job.id})[0];
+  if(!job.tool&&(state.stocks[RECIPES[job.what].out]||0)>=stockCap(RECIPES[job.what].out))
+    return "aspetta: il Deposito è pieno di "+CRAFT_MATS[RECIPES[job.what].out].short.toLowerCase();
+  var need=craftNeed(job),keys=Object.keys(need);
+  if(!keys.length)return worker?worker.def.name+" è al lavoro":"materiali pronti, si lavora a breve";
+  if(worker)return worker.def.name+" porta i materiali";
+  var waitFood=keys.every(function(k){return k!=="legno"&&k!=="pietra"&&!(state.stocks[k]>0)});
+  if(waitFood)return "aspetta "+keys.map(function(k){return MAT_NAMES[k].toLowerCase()}).join(" e ")+" nel Deposito";
+  return "in attesa di mani libere";
+}
+function craftEnqueue(job){
+  job.id="c"+(state.craft.nextId++);
+  job.made=0;job.delivered={};job.lot=workplaceLot(job);
+  state.craft.queue.push(job);
+  renderAll();saveGame();
+  return job;
+}
+function craftEnqueueTool(id){
+  state.hand=state.hand.filter(function(x){return x!==id});
+  craftEnqueue({what:id,tool:true,qty:1});
+  diaryAdd("Ordine "+craftWhereName()+": "+CARDS[id].name+".");
+  toast("Ordine dato: "+CARDS[id].name+" "+craftWhereName()+". Non occupa lotti.",4600);
+  SFX.card();
+}
+function craftOrder(recipe,qty){
+  var job=craftEnqueue({what:recipe,tool:false,qty:qty});
+  diaryAdd("Ordine al Banco: "+craftJobName(job)+" ×"+qty+".");
+  toast("Al Banco: "+craftJobName(job)+" ×"+qty+". Lo faranno quando hanno le mani libere.",4200);
+  SFX.card();
+  if(benchOpen())renderBench();
+}
+function craftReleaseWorkers(id,refund){
+  HUMANS.forEach(function(h){
+    if(h.projectId!==id)return;
+    if(h.stockReserved){if(refund)addStock(h.stockReserved,1);h.stockReserved=null}
+    if(h.carry&&h.fromStock&&refund)addStock(h.carry,h.carryAmt);
+    if(h.carry)clearCarry(h);
+    h.projectId=null;h.mode="idle";h.timer=0.4;h.next=null;h.workKind=null;
+  });
+}
+function cancelCraftJob(id){
+  var job=projectById(id);if(!job||typeof id!=="string")return;
+  craftReleaseWorkers(id,true);
+  for(var k in job.delivered)if(job.delivered[k]>0)addStock(k,job.delivered[k]);
+  state.craft.queue=state.craft.queue.filter(function(j){return j.id!==id});
+  if(job.tool&&state.hand.indexOf(job.what)<0)state.hand.push(job.what);
+  toast("Ordine annullato: "+craftJobName(job)+". I materiali tornano nel Deposito.");
+  diaryAdd("Ordine al Banco annullato: "+craftJobName(job)+".");
+  renderAll();saveGame();
+  if(benchOpen())renderBench();
+}
+function assignCraftWork(h){
+  if(!state.craft||!state.craft.queue.length)return false;
+  if(h.profile.age<12||urgentNeed(h))return false;
+  if(craftWorkerBusy(h))return false;
+  var p=h.g.position,dep=buildingPos("deposito");
+  for(var qi=0;qi<state.craft.queue.length;qi++){
+    var job=state.craft.queue[qi];
+    job.lot=workplaceLot(job);
+    if(job.lot<0)continue;
+    if(!job.tool){
+      var outMat=RECIPES[job.what].out;
+      if((state.stocks[outMat]||0)>=stockCap(outMat))continue;
+    }
+    var need=craftNeed(job),mats=Object.keys(need);
+    if(!mats.length){
+      var lp=lotPos(job.lot);
+      h.projectId=job.id;
+      goTo(h,lp.x,lp.z+0.88,{action:"craftWork",projectId:job.id},
+        h.def.name+" va "+(countType("banco")?"al Banco":"al fuoco")+": "+craftJobName(job));
+      return true;
+    }
+    for(var i=0;i<mats.length;i++){
+      var mat=mats[i];
+      if(need[mat]-matsInTransit(job,mat)<=0)continue;
+      if(dep&&(state.stocks[mat]||0)>0){
+        h.projectId=job.id;
+        takeStock(mat,1);h.stockReserved=mat;
+        goTo(h,dep.x+0.95,dep.z+0.72,{action:"stockPickup",projectId:job.id,mat:mat},
+          h.def.name+" prende "+MAT_NAMES[mat].toLowerCase()+" per il Banco");
+        return true;
+      }
+      if(mat==="legno"){
+        var w=nearestSpot(WOOD_SPOTS,p.x,p.z);
+        h.projectId=job.id;
+        goTo(h,w[0]*0.93,w[1]*0.93,{action:"chop",projectId:job.id,sx:w[0],sz:w[1]},
+          h.def.name+" taglia legno per: "+craftJobName(job));
+        return true;
+      }
+      if(mat==="pietra"){
+        var st=nearestSpot(STONE_SPOTS,p.x,p.z);
+        h.projectId=job.id;
+        goTo(h,st[0],st[1],{action:"pickStone",projectId:job.id,sx:st[0],sz:st[1]},
+          h.def.name+" cerca pietre per: "+craftJobName(job));
+        return true;
+      }
+      /* cibo e materiali lavorati arrivano solo dal Deposito: si aspetta con calma */
+    }
+  }
+  return false;
+}
+function craftArrive(h,n){
+  var job=projectById(n.projectId);
+  if(!job||Object.keys(craftNeed(job)).length){h.projectId=null;h.mode="idle";h.timer=0.4;return}
+  var lp=lotPos(job.lot);
+  h.faceX=lp.x;h.faceZ=lp.z;
+  var base=job.tool?(CARDS[job.what].buildTime||6):RECIPES[job.what].time;
+  var dur=base*(1-0.06*(skillLevel(h.profile.skills.artigianato)-1));
+  startWork(h,"build",dur,{action:"craftDone",projectId:job.id},
+    h.def.name+" lavora "+(countType("banco")?"al Banco":"vicino al fuoco")+": "+craftJobName(job));
+  if(Math.random()<0.5)say(h,pick(["Piano piano, viene bene.","Le mani sanno cosa fare.","Ancora un colpo e ci siamo."]),2.8);
+}
+function craftWorkDone(h,n){
+  var job=projectById(n.projectId);
+  h.projectId=null;h.mode="idle";h.timer=rand(0.6,1.4);h.think=0.2;
+  if(!job||Object.keys(craftNeed(job)).length)return;
+  gainSkill(h,"artigianato",0.9);
+  var lp=lotPos(job.lot);
+  burst(lp.x,1.3,lp.z,job.tool?0xd9a45b:CRAFT_MATS[RECIPES[job.what].out].color,12,1.0,0.7,0.15,1.4);
+  SFX.hammer();
+  job.delivered={};job.made++;
+  if(job.tool){
+    state.craft.queue=state.craft.queue.filter(function(j){return j.id!==job.id});
+    grantToolEffect(job.what);
+    HUMANS.forEach(function(a){HUMANS.forEach(function(b){addBond(a.id,b.id,0.5)})});
+    checkObjectives();renderAll();saveGame();
+    maybeUnlocks();maybeDiscovery();maybeWanderer();
+  }else{
+    var out=RECIPES[job.what].out;
+    addStock(out,1);
+    gainXP(3,"lavoro al Banco");
+    if(job.made>=job.qty){
+      state.craft.queue=state.craft.queue.filter(function(j){return j.id!==job.id});
+      diaryAdd("Al Banco: pronte "+job.qty+" "+CRAFT_MATS[out].name.toLowerCase()+".");
+      toast("Al Banco sono pronte "+job.qty+" "+CRAFT_MATS[out].name.toLowerCase()+": sono nel Deposito.",4600);
+    }
+    checkObjectives();renderAll();saveGame(true);
+  }
+  if(benchOpen())renderBench();
+}
+function grantToolEffect(type){
+  var card=CARDS[type];
+  state.tools[type]=true;
+  refreshAllLooks();
+  HUMANS.forEach(function(h){
+    if(h.profile.age>=12)gainSkill(h,type==="lancia"||type==="arco"?"caccia":"raccolta",1.2);
+    say(h,pick(["È pronto. Lo useremo bene.","Che attrezzo.","La vita diventa più leggera."]),3.4);
+  });
+  toast(card.name+" pronto. "+card.eff,6000);
+  diaryAdd("Attrezzo in uso: "+card.name+". "+card.eff);
+  SFX.unlock();
+  gainXP(14,"attrezzo fabbricato");
+}
+function craftMatIcon(k){
+  var c={fibre:["#b89a58","#7d6238"],selce:["#8d8d86","#55534f"],pelli:["#8a5a34","#5a3a20"]}[k]||["#999","#555"];
+  return '<svg viewBox="0 0 24 24"aria-hidden="true"><path d="M4 17 C8 7,16 7,20 17Z"fill="'+c[0]+'"/><path d="M6 15h12M8 12h8"stroke="'+c[1]+'"stroke-width="1.6"/></svg>';
+}
+function craftResHtml(){
+  var btn=$("benchBtn");
+  var has=countType("banco")>=1;
+  if(btn)btn.style.display=has?"":"none";
+  var any=has||RECIPE_ORDER.some(function(k){return (state.stocks[k]||0)>0});
+  if(!any)return "";
+  /* un solo riquadro compatto: la barra in alto resta su una riga; il dettaglio è nel titolo e nel Banco */
+  var tot=0,parts=RECIPE_ORDER.map(function(k){tot+=(state.stocks[k]||0);return CRAFT_MATS[k].short+" "+(state.stocks[k]||0)});
+  return '<span class="res"title="Materiali lavorati in deposito: '+parts.join(" · ")+'">'+craftMatIcon("fibre")+'<small>Lavorati</small>'+tot+'</span>';
+}
+
+/* ---------- Scheda Banco: schermo intero, a pagine, mai a scorrimento ---------- */
+var benchUI={tab:"materiali",page:0,qty:{}};
+function benchOpen(){return $("benchOverlay").classList.contains("show")}
+function openBench(tab){
+  if(!state||!state.started)return;
+  benchUI.tab=tab||benchUI.tab;benchUI.page=0;
+  renderBench();
+  $("benchOverlay").classList.add("show");
+  SFX.card();
+}
+function benchPageSize(){return window.innerWidth<=760?4:6}
+function matsText(m){return Object.keys(m).map(function(k){return m[k]+" "+MAT_NAMES[k].toLowerCase()}).join(" + ")}
+function renderBench(){
+  var q=state.craft.queue.length;
+  $("benchTabs").innerHTML=
+    '<button data-act="tab" data-v="materiali" class="'+(benchUI.tab==="materiali"?"on":"")+'">Materiali</button>'
+    +'<button data-act="tab" data-v="coda" class="'+(benchUI.tab==="coda"?"on":"")+'">Coda '+q+'/'+CRAFT_QUEUE_MAX+'</button>';
+  var body=$("benchBody"),pager=$("benchPager");
+  if(benchUI.tab==="coda"){
+    pager.innerHTML="";
+    if(!q){body.innerHTML='<div class="benchQueue"><div class="benchEmpty">Nessun ordine al Banco. Scegli un materiale da fabbricare, oppure gioca una carta attrezzo.</div></div>';return}
+    body.innerHTML='<div class="benchQueue">'+state.craft.queue.map(function(job){
+      return '<div class="benchJob"><div class="what"><b>'+craftJobName(job)+'</b>'+(job.tool?' · attrezzo':' · '+job.made+'/'+job.qty)
+        +'<div class="st">'+craftStatus(job)+'</div></div>'
+        +'<button data-act="cancel" data-v="'+job.id+'" aria-label="Annulla '+craftJobName(job)+'">✕</button></div>';
+    }).join("")+'</div>';
+    return;
+  }
+  var size=benchPageSize(),pages=Math.max(1,Math.ceil(RECIPE_ORDER.length/size));
+  benchUI.page=clamp(benchUI.page,0,pages-1);
+  var ids=RECIPE_ORDER.slice(benchUI.page*size,benchUI.page*size+size);
+  var full=q>=CRAFT_QUEUE_MAX,hasBench=countType("banco")>=1;
+  body.innerHTML='<div class="benchGrid">'+ids.map(function(id){
+    var r=RECIPES[id];
+    if(!recipeUnlocked(id))return '<div class="benchCard locked"><h3>???</h3><div class="have">'+r.hint+'</div></div>';
+    var n=benchUI.qty[id]||1,cap=stockCap(r.out);
+    return '<div class="benchCard"><h3>'+CRAFT_MATS[r.out].name+'</h3>'
+      +'<div class="io">'+matsText(r.in)+' → 1 '+CRAFT_MATS[r.out].short.toLowerCase()+'</div>'
+      +'<div class="have">'+r.eff+'</div>'
+      +'<div class="have">Nel Deposito: '+(state.stocks[r.out]||0)+'/'+cap+'</div>'
+      +'<div class="benchQty"><button data-act="qty" data-v="'+id+'" data-d="-1"'+(n<=1?" disabled":"")+' aria-label="Meno">−</button>'
+      +'<b>'+n+'</b><button data-act="qty" data-v="'+id+'" data-d="1"'+(n>=CRAFT_QTY_MAX?" disabled":"")+' aria-label="Più">+</button>'
+      +'<button class="go" data-act="order" data-v="'+id+'"'+(full||!hasBench?" disabled":"")+'>'+(full?"Coda piena":"Ordina")+'</button></div></div>';
+  }).join("")+'</div>';
+  pager.innerHTML=pages>1
+    ?'<button data-act="page" data-d="-1"'+(benchUI.page<=0?" disabled":"")+'>◀</button><span>'+(benchUI.page+1)+' / '+pages+'</span><button data-act="page" data-d="1"'+(benchUI.page>=pages-1?" disabled":"")+'>▶</button>'
+    :"";
+}
+function craftWireUI(){
+  $("benchCloseBtn").addEventListener("click",function(){$("benchOverlay").classList.remove("show");SFX.card()});
+  $("benchBtn").addEventListener("click",function(){ensureAudio();openBench("materiali")});
+  $("benchOverlay").addEventListener("click",function(e){
+    var b=e.target.closest&&e.target.closest("button[data-act]");if(!b||b.disabled)return;
+    var act=b.getAttribute("data-act"),v=b.getAttribute("data-v"),d=parseInt(b.getAttribute("data-d")||"0",10);
+    if(act==="tab"){benchUI.tab=v;benchUI.page=0;SFX.card()}
+    else if(act==="page"){benchUI.page+=d;SFX.card()}
+    else if(act==="qty"){benchUI.qty[v]=clamp((benchUI.qty[v]||1)+d,1,CRAFT_QTY_MAX)}
+    else if(act==="order"){
+      if(!applyOrder({t:"fabbrica",ricetta:v,quantita:benchUI.qty[v]||1})){SFX.deny();toast("Ora non si può: controlla la coda del Banco.")}
+      benchUI.qty[v]=1;
+    }
+    else if(act==="cancel"){applyOrder({t:"annullaFabbrica",id:v})}
+    renderBench();
+  });
+}
+ORDER_RULES.fabbrica=function(o){
+  return countType("banco")>=1&&!!RECIPES[o.ricetta]&&recipeUnlocked(o.ricetta)
+    &&state.craft.queue.length<CRAFT_QUEUE_MAX&&(o.quantita|0)>=1&&(o.quantita|0)<=CRAFT_QTY_MAX;
+};
+ORDER_EXEC.fabbrica=function(o){craftOrder(o.ricetta,o.quantita|0)};
+ORDER_RULES.annullaFabbrica=function(o){return typeof o.id==="string"&&!!projectById(o.id)};
+ORDER_EXEC.annullaFabbrica=function(o){cancelCraftJob(o.id)};
+if(document.readyState==="loading")document.addEventListener("DOMContentLoaded",craftWireUI);else craftWireUI();
+/* ================= fine CRAFTING ================= */
 /* ---------------- Salvataggio ---------------- */
 var SAVE_KEY="impero-di-carte-diorama-save-v3-prima-fetta"; /* stessa chiave: le cittadine v3 migrano */
 function saveGame(silent){
@@ -7578,7 +7978,7 @@ function saveGame(silent){
       projects:state.projects,nextProjectId:state.nextProjectId,
       tools:state.tools,discovery:state.discovery,discovery2:state.discovery2,obj:state.obj,
       diary:state.diary,playSec:state.playSec,happyBonus:state.happyBonus,
-      stocks:state.stocks,bonds:state.bonds,wanderer:state.wanderer,time:state.time,
+      stocks:state.stocks,craft:state.craft,bonds:state.bonds,wanderer:state.wanderer,time:state.time,
       desireCooldown:state.desire.cooldown,desireLastFesta:state.desire.lastFesta,
       placed:placed.map(function(p){return p?p.type:null})
     };
@@ -7629,7 +8029,8 @@ function restoreFromSave(data){
   state.playSec=data.playSec||0;
   state.happyBonus=data.happyBonus||0;
   state.nextProjectId=data.nextProjectId||1;
-  state.stocks=Object.assign({legno:0,pietra:0,cibo:0},data.stocks||{});
+  state.stocks=Object.assign({legno:0,pietra:0,cibo:0,fibre:0,selce:0,pelli:0},data.stocks||{});
+  state.craft=craftSanitize(data.craft);
   state.bonds=Object.assign({ugo_lia:34,ugo_bram:12,lia_bram:12},data.bonds||{});
   state.wanderer=Object.assign({offered:false,accepted:false,refused:0,cooldown:0},data.wanderer||{});
   state.time=Object.assign({day:1,t:0.34,speed:1,prevSpeed:1},data.time||{});
@@ -7799,7 +8200,7 @@ function init(){
   $("desireNoBtn").addEventListener("click",function(){$("desireBar").classList.remove("show");applyOrder({t:"desiderio",accetta:false})});
   $("placeFirstBtn").addEventListener("click",function(){
     if(!ui.selected)return;
-    if(CARDS[ui.selected].kind==="evento"){confirmPlacement();return}
+    if(CARDS[ui.selected].kind==="evento"||CARDS[ui.selected].tool){confirmPlacement();return}
     if(ui.pendingLot!=null){confirmPlacement();return}
     var target=firstFreeLot();
     if(target<0){toast("Il prato è pieno: che cittadina è diventata!");return}
@@ -7870,6 +8271,7 @@ function init(){
       clearSelection();
       $("diaryOverlay").classList.remove("show");
       $("albumOverlay").classList.remove("show");
+      $("benchOverlay").classList.remove("show");
       ui.selectedHuman=null;renderHumanPanel();
       return;
     }
@@ -7882,6 +8284,7 @@ function init(){
     else if(k==="h"){$("handToggle").click()}
     else if(k==="d"){showDiary()}
     else if(k==="a"){showAlbum()}
+    else if(k==="b"&&countType("banco")>=1){openBench("materiali")}
     else if(k===" "){
       if(state.time.speed===0)applyOrder({t:"tempo",speed:state.time.prevSpeed||1,prevSpeed:state.time.prevSpeed});
       else applyOrder({t:"tempo",speed:0,prevSpeed:state.time.speed});
