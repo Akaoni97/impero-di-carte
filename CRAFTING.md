@@ -134,6 +134,13 @@ Ogni fetta è piccola e si prova da sola. Nessuna release senza ok di Nicholas.
 
 **Grafica del Banco (22/12/2026, richiesta di Nicholas):** la scheda è ridisegnata nello stile del gioco. Titoli in Cinzel e testi in Spectral, legno scuro con bordi ocra, carte come la Slot (simbolo inciso su legno, colore per era, nome, riga era · tipo, costi con icone in rosso se mancano, effetto). Le schede usano i pulsanti `.tab` del gioco. Sotto il titolo una riga dice chi sta lavorando. La Coda ha righe con mini simbolo, stato e barra di avanzamento come le etichette dei cantieri. Nessuno scorrimento verificato a 1920×1080, 1366×768, 1280×800, 1280×720, 1280×650 e 390×844 (sotto 740 px di altezza 3 carte per pagina).
 
+**Banco premium 3D (22/12/2026, richiesta di Nicholas: "più premium, più stile 3D"):**
+- Ogni materiale e utilità ha una **miniatura 3D vera**: modelli piccoli con i materiali e le texture della cittadina; per gli attrezzi in coda si usano i modelli di Codex (`gearModel`). Le miniature sono disegnate una sola volta da un renderer separato e minuscolo, che poi si chiude, e restano salvate come immagini: 18 miniature in 155 ms senza GPU, poi 1 ms. Se il 3D non è disponibile restano i simboli incisi.
+- Il pannello è in legno intagliato: cornice doppia, borchie agli angoli, titolo dorato in rilievo, filetto con rombo.
+- Le carte sono lastre in rilievo (spessore, luce in alto) che si sollevano al passaggio del mouse. I pulsanti sono in bronzo a sbalzo e si abbassano al clic. I costi stanno in capsule incassate, la barra di avanzamento della coda è incassata e luminosa, e le utilità fatte hanno un sigillo ✓.
+- Le ricette da scoprire mostrano la sagoma scura dell'oggetto, come le carte mancanti dell'Album.
+- Nessuno scorrimento verificato a 1920×1080, 1366×768, 1280×800, 1280×720, 1280×650, 390×844 e 360×740 (coda su 2 colonne sotto i 700 px di altezza; sui telefoni bassi 2 carte per pagina).
+
 **Note C1:** nella barra in alto i materiali lavorati stanno in un solo riquadro "Lavorati", così la barra di Kael resta su una riga; il dettaglio è nel titolo del riquadro e nella scheda Banco. La carta Banco per ora ha il disegno di riserva: serve un'illustrazione come le altre 39 della Pietra. I gesti di Codex funzionano già al Banco (martello in mano se la cittadina ha il Martello); il pezzo in lavorazione visibile sul Banco (`showWorkpiece`) si può aggiungere più avanti.
 
 Stati di verifica: test automatici in headless per ogni fetta, poi **MANUAL TEST REQUIRED** sul PC di Nicholas.

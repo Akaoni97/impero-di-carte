@@ -852,93 +852,169 @@
   #stoneZoom div{padding:7px 10px}
   @media(max-width:700px){#hand .card.stone{height:clamp(98px,20vh,155px)}}
 
-  /* ===== Banco da Lavoro (crafting) — stile del gioco: legno, ocra, Cinzel/Spectral ===== */
-  .benchPanel{width:min(880px,calc(100vw - 24px));padding:24px 26px 20px}
-  .benchPanel h2{margin-bottom:2px}
-  .benchNow{font-family:"Spectral",serif;font-size:15px;font-weight:600;color:#e3d3ae;margin:2px 0 12px;min-height:22px}
-  .benchNow b{font-family:"Cinzel",serif;color:#e8c987;letter-spacing:.03em}
-  .benchTabs{display:flex;gap:8px;margin:0 0 12px}
-  .benchTabs .tab{flex:1;font-family:"Cinzel",serif;font-weight:700;letter-spacing:.05em;font-size:13.5px;min-height:38px;cursor:pointer}
-  .benchTabs .tab .n{font-family:"Spectral",serif;font-weight:700;opacity:.8;margin-left:6px;letter-spacing:0}
-  .benchGrid{display:grid;grid-template-columns:repeat(3,1fr);gap:10px}
-  .bCard{position:relative;display:flex;flex-direction:column;border-radius:5px;overflow:hidden;color:#f0e2c4;padding-bottom:9px;
-    background:linear-gradient(163deg,#6b4a2c,#4a3018 55%,#2e1d0e);border:1px solid #8f6b35;
-    box-shadow:inset 0 1px 0 rgba(232,220,194,.3),0 10px 22px rgba(0,0,0,.5)}
-  .bCard.era1{background:linear-gradient(163deg,#7a5a30,#5a3f1e 55%,#38260f)}
-  .bCard.era2{background:linear-gradient(163deg,#8a6428,#5f421a 55%,#3a270e);border-color:#b8893e}
-  .bCard.done{border-color:#e0c184;box-shadow:0 0 16px rgba(232,201,135,.35),0 10px 22px rgba(0,0,0,.5)}
-  .bArt{height:58px;margin:8px 8px 0;border-radius:4px;display:grid;place-items:center;
-    background:radial-gradient(ellipse 70px 30px at 50% 18%,rgba(232,220,194,.16),transparent 70%),
-      repeating-radial-gradient(circle at 35% 40%,rgba(0,0,0,.18) 0 1.2px,transparent 1.2px 5px),
-      linear-gradient(165deg,#5d4630,#3a2a18 60%,#241809);
-    border:1px solid rgba(143,107,53,.9);box-shadow:inset 0 3px 8px rgba(0,0,0,.65)}
-  .bArt svg{width:44px;height:44px;filter:drop-shadow(0 2px 2px rgba(0,0,0,.7))}
-  .bCard.locked .bArt svg{filter:brightness(.12) saturate(.2);opacity:.75}
-  .bNm{font-family:"Cinzel",serif;font-weight:700;font-size:13.5px;letter-spacing:.04em;text-transform:uppercase;
-    color:#f2e5c6;padding:7px 10px 0;line-height:1.15}
+  /* ===== Banco da Lavoro (crafting) — premium 3D: legno intagliato, borchie, lastre in rilievo ===== */
+  #benchOverlay{perspective:1400px}
+  .benchPanel{position:relative;width:min(900px,calc(100vw - 24px));padding:26px 28px 20px;
+    background:
+      radial-gradient(ellipse 520px 200px at 50% -60px,rgba(232,190,110,.24),transparent 70%),
+      repeating-linear-gradient(92deg,rgba(255,236,200,.018) 0 2px,transparent 2px 9px),
+      repeating-linear-gradient(88deg,rgba(0,0,0,.08) 0 1px,transparent 1px 13px),
+      linear-gradient(180deg,#33251a,#1d150e 60%,#150f09);
+    border:2px solid #8f6b35;border-radius:8px;
+    box-shadow:inset 0 0 0 1px rgba(232,201,135,.22),inset 0 2px 0 rgba(255,235,190,.2),inset 0 -4px 0 rgba(0,0,0,.55),
+      inset 0 0 40px rgba(0,0,0,.45),0 4px 0 #3a2814,0 34px 90px rgba(0,0,0,.8)}
+  .benchPanel::before{content:"";position:absolute;inset:7px;border:1px solid rgba(196,154,88,.35);border-radius:5px;pointer-events:none}
+  .benchPanel::after{content:"";position:absolute;inset:0;pointer-events:none;border-radius:8px;
+    background:
+      radial-gradient(circle at 14px 14px,#f6dfa6 0 2px,#a87a3a 3px,#4a3418 5px,transparent 6px),
+      radial-gradient(circle at calc(100% - 14px) 14px,#f6dfa6 0 2px,#a87a3a 3px,#4a3418 5px,transparent 6px),
+      radial-gradient(circle at 14px calc(100% - 14px),#f6dfa6 0 2px,#a87a3a 3px,#4a3418 5px,transparent 6px),
+      radial-gradient(circle at calc(100% - 14px) calc(100% - 14px),#f6dfa6 0 2px,#a87a3a 3px,#4a3418 5px,transparent 6px)}
+  .benchPanel .sub{position:relative}
+  .benchPanel h2{margin:2px 0 0;font-size:30px;
+    background:linear-gradient(180deg,#fff3cf 0%,#ecd08f 42%,#b4843f 78%,#8a6230 100%);-webkit-background-clip:text;background-clip:text;color:transparent;
+    filter:drop-shadow(0 2px 0 rgba(0,0,0,.7)) drop-shadow(0 0 10px rgba(232,190,110,.18))}
+  .benchRule{height:12px;margin:4px 0 6px;position:relative;
+    background:linear-gradient(90deg,transparent,rgba(224,193,132,.75) 12%,rgba(224,193,132,.75) 88%,transparent) center/100% 1px no-repeat}
+  .benchRule::after{content:"";position:absolute;left:50%;top:50%;width:9px;height:9px;transform:translate(-50%,-50%) rotate(45deg);
+    background:linear-gradient(135deg,#f6dfa6,#a87a3a);box-shadow:0 0 0 2px #1d150e,0 0 8px rgba(232,190,110,.5)}
+  .benchNow{font-family:"Spectral",serif;font-size:15px;font-weight:600;color:#e3d3ae;margin:0 0 12px;min-height:22px;text-align:center}
+  .benchNow b{font-family:"Cinzel",serif;color:#f0d49a;letter-spacing:.03em}
+  .benchTabs{display:flex;gap:10px;margin:0 0 14px}
+  .benchTabs .tab{flex:1;cursor:pointer;font-family:"Cinzel",serif;font-weight:700;letter-spacing:.06em;font-size:13.5px;min-height:40px;
+    border-radius:5px;border:1px solid rgba(196,154,88,.6);color:#d8c69c;
+    background:linear-gradient(180deg,#3a2a1a,#22180e);
+    box-shadow:inset 0 1px 0 rgba(255,230,180,.14),inset 0 -2px 0 rgba(0,0,0,.4),0 3px 0 #120c06,0 6px 12px rgba(0,0,0,.4);
+    transition:transform .12s ease,box-shadow .12s ease}
+  .benchTabs .tab:hover{transform:translateY(-1px)}
+  .benchTabs .tab.active{color:#211609;border-color:#f3dca5;text-shadow:0 1px 0 rgba(255,240,200,.55);
+    background:linear-gradient(180deg,#f0d49a 0%,#c49a58 48%,#8a6230 100%);
+    box-shadow:inset 0 1px 0 rgba(255,255,255,.55),inset 0 -2px 0 rgba(0,0,0,.25),0 3px 0 #4a3418,0 8px 16px rgba(0,0,0,.45)}
+  .benchTabs .tab .n{font-family:"Spectral",serif;font-weight:700;opacity:.8;margin-left:7px;letter-spacing:0}
+  .benchGrid{display:grid;grid-template-columns:repeat(3,1fr);gap:14px 12px;padding-bottom:6px}
+  .bCard{position:relative;display:flex;flex-direction:column;border-radius:6px;color:#f0e2c4;padding-bottom:10px;
+    background:
+      linear-gradient(180deg,rgba(255,235,200,.08),transparent 32%),
+      repeating-linear-gradient(95deg,rgba(255,236,200,.02) 0 2px,transparent 2px 8px),
+      linear-gradient(163deg,#6b4a2c,#4a3018 55%,#2e1d0e);
+    border:1px solid #9c7640;
+    box-shadow:inset 0 1px 0 rgba(255,230,180,.3),inset 0 -2px 0 rgba(0,0,0,.45),0 6px 0 #1a120a,0 7px 0 rgba(196,154,88,.25),0 16px 26px rgba(0,0,0,.55);
+    transform:translateZ(0);transition:transform .18s ease,box-shadow .18s ease}
+  .bCard:not(.locked):hover{transform:translateY(-4px) rotateX(3deg);
+    box-shadow:inset 0 1px 0 rgba(255,230,180,.35),inset 0 -2px 0 rgba(0,0,0,.45),0 10px 0 #1a120a,0 11px 0 rgba(196,154,88,.3),0 24px 34px rgba(0,0,0,.6)}
+  .bCard.era1{background:linear-gradient(180deg,rgba(255,235,200,.08),transparent 32%),linear-gradient(163deg,#7a5a30,#5a3f1e 55%,#38260f)}
+  .bCard.era2{background:linear-gradient(180deg,rgba(255,235,200,.1),transparent 32%),linear-gradient(163deg,#8a6428,#5f421a 55%,#3a270e);border-color:#c99a4a}
+  .bCard.done{border-color:#f0d49a;box-shadow:inset 0 1px 0 rgba(255,230,180,.35),0 6px 0 #1a120a,0 7px 0 rgba(240,212,154,.45),0 0 22px rgba(232,201,135,.35),0 16px 26px rgba(0,0,0,.55)}
+  .bCard.done::after{content:"✓";position:absolute;top:-9px;right:-9px;width:26px;height:26px;border-radius:50%;display:grid;place-items:center;
+    font-weight:900;font-size:14px;color:#211609;background:radial-gradient(circle at 35% 30%,#fff3cf,#e0c184 55%,#8a6230);
+    box-shadow:0 2px 0 #4a3418,0 4px 8px rgba(0,0,0,.5)}
+  .bTop{display:flex;gap:10px;padding:9px 9px 0;align-items:stretch}
+  .bHead{flex:1;min-width:0;display:flex;flex-direction:column;justify-content:center}
+  .bArt{flex:none;width:84px;height:84px;border-radius:6px;display:grid;place-items:center;position:relative;overflow:hidden;
+    background:
+      radial-gradient(ellipse 60% 55% at 50% 42%,rgba(255,214,150,.42),rgba(255,214,150,.08) 60%,transparent 75%),
+      repeating-radial-gradient(circle at 35% 40%,rgba(0,0,0,.16) 0 1.2px,transparent 1.2px 5px),
+      linear-gradient(165deg,#5d4630,#3a2a18 60%,#1d1309);
+    border:1px solid rgba(196,154,88,.85);
+    box-shadow:inset 0 4px 10px rgba(0,0,0,.7),inset 0 -2px 6px rgba(0,0,0,.5),0 1px 0 rgba(255,230,180,.2)}
+  .bArt::after{content:"";position:absolute;left:18%;right:18%;bottom:9%;height:12%;border-radius:50%;
+    background:radial-gradient(ellipse,rgba(0,0,0,.5),transparent 70%);z-index:0}
+  .bArt img{position:relative;z-index:1;width:100%;height:100%;object-fit:contain;filter:drop-shadow(0 3px 3px rgba(0,0,0,.55));
+    transition:transform .25s ease}
+  .bCard:not(.locked):hover .bArt img{transform:scale(1.08) rotate(-2deg)}
+  .bArt svg{position:relative;z-index:1;width:46px;height:46px;filter:drop-shadow(0 2px 2px rgba(0,0,0,.7))}
+  .bCard.locked{opacity:.92}
+  .bCard.locked .bArt img,.bCard.locked .bArt svg{filter:brightness(0) drop-shadow(0 0 1px rgba(196,154,88,.55));opacity:.65}
+  .bNm{font-family:"Cinzel",serif;font-weight:700;font-size:14px;letter-spacing:.04em;text-transform:uppercase;
+    color:#f6e9c8;line-height:1.12;text-shadow:0 1px 0 rgba(0,0,0,.6)}
   .bCard.locked .bNm{color:#8a7a5c;letter-spacing:.3em}
-  .bMeta{font-size:10px;font-weight:900;letter-spacing:.1em;color:#c49a58;padding:2px 10px 0;text-transform:uppercase}
-  .bCost{display:flex;flex-wrap:wrap;align-items:center;gap:4px 8px;padding:5px 10px 0;font-weight:900;font-size:13px;color:#ead9ae}
-  .bCost .ci{display:inline-flex;align-items:center;gap:3px}
-  .bCost .ci svg{width:17px;height:17px}
-  .bCost .ci.lack{color:#e07a5f}
-  .bCost .arrow{color:#c49a58}
-  .bEf{font-family:"Spectral",serif;font-size:12px;font-weight:600;color:#e3d3ae;padding:4px 10px 0;line-height:1.3;
+  .bMeta{font-size:10px;font-weight:900;letter-spacing:.1em;color:#d4a85e;padding-top:3px;text-transform:uppercase}
+  .bCost{display:flex;flex-wrap:wrap;align-items:center;gap:4px 6px;padding-top:6px;font-weight:900;font-size:13px;color:#ead9ae}
+  .bCost .ci{display:inline-flex;align-items:center;gap:3px;padding:1px 6px 1px 3px;border-radius:10px;
+    background:rgba(10,7,4,.45);box-shadow:inset 0 1px 2px rgba(0,0,0,.6),0 1px 0 rgba(255,230,180,.12)}
+  .bCost .ci svg{width:16px;height:16px}
+  .bCost .ci.lack{color:#f08a6e}
+  .bCost .arrow{color:#d4a85e}
+  .bEf{font-family:"Spectral",serif;font-size:12.5px;font-weight:600;color:#e3d3ae;padding:7px 11px 0;line-height:1.3;
     display:-webkit-box;-webkit-line-clamp:2;-webkit-box-orient:vertical;overflow:hidden}
-  .bHave{font-size:11px;font-weight:900;color:#d6e2b2;padding:4px 10px 0}
-  .bCard.locked .bHave{color:#a8977a;font-family:"Spectral",serif;font-weight:600;font-style:italic;font-size:12px}
-  .bRow{display:flex;align-items:center;gap:6px;padding:6px 10px 0;margin-top:auto}
+  .bHave{font-size:11px;font-weight:900;color:#d6e2b2;padding:4px 11px 0}
+  .bCard.locked .bHave{color:#a8977a;font-family:"Spectral",serif;font-weight:600;font-style:italic;font-size:12.5px;padding-top:7px}
+  .bRow{display:flex;align-items:center;gap:6px;padding:7px 11px 0;margin-top:auto}
   .bRow + .bRow{margin-top:0}
-  .bRow .lbl{flex:1;font-size:10.5px;font-weight:900;letter-spacing:.08em;text-transform:uppercase;color:#c49a58}
-  .bRow b{min-width:22px;text-align:center;font-family:"Cinzel",serif;color:#f2e5c6}
-  .bBtn{min-width:30px;min-height:30px;padding:3px 8px;border-radius:3px;border:1px solid rgba(224,193,132,.7);
-    background:rgba(232,220,194,.1);color:#ead9ae;font-weight:900;font-size:13px;cursor:pointer}
-  .bBtn:hover:not(:disabled){background:rgba(196,154,88,.22)}
-  .bBtn:disabled{opacity:.4;cursor:default}
-  .bGo{flex:1;min-width:0;min-height:32px;border-radius:3px;cursor:pointer;font-family:"Cinzel",serif;font-weight:700;letter-spacing:.05em;font-size:13px;
-    background:linear-gradient(180deg,#c49a58,#96703a);color:#211609;border:1px solid #e0c184;box-shadow:0 2px 0 #5d431f}
-  .bGo:disabled{background:rgba(232,220,194,.1);color:#b9a77f;border-color:rgba(196,154,88,.45);box-shadow:none;cursor:default}
+  .bRow .lbl{flex:1;font-size:10.5px;font-weight:900;letter-spacing:.08em;text-transform:uppercase;color:#d4a85e}
+  .bRow b{min-width:24px;text-align:center;font-family:"Cinzel",serif;font-size:15px;color:#f6e9c8;text-shadow:0 1px 0 rgba(0,0,0,.6)}
+  .bBtn{min-width:30px;min-height:30px;padding:2px 8px;border-radius:5px;cursor:pointer;font-weight:900;font-size:14px;color:#f0dcaa;
+    border:1px solid rgba(224,193,132,.65);background:linear-gradient(180deg,#5d4630,#2e2012);
+    box-shadow:inset 0 1px 0 rgba(255,230,180,.25),inset 0 -1px 0 rgba(0,0,0,.4),0 2px 0 #120c06;transition:transform .08s ease}
+  .bBtn:hover:not(:disabled){background:linear-gradient(180deg,#6e5438,#3a2918)}
+  .bBtn:active:not(:disabled){transform:translateY(2px);box-shadow:inset 0 1px 0 rgba(255,230,180,.2),0 0 0 #120c06}
+  .bBtn:disabled{opacity:.35;cursor:default}
+  .bGo{flex:1;min-width:0;min-height:33px;border-radius:5px;cursor:pointer;font-family:"Cinzel",serif;font-weight:700;letter-spacing:.06em;font-size:13.5px;
+    color:#211609;text-shadow:0 1px 0 rgba(255,240,200,.55);border:1px solid #f3dca5;
+    background:linear-gradient(180deg,#f6dfa6 0%,#c9a05c 46%,#8a6230 100%);
+    box-shadow:inset 0 1px 0 rgba(255,255,255,.6),inset 0 -2px 0 rgba(0,0,0,.22),0 3px 0 #4a3418,0 7px 12px rgba(0,0,0,.45);
+    transition:transform .08s ease,filter .12s ease}
+  .bGo:hover:not(:disabled){filter:brightness(1.08)}
+  .bGo:active:not(:disabled){transform:translateY(3px);box-shadow:inset 0 1px 0 rgba(255,255,255,.5),0 0 0 #4a3418,0 2px 4px rgba(0,0,0,.4)}
+  .bGo:disabled{background:linear-gradient(180deg,#3a2a1a,#22180e);color:#b9a77f;text-shadow:none;border-color:rgba(196,154,88,.45);
+    box-shadow:inset 0 2px 4px rgba(0,0,0,.5);cursor:default}
   .bGo.ok:disabled{color:#d6e2b2;border-color:rgba(143,191,106,.6)}
-  .benchQueue{display:flex;flex-direction:column;gap:8px}
-  .bJob{display:flex;align-items:center;gap:12px;border-radius:5px;padding:8px 10px;color:#f0e2c4;
-    background:linear-gradient(163deg,#5d4026,#3e2a15 55%,#271a0c);border:1px solid rgba(143,107,53,.8)}
-  .bJob .bArt{width:52px;height:46px;margin:0;flex:none}
-  .bJob .bArt svg{width:34px;height:34px}
+  .benchQueue{display:flex;flex-direction:column;gap:12px;padding-bottom:6px}
+  .bJob{display:flex;align-items:center;gap:14px;border-radius:6px;padding:9px 12px;color:#f0e2c4;
+    background:linear-gradient(180deg,rgba(255,235,200,.07),transparent 40%),linear-gradient(163deg,#5d4026,#3e2a15 55%,#271a0c);
+    border:1px solid #9c7640;box-shadow:inset 0 1px 0 rgba(255,230,180,.25),0 5px 0 #1a120a,0 12px 20px rgba(0,0,0,.5)}
+  .bJob .bArt{width:62px;height:62px}
   .bJob .what{flex:1;min-width:0}
-  .bJob .bNm{padding:0;font-size:13px}
-  .bJob .bMeta{padding:2px 0 0}
-  .bJob .st{font-family:"Spectral",serif;font-size:12.5px;font-weight:600;color:#e3d3ae;margin-top:3px}
-  .bBar{height:6px;border-radius:2px;background:rgba(232,220,194,.18);margin-top:5px;overflow:hidden}
-  .bBar i{display:block;height:100%;background:linear-gradient(90deg,#96703a,#e0c184);border-radius:2px}
-  .benchEmpty{font-family:"Spectral",serif;font-size:15px;font-weight:600;font-style:italic;color:#d8c69c;text-align:center;
-    padding:34px 18px;border:1px dashed rgba(196,154,88,.45);border-radius:5px}
-  .benchPager{display:flex;justify-content:center;align-items:center;gap:14px;margin:10px 0 2px;min-height:32px;
-    font-family:"Cinzel",serif;font-weight:700;color:#e8c987;letter-spacing:.06em}
-  .benchPager .bBtn{min-width:40px}
+  .bJob .st{font-family:"Spectral",serif;font-size:13px;font-weight:600;color:#e3d3ae;margin-top:3px}
+  .bBar{height:9px;border-radius:5px;margin-top:7px;overflow:hidden;background:#120c06;
+    box-shadow:inset 0 2px 3px rgba(0,0,0,.8),0 1px 0 rgba(255,230,180,.15)}
+  .bBar i{display:block;height:100%;border-radius:5px;
+    background:linear-gradient(180deg,rgba(255,255,255,.45),transparent 50%),linear-gradient(90deg,#8a6230,#e0c184 70%,#fff0c4);
+    box-shadow:0 0 8px rgba(240,212,154,.55);transition:width .4s ease}
+  .benchEmpty{font-family:"Spectral",serif;font-size:15.5px;font-weight:600;font-style:italic;color:#d8c69c;text-align:center;
+    padding:38px 18px;border-radius:6px;background:rgba(10,7,4,.35);box-shadow:inset 0 3px 10px rgba(0,0,0,.6);border:1px solid rgba(196,154,88,.35)}
+  .benchPager{display:flex;justify-content:center;align-items:center;gap:14px;margin:8px 0 2px;min-height:32px;
+    font-family:"Cinzel",serif;font-weight:700;color:#f0d49a;letter-spacing:.08em}
+  .benchPager .bBtn{min-width:42px}
   @media (max-width:760px){
-    .benchPanel{padding:16px 14px 14px}
-    .benchGrid{grid-template-columns:repeat(2,1fr);gap:8px}
-    .bArt{height:44px}.bArt svg{width:34px;height:34px}
+    .benchPanel{padding:18px 14px 14px}
+    .benchPanel h2{font-size:24px}
+    .benchGrid{grid-template-columns:repeat(2,1fr);gap:12px 8px}
+    .benchPanel .sub{display:none}
+    .benchRule{margin:0 0 2px}
+    .benchNow{font-size:13px;margin-bottom:8px;min-height:0}
+    .bTop{flex-direction:column;align-items:center;text-align:center;gap:4px;padding-top:7px}
+    .bArt{width:54px;height:54px}
+    .bCost{gap:3px 4px;padding-top:4px}.bCost .ci{padding:0 4px 0 2px}
+    .bCost{justify-content:center}
     .bEf{display:none}
-    .benchTabs .tab{font-size:12px;padding:5px 6px}
-    .bRow{gap:4px;padding:5px 7px 0}
+    .benchTabs{gap:6px}.benchTabs .tab{font-size:11.5px;padding:5px 4px;min-height:36px}
+    .bRow{gap:4px;padding:6px 7px 0}
     .bRow .lbl{font-size:9.5px;letter-spacing:.04em}
     .bBtn{min-width:24px;min-height:28px;padding:1px 4px}
-    .bGo{min-width:0;font-size:11.5px;letter-spacing:0;padding:0 4px}
-    .bNm{font-size:12px;padding:6px 8px 0}.bMeta,.bCost,.bHave{padding-left:8px;padding-right:8px}
+    .bGo{font-size:11.5px;letter-spacing:0;padding:0 4px}
+    .bNm{font-size:12px}.bHave{padding-left:8px;padding-right:8px}
+  }
+  @media (max-height:700px) and (min-width:761px){
+    .benchQueue{display:grid;grid-template-columns:1fr 1fr;gap:10px}
+    .bJob{padding:7px 10px;gap:10px}.bJob .bArt{width:44px;height:44px}
   }
   @media (max-height:920px) and (min-width:761px){
-    .benchPanel{padding:16px 22px 14px}
+    .benchPanel{padding:18px 24px 14px}
     .benchPanel .sub{font-size:10px}
+    .benchPanel h2{font-size:26px}
+    .benchRule{margin:2px 0 4px}
     .benchNow{margin:0 0 8px;font-size:14px}
-    .benchTabs{margin-bottom:8px}.benchTabs .tab{min-height:32px}
-    .bArt{height:40px;margin:6px 6px 0}.bArt svg{width:32px;height:32px}
-    .bNm{padding-top:5px}
-    .bEf{-webkit-line-clamp:1}
-    .bRow{padding-top:4px}
+    .benchTabs{margin-bottom:10px}.benchTabs .tab{min-height:33px}
+    .benchGrid{gap:12px 10px}
+    .bArt{width:70px;height:70px}
+    .bTop{padding:7px 7px 0}
+    .bEf{-webkit-line-clamp:1;padding-top:5px}
+    .bRow{padding-top:5px}
     .bBtn{min-width:26px;min-height:26px;padding:1px 6px}
     .bGo{min-height:28px}
-    .benchPager{margin:6px 0 0;min-height:28px}
+    .bJob .bArt{width:52px;height:52px}
+    .benchPager{margin:4px 0 0;min-height:28px}
     .benchPanel .bigBtn{padding:9px;font-size:16px}
   }
 </style>
@@ -1042,6 +1118,7 @@
   <div class="panel benchPanel">
     <div class="sub">Gli abitanti fabbricano su tuo ordine, senza fretta</div>
     <h2 id="benchTitle">Banco da Lavoro</h2>
+    <div class="benchRule" aria-hidden="true"></div>
     <div class="benchNow" id="benchNow"></div>
     <div class="benchTabs" id="benchTabs"></div>
     <div id="benchBody"></div>
@@ -8253,9 +8330,149 @@ function costHtml(inp,outTxt){
     return '<span class="ci'+(lack?' lack':'')+'"title="'+MAT_NAMES[k]+': '+(state.stocks[k]||0)+' nel Deposito">'+ic+'×'+inp[k]+'</span>';
   }).join("")+(outTxt?'<span class="arrow">→</span><span class="ci">'+outTxt+'</span>':'')+'</div>';
 }
-function lockedCard(x){
-  return '<div class="bCard locked era'+(x.era||0)+'"><div class="bArt">'+craftSymbolSVG("attrezzo")+'</div>'
-    +'<div class="bNm">???</div><div class="bMeta">'+ERA_SHORT[x.era||0]+' · da scoprire</div>'
+/* ---------- miniature 3D degli oggetti del Banco ----------
+   Modelli piccoli con i materiali della cittadina, disegnati UNA volta da un renderer minuscolo e separato
+   (poi chiuso), salvati come immagini. Se il 3D non è disponibile restano i simboli incisi. */
+var benchThumbs={},benchThumbFail=false;
+function pmat(color,rough,metal,opts){
+  opts=opts||{};
+  return new THREE.MeshStandardMaterial({color:color,roughness:rough,metalness:metal||0,map:opts.map||null,flatShading:!!opts.flat});
+}
+function latheMesh(g,pts,material,x,y,z,seg){
+  var v=pts.map(function(p){return new THREE.Vector2(p[0],p[1])});
+  return addMesh(g,new THREE.LatheGeometry(v,seg||22),material,x||0,y||0,z||0);
+}
+function thumbModel(id){
+  var g=new THREE.Group();
+  var clay=pmat(0xb5653a,.82),clay2=pmat(0x9a4f2c,.85),straw=pmat(0xd9b85a,.95,0,{map:TEX.thatch}),
+      reed=pmat(0xb89a58,.95,0,{map:TEX.thatch}),hide=pmat(0x8a5a34,.9,0,{map:TEX.hide}),
+      wood=pmat(0xa87f4e,.8,0,{map:TEX.wood}),woodDk=pmat(0x6b4426,.85),
+      bronze=pmat(0xc08a3e,.32,.75),bronzeLt=pmat(0xe0b060,.28,.8),flint=pmat(0x6e6a64,.45,.05,{flat:true}),
+      flintLt=pmat(0x9a958c,.4,.05,{flat:true}),bone=pmat(0xe8dcc2,.6),red=pmat(0xa8323a,.55),cloth=pmat(0xd9c9a3,.9);
+  if(id==="fibre"){
+    [-0.13,0,0.13].forEach(function(x,i){var m=cyl(g,0.07,0.07,1.0,i%2?straw:reed,x,0.5,0,8);m.rotation.z=(i-1)*0.12;m.rotation.x=0.08*i});
+    addMesh(g,new THREE.TorusGeometry(0.2,0.035,8,20),woodDk,0,0.5,0,Math.PI/2,0,0);
+    addMesh(g,new THREE.TorusGeometry(0.19,0.03,8,20),woodDk,0,0.82,0,Math.PI/2,0,0);
+  }else if(id==="selce"){
+    var core=addMesh(g,new THREE.DodecahedronGeometry(0.42,0),flint,0,0.3,0,0.4,0.6,0.2);core.scale.set(1.1,0.6,0.9);
+    var sh=addMesh(g,new THREE.TetrahedronGeometry(0.28,0),flintLt,0.5,0.16,0.2,0.3,0.9,0.4);sh.scale.set(1.4,0.5,0.8);
+    var sh2=addMesh(g,new THREE.TetrahedronGeometry(0.2,0),flintLt,-0.45,0.12,0.3,1.1,0.2,0.6);sh2.scale.set(1.3,0.5,0.8);
+  }else if(id==="pelli"){
+    box(g,1.0,0.05,0.72,hide,0,0.05,0,0.15);
+    var f=box(g,0.95,0.05,0.62,pmat(0x7a4a28,.9,0,{map:TEX.hide}),0.05,0.2,-0.05,-0.1);f.rotation.x=0.22;
+    var f2=box(g,0.9,0.05,0.5,pmat(0x9a6a40,.9,0,{map:TEX.hide}),-0.04,0.34,0.02,0.3);f2.rotation.z=-0.12;
+  }else if(id==="vasellame"){
+    latheMesh(g,[[0,0],[0.26,0],[0.42,0.2],[0.46,0.42],[0.36,0.66],[0.22,0.78],[0.25,0.88],[0.2,0.9]],clay);
+    addMesh(g,new THREE.TorusGeometry(0.43,0.025,6,24),clay2,0,0.42,0,Math.PI/2,0,0);
+  }else if(id==="paglia"){
+    for(var k=0;k<15;k++){var a=k/15*Math.PI*2,r=0.05+0.08*(k%3);var st=cyl(g,0.022,0.018,1.05,straw,Math.cos(a)*r,0.52,Math.sin(a)*r,5);
+      st.rotation.z=Math.cos(a)*0.22;st.rotation.x=Math.sin(a)*0.22;}
+    addMesh(g,new THREE.TorusGeometry(0.17,0.04,8,20),woodDk,0,0.45,0,Math.PI/2,0,0);
+  }else if(id==="farina"){
+    sph(g,0.42,cloth,0,0.4,0,1,1.05,0.95);
+    cyl(g,0.12,0.2,0.26,cloth,0,0.86,0,12);
+    addMesh(g,new THREE.TorusGeometry(0.13,0.03,8,18),woodDk,0,0.84,0,Math.PI/2,0,0);
+    sph(g,0.22,pmat(0xf4eee0,.95),0.5,0.08,0.25,1.4,0.45,1.2);
+  }else if(id==="lingotti"){
+    [[0,0.1,0,0.1],[0.08,0.3,0.02,-0.35],[-0.05,0.5,-0.03,0.6]].forEach(function(q,i){
+      var m=addMesh(g,new THREE.CylinderGeometry(0.2,0.3,0.18,4),i===1?bronzeLt:bronze,q[0],q[1],q[2],0,Math.PI/4+q[3],0);m.scale.set(1.9,1,1);
+    });
+  }else if(id==="assi"){
+    [0,1,2].forEach(function(i){box(g,1.2,0.09,0.26,i===1?pmat(0x9a7044,.8,0,{map:TEX.wood}):wood,0,0.07+i*0.1,(i-1)*0.04,i===1?0.5:-0.08*i)});
+    box(g,1.2,0.09,0.26,wood,0.05,0.37,0.02,0.2);
+  }else if(id==="stuoie"){
+    var roll=cyl(g,0.24,0.24,0.9,reed,0,0.24,-0.25,16);roll.rotation.z=Math.PI/2;
+    box(g,0.9,0.04,0.7,straw,0,0.03,0.22);
+    for(var sx=-0.35;sx<=0.36;sx+=0.175)box(g,0.03,0.045,0.7,woodDk,sx,0.045,0.22);
+  }else if(id==="otri"){
+    latheMesh(g,[[0,0],[0.3,0.04],[0.44,0.28],[0.42,0.52],[0.26,0.72],[0.1,0.82],[0.1,0.98],[0.0,0.98]],hide);
+    addMesh(g,new THREE.TorusGeometry(0.11,0.03,8,16),woodDk,0,0.88,0,Math.PI/2,0,0);
+    var strap=addMesh(g,new THREE.TorusGeometry(0.46,0.022,6,28,Math.PI),woodDk,0,0.5,0,0,0,0);strap.rotation.y=Math.PI/2;
+  }else if(id==="lame"){
+    box(g,1.1,0.08,0.5,wood,0,0.04,0);
+    [-0.2,0.18].forEach(function(z,i){
+      var bl=addMesh(g,new THREE.CylinderGeometry(0.01,0.09,0.7,3),flintLt,0.12,0.14,z,Math.PI/2,0,Math.PI/2);bl.scale.set(1,1,0.35);
+      cyl(g,0.05,0.05,0.34,woodDk,-0.38,0.14,z,8).rotation.z=Math.PI/2;
+    });
+  }else if(id==="collane"){
+    var cord=addMesh(g,new THREE.TorusGeometry(0.42,0.016,6,40),woodDk,0,0.5,0,0.25,0,0);
+    for(var b=0;b<9;b++){var t=Math.PI*(0.15+0.7*b/8)+Math.PI;var bead=sph(g,b===4?0.09:0.055,b%2?bone:pmat(0xd4a85e,.5),Math.cos(t)*0.42,0.5+Math.sin(t)*0.42*Math.cos(0.25),Math.sin(t)*0.42*Math.sin(0.25));}
+    sph(g,0.11,pmat(0xf2ead6,.4),0,0.02+0.06,0.1,1,0.7,1);
+  }else if(id==="giare"){
+    latheMesh(g,[[0,0],[0.22,0],[0.36,0.2],[0.38,0.46],[0.24,0.72],[0.14,0.8],[0.17,0.88],[0,0.88]],clay,-0.22,0,0);
+    latheMesh(g,[[0,0],[0.16,0],[0.27,0.15],[0.28,0.34],[0.17,0.52],[0.11,0.58],[0.13,0.64],[0,0.64]],clay2,0.34,0,0.16);
+  }else if(id==="cesti"){
+    latheMesh(g,[[0,0],[0.32,0],[0.46,0.4],[0.48,0.44],[0,0.44]],straw);
+    var hd=addMesh(g,new THREE.TorusGeometry(0.4,0.03,6,24,Math.PI),woodDk,0,0.44,0);
+    [[-0.12,0.05],[0.1,-0.08],[0.02,0.14],[0.2,0.1],[-0.18,-0.12]].forEach(function(q){sph(g,0.09,red,q[0],0.5,q[1])});
+  }else if(id==="pane"){
+    sph(g,0.38,pmat(0xc8873c,.75),-0.1,0.24,0,1.45,0.7,1);
+    sph(g,0.28,pmat(0xb87a34,.75),0.45,0.18,0.25,1.35,0.65,1);
+    [-0.32,-0.1,0.12].forEach(function(x){var c=box(g,0.04,0.03,0.42,pmat(0xf0d49a,.8),x,0.48,0);c.rotation.y=0.5});
+  }else if(id==="utensili"){
+    var hnd=cyl(g,0.04,0.045,0.95,woodDk,0,0.06,0,8);hnd.rotation.z=Math.PI/2;hnd.rotation.y=0.5;
+    var head=box(g,0.18,0.18,0.42,bronze,0.4,0.1,-0.22,0.5);
+    var ch=cyl(g,0.035,0.035,0.7,woodDk,-0.05,0.05,0.35,8);ch.rotation.z=Math.PI/2;ch.rotation.y=-0.3;
+    box(g,0.26,0.05,0.09,bronzeLt,0.38,0.05,0.24,-0.3);
+  }else if(id==="monili"){
+    addMesh(g,new THREE.TorusGeometry(0.36,0.07,12,36),bronze,0,0.42,0,0.35,0,0);
+    addMesh(g,new THREE.TorusGeometry(0.2,0.04,10,28),bronzeLt,0.42,0.12,0.2,Math.PI/2,0,0);
+    sph(g,0.09,pmat(0x2f8a7a,.2,.1),0,0.78,0.1);
+  }else if(id.indexOf("tool:")===0&&typeof gearModel==="function"){
+    var gm=null;try{gm=gearModel(id.slice(5))}catch(e){gm=null}
+    if(gm&&gm.children.length){g.add(gm)}else return thumbModel("attrezzo");
+  }else{ /* attrezzo generico: martello di pietra */
+    var hh=cyl(g,0.045,0.05,1.0,woodDk,0,0.45,0,8);hh.rotation.z=0.6;
+    var hd2=addMesh(g,new THREE.DodecahedronGeometry(0.22,0),flint,0.3,0.86,0,0.3,0.4,0.1);hd2.scale.set(1.5,0.8,0.9);
+  }
+  return g;
+}
+function renderBenchThumbs(ids){
+  ids=ids.filter(function(id){return !benchThumbs[id]});
+  if(!ids.length||benchThumbFail||typeof THREE==="undefined"||!TEX||!TEX.wood)return;
+  var R=null;
+  try{
+    var px=Math.round(144*Math.min(window.devicePixelRatio||1,2));
+    R=new THREE.WebGLRenderer({antialias:true,alpha:true,preserveDrawingBuffer:true});
+    R.setPixelRatio(1);R.setSize(px,px,false);R.setClearColor(0x000000,0);
+    try{R.outputColorSpace=THREE.SRGBColorSpace}catch(e){}
+    R.toneMapping=THREE.ACESFilmicToneMapping;R.toneMappingExposure=1.15;
+    var sc=new THREE.Scene();
+    sc.add(new THREE.HemisphereLight(0xfff1d6,0x3a2a18,1.15));
+    var key=new THREE.DirectionalLight(0xffd9a0,2.4);key.position.set(3,5,4);sc.add(key);
+    var rim=new THREE.DirectionalLight(0x9fc4ff,1.0);rim.position.set(-4,2.5,-3);sc.add(rim);
+    var cam=new THREE.PerspectiveCamera(28,1,0.05,50);
+    ids.forEach(function(id){
+      var m=thumbModel(id);
+      m.rotation.y=-0.45;sc.add(m);
+      var bb=new THREE.Box3().setFromObject(m),c=bb.getCenter(new THREE.Vector3()),sz=bb.getSize(new THREE.Vector3());
+      var rad=Math.max(sz.x,sz.y,sz.z)*0.62+0.02;
+      var dist=rad/Math.sin(cam.fov*Math.PI/360)*1.02;
+      var dir=new THREE.Vector3(0.95,0.85,1.3).normalize();
+      cam.position.copy(c).addScaledVector(dir,dist);cam.lookAt(c);
+      R.render(sc,cam);
+      benchThumbs[id]=R.domElement.toDataURL("image/png");
+      sc.remove(m);
+    });
+  }catch(e){benchThumbFail=true}
+  finally{
+    if(R){try{R.dispose();R.forceContextLoss()}catch(e){}}
+  }
+}
+function artHtml(id){
+  var src=benchThumbs[id];
+  if(src)return '<div class="bArt"><img src="'+src+'" alt=""></div>';
+  var svgId=id.indexOf("tool:")===0?"attrezzo":id;
+  return '<div class="bArt">'+craftSymbolSVG(svgId)+'</div>';
+}
+function benchThumbIds(){
+  var ids=RECIPE_ORDER.map(function(k){return RECIPES[k].out}).concat(UTIL_ORDER,["attrezzo"]);
+  state.craft.queue.forEach(function(j){if(j.tool)ids.push("tool:"+j.what)});
+  return ids;
+}
+function lockedCard(x,id){
+  return '<div class="bCard locked era'+(x.era||0)+'"><div class="bTop">'+artHtml(id)
+    +'<div class="bHead"><div class="bNm">???</div><div class="bMeta">'+ERA_SHORT[x.era||0]+' · da scoprire</div></div></div>'
     +'<div class="bHave">'+lockedHint(x)+'</div></div>';
 }
 function pagerHtml(pages){
@@ -8281,10 +8498,11 @@ function benchNowText(){
   return "Il Banco è tranquillo. Scegli cosa fabbricare: lo faranno con calma.";
 }
 function benchPageSize(){
-  if(window.innerWidth<=760)return 4;
+  if(window.innerWidth<=760)return window.innerHeight<800?2:4;
   return window.innerHeight<740?3:6;  /* schermi bassi: una riga sola, mai scorrimento */
 }
 function renderBench(){
+  renderBenchThumbs(benchThumbIds());
   var q=state.craft.queue.length;
   $("benchNow").innerHTML=benchNowText();
   function tab(v,label,n){return '<button class="tab'+(benchUI.tab===v?" active":"")+'" data-act="tab" data-v="'+v+'">'+label+'<span class="n">'+n+'</span></button>'}
@@ -8296,9 +8514,9 @@ function renderBench(){
     pager.innerHTML="";
     if(!q){body.innerHTML='<div class="benchQueue"><div class="benchEmpty">Nessun ordine al Banco.<br>Scegli un materiale o un\'utilità, oppure gioca una carta attrezzo dalla mano.</div></div>';return}
     body.innerHTML='<div class="benchQueue">'+state.craft.queue.map(function(job){
-      var sym=job.tool?"attrezzo":job.util?job.what:RECIPES[job.what].out;
+      var sym=job.tool?"tool:"+job.what:job.util?job.what:RECIPES[job.what].out;
       var kind=job.tool?"Attrezzo":job.util?"Utilità":"Materiale · "+job.made+"/"+job.qty+(job.auto?" · scorta minima":"");
-      return '<div class="bJob"><div class="bArt">'+craftSymbolSVG(sym)+'</div><div class="what">'
+      return '<div class="bJob">'+artHtml(sym)+'<div class="what">'
         +'<div class="bNm">'+craftJobName(job)+'</div><div class="bMeta">'+kind+'</div>'
         +'<div class="st">'+craftStatus(job)+'</div><div class="bBar"><i style="width:'+Math.round(jobProgress(job)*100)+'%"></i></div></div>'
         +'<button class="bBtn" data-act="cancel" data-v="'+job.id+'" aria-label="Annulla '+craftJobName(job)+'" title="Annulla: i materiali tornano nel Deposito">✕</button></div>';
@@ -8312,11 +8530,11 @@ function renderBench(){
   var full=q>=CRAFT_QUEUE_MAX,hasBench=countType("banco")>=1;
   body.innerHTML='<div class="benchGrid">'+ids.map(function(id){
     var r=RECIPES[id];
-    if(!recipeUnlocked(id))return lockedCard(r);
+    if(!recipeUnlocked(id))return lockedCard(r,r.out);
     var n=benchUI.qty[id]||1,cap=stockCap(r.out),mx=Math.min(MINIMO_MAX,cap),mn=Math.min(state.craft.minimi[id]||0,mx);
-    return '<div class="bCard era'+r.era+'"><div class="bArt">'+craftSymbolSVG(r.out)+'</div>'
-      +'<div class="bNm">'+CRAFT_MATS[r.out].name+'</div><div class="bMeta">'+ERA_SHORT[r.era]+' · Materiale</div>'
-      +costHtml(r.in,craftSymbolSVG(r.out)+'1')
+    return '<div class="bCard era'+r.era+'"><div class="bTop">'+artHtml(r.out)
+      +'<div class="bHead"><div class="bNm">'+CRAFT_MATS[r.out].name+'</div><div class="bMeta">'+ERA_SHORT[r.era]+' · Materiale</div>'
+      +costHtml(r.in,craftSymbolSVG(r.out)+'1')+'</div></div>'
       +'<div class="bEf">'+r.eff+'</div>'
       +'<div class="bHave">Nel Deposito: '+(state.stocks[r.out]||0)+' / '+cap+'</div>'
       +'<div class="bRow"><span class="lbl">Tieni sempre</span>'
@@ -8340,13 +8558,13 @@ function renderBenchUtils(body,pager,q){
   var full=q>=CRAFT_QUEUE_MAX,hasBench=countType("banco")>=1;
   body.innerHTML='<div class="benchGrid">'+ids.map(function(id){
     var u=UTILS[id],done=hasUtil(id),queued=utilQueued(id);
-    if(!done&&!utilUnlocked(id))return lockedCard(u);
-    var btn=done?'<button class="bGo ok" disabled>Fatta ✓</button>'
+    if(!done&&!utilUnlocked(id))return lockedCard(u,id);
+    var btn=done?'<button class="bGo ok" disabled>Fatta</button>'
       :queued?'<button class="bGo" disabled>In coda</button>'
       :'<button class="bGo" data-act="util" data-v="'+id+'"'+(full||!hasBench?" disabled":"")+'>'+(full?"Coda piena":"Ordina")+'</button>';
-    return '<div class="bCard era'+(u.era||0)+(done?' done':'')+'"><div class="bArt">'+craftSymbolSVG(id)+'</div>'
-      +'<div class="bNm">'+u.name+'</div><div class="bMeta">'+ERA_SHORT[u.era||0]+' · Utilità'+(done?' · per sempre':'')+'</div>'
-      +(done?'':costHtml(u.in,""))
+    return '<div class="bCard era'+(u.era||0)+(done?' done':'')+'"><div class="bTop">'+artHtml(id)
+      +'<div class="bHead"><div class="bNm">'+u.name+'</div><div class="bMeta">'+ERA_SHORT[u.era||0]+' · Utilità'+(done?' · per sempre':'')+'</div>'
+      +(done?'':costHtml(u.in,""))+'</div></div>'
       +'<div class="bEf">'+u.eff+'</div>'
       +'<div class="bHave">'+(done?"Nella cittadina, accanto al Banco.":"Un esemplare, senza lotto.")+'</div>'
       +'<div class="bRow">'+btn+'</div></div>';
