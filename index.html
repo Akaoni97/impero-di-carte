@@ -882,6 +882,7 @@
   .benchPager button{padding:4px 12px;border-radius:6px;border:1px solid rgba(196,154,88,.65);background:transparent;
     color:#f3e3c6;cursor:pointer;font:inherit}
   .benchEmpty{opacity:.8;padding:20px;text-align:center;color:#f3e3c6}
+  .benchCard.done{border-color:#8fbf6a}
   @media (max-width:760px){.benchGrid{grid-template-columns:repeat(2,1fr)}}
 </style>
 </head>
@@ -1339,7 +1340,7 @@ function freshState(){
     discovery2:{offered:false,chosen:null,pending:false},
     desire:{type:null,active:false,cooldown:38,acceptedType:null,lastFesta:-999},
     stocks:{legno:0,pietra:0,cibo:0,fibre:0,selce:0,pelli:0},
-    craft:{queue:[],nextId:1},
+    craft:{queue:[],nextId:1,util:{}},
     bonds:{ugo_lia:34,ugo_bram:12,lia_bram:12},
     wanderer:{offered:false,accepted:false,refused:0,cooldown:0},
     time:{day:1,t:0.34,speed:1,prevSpeed:1},
@@ -1371,7 +1372,7 @@ function happiness(){
     +countType("totem")*7+countType("recinto")*3+countType("deposito")*4+countType("pozzo")*3+countType("orto")*3
     +countType("cerchio")*6+countType("pitture")*6+countType("consiglio")*6+countType("tempio")*8
     +countType("miele")*4+countType("apiario")*4+countType("grotta")*3+countType("mura")*4
-    +(state.dog?5:0)+(state.tools.pittura?4:0)+state.happyBonus;
+    +(state.dog?5:0)+(state.tools.pittura?4:0)+(hasUtil("collane")?4:0)+state.happyBonus;
   return Math.round(clamp(h,5,100));
 }
 var OBJECTIVES=[
@@ -3932,7 +3933,7 @@ function bondValue(a,b){return Math.round(state.bonds[bondKey(a,b)]||0)}
 function addBond(a,b,amt){
   if(!a||!b||a===b)return;
   var k=bondKey(a,b);
-  state.bonds[k]=clamp((state.bonds[k]||10)+amt,0,100);
+  state.bonds[k]=clamp((state.bonds[k]||10)+amt*(amt>0&&hasUtil("collane")?1.25:1),0,100);
 }
 function buildingPos(type){
   var types=type==="fuoco"?["piazzaFuoco","focolare","fuoco"]
@@ -3946,7 +3947,7 @@ function stockCap(mat){
   if(CRAFT_MATS[mat])return craftCap(mat);
   if(!countType("deposito"))return 0;
   var granaio=countType("granaio")>0;
-  if(mat==="cibo")return (granaio?26:10)+(countType("essiccatoio")?6:0)+(countType("fossa")?6:0)+(countType("grotta")?4:0);
+  if(mat==="cibo")return (granaio?26:10)+(countType("essiccatoio")?6:0)+(countType("fossa")?6:0)+(countType("grotta")?4:0)+(hasUtil("otri")?6:0);
   if(mat==="legno")return granaio?44:24;
   return granaio?32:16;
 }
@@ -4851,7 +4852,7 @@ function onArrive(h){
     var gatherSec=(n.mat==="legno"?(state.tools.asciaBronzo?0.7:state.tools.ascia?1.1:2.0)
       :(n.mat==="pietra"?(state.tools.martello?1.5:2.1)
       :(countType("raccolta")||countType("orto")||state.tools.coltello||h.id==="sella"?1.6:2.6)))
-      *(1-0.05*(skillLevel(h.profile.skills.raccolta)-1));
+      *(1-0.05*(skillLevel(h.profile.skills.raccolta)-1))*(n.mat==="cibo"&&hasUtil("lame")?0.82:1);
     startWork(h,n.mat==="legno"?"chop":(n.mat==="pietra"?"pick":"eat"),gatherSec,
       {action:"carryStock",mat:n.mat},
       h.def.name+" "+(n.mat==="legno"?"taglia legno per le scorte":(n.mat==="pietra"?"raccoglie pietre per le scorte":"raccoglie cibo per le scorte")));
@@ -4906,7 +4907,7 @@ function onWorkDone(h){
   if(kind==="pick")gainSkill(h,"raccolta",0.45);
   if(kind==="drink"){h.needs.sete=100}
   if(kind==="sleep"){
-    h.needs.sonno=clamp(h.needs.sonno+78+(countType("giaciglio")?14:0)+(countType("grotta")?8:0),0,100);
+    h.needs.sonno=clamp(h.needs.sonno+78+(countType("giaciglio")?14:0)+(countType("grotta")?8:0)+(hasUtil("stuoie")?12:0),0,100);
     if(isDeepNight()&&h.needs.sonno<96){
       startWork(h,"sleep",12,null,h.def.name+" continua a dormire");
       return;
@@ -7851,6 +7852,15 @@ var RECIPES={
     req:function(){return !!(state.tools.lancia||state.tools.arco)},hint:"si impara quando la cittadina sa cacciare"}
 };
 var RECIPE_ORDER=["fibre","selce","pelli"];
+/* Utilità: oggetti permanenti fabbricati al Banco, un esemplare, non occupano lotti (fetta C2) */
+var UTILS={
+  stuoie:{name:"Stuoie intrecciate",in:{fibre:3},time:9,era:0,eff:"Gli abitanti si riposano meglio: il sonno rende di più."},
+  otri:{name:"Otri di pelle",in:{pelli:2},time:9,era:0,eff:"+6 posti per il cibo nel Deposito."},
+  lame:{name:"Lame di selce",in:{selce:2,legno:1},time:8,era:0,eff:"Si raccoglie il cibo per le scorte un po' più in fretta."},
+  collane:{name:"Collane d'osso e conchiglie",in:{selce:1,fibre:1},time:7,era:0,eff:"+4 felicità e i legami crescono più in fretta."}
+};
+var UTIL_ORDER=["stuoie","otri","lame","collane"];
+function hasUtil(id){return !!(state&&state.craft&&state.craft.util&&state.craft.util[id])}
 var CRAFT_QUEUE_MAX=5,CRAFT_QTY_MAX=5;
 defCard("banco","progetto","Banco da Lavoro","Artigianato",0,0,{legno:4,pietra:2},10,
   "Un piano robusto, una pietra-incudine e gli attrezzi a portata di mano: qui fabbricano attrezzi e materiali lavorati. Toccalo per aprirlo.",
@@ -7885,13 +7895,14 @@ function buildBanco(){
 }
 
 function craftSanitize(c){
-  var out={queue:[],nextId:1};
+  var out={queue:[],nextId:1,util:{}};
   if(c&&typeof c==="object"){
     out.nextId=Math.max(1,c.nextId|0);
+    Object.keys(c.util||{}).forEach(function(k){if(UTILS[k]&&c.util[k])out.util[k]=true});
     (c.queue||[]).forEach(function(j){
       if(!j||typeof j.id!=="string")return;
-      if(j.tool?!CARDS[j.what]:!RECIPES[j.what])return;
-      out.queue.push({id:j.id,what:j.what,tool:!!j.tool,qty:Math.max(1,j.qty|0),made:Math.max(0,j.made|0),
+      if(j.tool?!CARDS[j.what]:j.util?!UTILS[j.what]||out.util[j.what]:!RECIPES[j.what])return;
+      out.queue.push({id:j.id,what:j.what,tool:!!j.tool,util:!!j.util,qty:Math.max(1,j.qty|0),made:Math.max(0,j.made|0),
         delivered:Object.assign({},j.delivered||{}),lot:-1});
     });
   }
@@ -7902,13 +7913,14 @@ function craftCap(mat){
   return countType("granaio")?12:8;
 }
 function recipeUnlocked(id){var r=RECIPES[id];return !!r&&(!r.req||r.req())}
-function craftInputs(job){return job.tool?(CARDS[job.what].mats||{}):RECIPES[job.what].in}
+function craftInputs(job){return job.tool?(CARDS[job.what].mats||{}):job.util?UTILS[job.what].in:RECIPES[job.what].in}
 function craftNeed(job){
   var inp=craftInputs(job),out={};
   for(var k in inp){var left=inp[k]-(job.delivered[k]||0);if(left>0)out[k]=left}
   return out;
 }
-function craftJobName(job){return job.tool?CARDS[job.what].name:CRAFT_MATS[RECIPES[job.what].out].name}
+function craftJobName(job){return job.tool?CARDS[job.what].name:job.util?UTILS[job.what].name:CRAFT_MATS[RECIPES[job.what].out].name}
+function craftOutMat(job){return job.tool||job.util?null:RECIPES[job.what].out}
 function lotOfType(types){
   for(var t=0;t<types.length;t++)for(var i=0;i<placed.length;i++)if(placed[i]&&placed[i].type===types[t])return i;
   return -1;
@@ -7926,8 +7938,9 @@ function craftStatus(job){
   var lot=workplaceLot(job);
   if(lot<0)return job.tool?"aspetta il fuoco":"aspetta il Banco";
   var worker=HUMANS.filter(function(o){return o.projectId===job.id})[0];
-  if(!job.tool&&(state.stocks[RECIPES[job.what].out]||0)>=stockCap(RECIPES[job.what].out))
-    return "aspetta: il Deposito è pieno di "+CRAFT_MATS[RECIPES[job.what].out].short.toLowerCase();
+  var om=craftOutMat(job);
+  if(om&&(state.stocks[om]||0)>=stockCap(om))
+    return "aspetta: il Deposito è pieno di "+CRAFT_MATS[om].short.toLowerCase();
   var need=craftNeed(job),keys=Object.keys(need);
   if(!keys.length)return worker?worker.def.name+" è al lavoro":"materiali pronti, si lavora a breve";
   if(worker)return worker.def.name+" porta i materiali";
@@ -7985,10 +7998,8 @@ function assignCraftWork(h){
     var job=state.craft.queue[qi];
     job.lot=workplaceLot(job);
     if(job.lot<0)continue;
-    if(!job.tool){
-      var outMat=RECIPES[job.what].out;
-      if((state.stocks[outMat]||0)>=stockCap(outMat))continue;
-    }
+    var outMat=craftOutMat(job);
+    if(outMat&&(state.stocks[outMat]||0)>=stockCap(outMat))continue;
     var need=craftNeed(job),mats=Object.keys(need);
     if(!mats.length){
       var lp=lotPos(job.lot);
@@ -8031,7 +8042,7 @@ function craftArrive(h,n){
   if(!job||Object.keys(craftNeed(job)).length){h.projectId=null;h.mode="idle";h.timer=0.4;return}
   var lp=lotPos(job.lot);
   h.faceX=lp.x;h.faceZ=lp.z;
-  var base=job.tool?(CARDS[job.what].buildTime||6):RECIPES[job.what].time;
+  var base=job.tool?(CARDS[job.what].buildTime||6):job.util?UTILS[job.what].time:RECIPES[job.what].time;
   var dur=base*(1-0.06*(skillLevel(h.profile.skills.artigianato)-1));
   startWork(h,"build",dur,{action:"craftDone",projectId:job.id},
     h.def.name+" lavora "+(countType("banco")?"al Banco":"vicino al fuoco")+": "+craftJobName(job));
@@ -8043,7 +8054,7 @@ function craftWorkDone(h,n){
   if(!job||Object.keys(craftNeed(job)).length)return;
   gainSkill(h,"artigianato",0.9);
   var lp=lotPos(job.lot);
-  burst(lp.x,1.3,lp.z,job.tool?0xd9a45b:CRAFT_MATS[RECIPES[job.what].out].color,12,1.0,0.7,0.15,1.4);
+  burst(lp.x,1.3,lp.z,craftOutMat(job)?CRAFT_MATS[craftOutMat(job)].color:0xd9a45b,12,1.0,0.7,0.15,1.4);
   SFX.hammer();
   job.delivered={};job.made++;
   if(job.tool){
@@ -8052,6 +8063,16 @@ function craftWorkDone(h,n){
     HUMANS.forEach(function(a){HUMANS.forEach(function(b){addBond(a.id,b.id,0.5)})});
     checkObjectives();renderAll();saveGame();
     maybeUnlocks();maybeDiscovery();maybeWanderer();
+  }else if(job.util){
+    state.craft.queue=state.craft.queue.filter(function(j){return j.id!==job.id});
+    state.craft.util[job.what]=true;
+    refreshUtilVisuals(true);
+    if(job.what==="otri")refreshStockVisuals();
+    HUMANS.forEach(function(a){say(a,pick(["Che bella cosa abbiamo fatto.","Questo resterà con noi.","Fatto con le nostre mani."]),3.2)});
+    toast(UTILS[job.what].name+" pronte al Banco. "+UTILS[job.what].eff,6000);
+    diaryAdd("Al Banco: "+UTILS[job.what].name+". "+UTILS[job.what].eff);
+    SFX.unlock();gainXP(10,"utilità fabbricata");
+    checkObjectives();renderAll();saveGame();
   }else{
     var out=RECIPES[job.what].out;
     addStock(out,1);
@@ -8083,6 +8104,7 @@ function craftMatIcon(k){
   return '<svg viewBox="0 0 24 24"aria-hidden="true"><path d="M4 17 C8 7,16 7,20 17Z"fill="'+c[0]+'"/><path d="M6 15h12M8 12h8"stroke="'+c[1]+'"stroke-width="1.6"/></svg>';
 }
 function craftResHtml(){
+  refreshUtilVisuals(false);
   var btn=$("benchBtn");
   var has=countType("banco")>=1;
   if(btn)btn.style.display=has?"":"none";
@@ -8109,18 +8131,20 @@ function renderBench(){
   var q=state.craft.queue.length;
   $("benchTabs").innerHTML=
     '<button data-act="tab" data-v="materiali" class="'+(benchUI.tab==="materiali"?"on":"")+'">Materiali</button>'
+    +'<button data-act="tab" data-v="utilita" class="'+(benchUI.tab==="utilita"?"on":"")+'">Utilità '+UTIL_ORDER.filter(hasUtil).length+'/'+UTIL_ORDER.length+'</button>'
     +'<button data-act="tab" data-v="coda" class="'+(benchUI.tab==="coda"?"on":"")+'">Coda '+q+'/'+CRAFT_QUEUE_MAX+'</button>';
   var body=$("benchBody"),pager=$("benchPager");
   if(benchUI.tab==="coda"){
     pager.innerHTML="";
     if(!q){body.innerHTML='<div class="benchQueue"><div class="benchEmpty">Nessun ordine al Banco. Scegli un materiale da fabbricare, oppure gioca una carta attrezzo.</div></div>';return}
     body.innerHTML='<div class="benchQueue">'+state.craft.queue.map(function(job){
-      return '<div class="benchJob"><div class="what"><b>'+craftJobName(job)+'</b>'+(job.tool?' · attrezzo':' · '+job.made+'/'+job.qty)
+      return '<div class="benchJob"><div class="what"><b>'+craftJobName(job)+'</b>'+(job.tool?' · attrezzo':job.util?' · utilità':' · '+job.made+'/'+job.qty)
         +'<div class="st">'+craftStatus(job)+'</div></div>'
         +'<button data-act="cancel" data-v="'+job.id+'" aria-label="Annulla '+craftJobName(job)+'">✕</button></div>';
     }).join("")+'</div>';
     return;
   }
+  if(benchUI.tab==="utilita"){renderBenchUtils(body,pager,q);return}
   var size=benchPageSize(),pages=Math.max(1,Math.ceil(RECIPE_ORDER.length/size));
   benchUI.page=clamp(benchUI.page,0,pages-1);
   var ids=RECIPE_ORDER.slice(benchUI.page*size,benchUI.page*size+size);
@@ -8141,6 +8165,68 @@ function renderBench(){
     ?'<button data-act="page" data-d="-1"'+(benchUI.page<=0?" disabled":"")+'>◀</button><span>'+(benchUI.page+1)+' / '+pages+'</span><button data-act="page" data-d="1"'+(benchUI.page>=pages-1?" disabled":"")+'>▶</button>'
     :"";
 }
+function haveText(m){
+  return Object.keys(m).map(function(k){return MAT_NAMES[k]+" "+(state.stocks[k]||0)+"/"+m[k]}).join(" · ");
+}
+function renderBenchUtils(body,pager,q){
+  var size=benchPageSize(),pages=Math.max(1,Math.ceil(UTIL_ORDER.length/size));
+  benchUI.page=clamp(benchUI.page,0,pages-1);
+  var ids=UTIL_ORDER.slice(benchUI.page*size,benchUI.page*size+size);
+  var full=q>=CRAFT_QUEUE_MAX,hasBench=countType("banco")>=1;
+  body.innerHTML='<div class="benchGrid">'+ids.map(function(id){
+    var u=UTILS[id],done=hasUtil(id),queued=utilQueued(id);
+    var btn=done?'<button class="go" disabled>Fatta ✓</button>'
+      :queued?'<button class="go" disabled>In coda</button>'
+      :'<button class="go" data-act="util" data-v="'+id+'"'+(full||!hasBench?" disabled":"")+'>'+(full?"Coda piena":"Ordina")+'</button>';
+    return '<div class="benchCard'+(done?' done':'')+'"><h3>'+u.name+'</h3>'
+      +'<div class="io">'+matsText(u.in)+'</div>'
+      +'<div class="have">'+u.eff+'</div>'
+      +'<div class="have">'+(done?"Nella cittadina, per sempre.":"Nel Deposito: "+haveText(u.in))+'</div>'
+      +'<div class="benchQty">'+btn+'</div></div>';
+  }).join("")+'</div>';
+  pager.innerHTML=pages>1
+    ?'<button data-act="page" data-d="-1"'+(benchUI.page<=0?" disabled":"")+'>◀</button><span>'+(benchUI.page+1)+' / '+pages+'</span><button data-act="page" data-d="1"'+(benchUI.page>=pages-1?" disabled":"")+'>▶</button>'
+    :"";
+}
+/* ---------- oggetti delle utilità, visibili accanto al Banco ---------- */
+var utilVisual={group:null,sig:""};
+function refreshUtilVisuals(force){
+  if(typeof buildingRoot==="undefined"||!buildingRoot||!state||!state.craft)return;
+  var lot=lotOfType(["banco"]);
+  var sig=lot+"|"+UTIL_ORDER.filter(hasUtil).join(",");
+  if(!force&&sig===utilVisual.sig&&utilVisual.group&&utilVisual.group.parent===buildingRoot)return;
+  if(utilVisual.group&&utilVisual.group.parent)utilVisual.group.parent.remove(utilVisual.group);
+  utilVisual.group=null;utilVisual.sig=sig;
+  if(lot<0||!UTIL_ORDER.some(hasUtil))return;
+  var g=new THREE.Group(),lp=lotPos(lot);
+  if(hasUtil("stuoie")){
+    [0,1].forEach(function(i){
+      var r=cyl(g,0.09,0.09,0.62,mat(i?0xb89a58:0x9a7f46,{map:TEX.thatch,rough:1}),-0.95,0.1+i*0.17,0.62,10);r.rotation.x=Math.PI/2;
+    });
+  }
+  if(hasUtil("otri")){
+    [-0.3,0.3].forEach(function(x,i){
+      sph(g,0.13,mat(i?0x7a4a28:0x8a5a34,{map:TEX.hide,rough:1}),x,0.38,-0.86,0.85,1.15,0.7);
+      cyl(g,0.008,0.008,0.22,MATS.dark,x,0.62,-0.86,5).castShadow=false;
+    });
+  }
+  if(hasUtil("lame")){
+    var rack=box(g,0.5,0.05,0.16,MATS.woodDark,0.95,0.52,0.6);
+    [-0.15,0,0.15].forEach(function(dx){box(g,0.04,0.2,0.02,mat(0x6e6a64,{rough:.45}),0.95+dx,0.64,0.6)});
+    cyl(g,0.03,0.035,0.5,MATS.woodDark,0.73,0.26,0.6,6);cyl(g,0.03,0.035,0.5,MATS.woodDark,1.17,0.26,0.6,6);
+  }
+  if(hasUtil("collane")){
+    cyl(g,0.035,0.045,0.9,MATS.woodDark,1.0,0.45,-0.55,7);
+    [0,1,2].forEach(function(i){
+      var ring=addMesh(g,new THREE.TorusGeometry(0.09,0.012,6,16),mat(i===1?0xe8dcc2:0xd9c7a1,{rough:.7}),1.0,0.78-i*0.12,-0.49,0,0,0);
+      ring.castShadow=false;
+    });
+  }
+  g.position.set(lp.x,0.91,lp.z);
+  g.userData.noMerge=true;
+  buildingRoot.add(g);
+  utilVisual.group=g;
+}
 function craftWireUI(){
   $("benchCloseBtn").addEventListener("click",function(){$("benchOverlay").classList.remove("show");SFX.card()});
   $("benchBtn").addEventListener("click",function(){ensureAudio();openBench("materiali")});
@@ -8155,6 +8241,7 @@ function craftWireUI(){
       benchUI.qty[v]=1;
     }
     else if(act==="cancel"){applyOrder({t:"annullaFabbrica",id:v})}
+    else if(act==="util"){if(!applyOrder({t:"fabbricaUtilita",id:v})){SFX.deny();toast("Ora non si può: controlla la coda del Banco.")}}
     renderBench();
   });
 }
@@ -8163,9 +8250,22 @@ ORDER_RULES.fabbrica=function(o){
     &&state.craft.queue.length<CRAFT_QUEUE_MAX&&(o.quantita|0)>=1&&(o.quantita|0)<=CRAFT_QTY_MAX;
 };
 ORDER_EXEC.fabbrica=function(o){craftOrder(o.ricetta,o.quantita|0)};
+/* {t:"fabbricaUtilita",id}: un esemplare, una volta sola */
+function utilQueued(id){return state.craft.queue.some(function(j){return j.util&&j.what===id})}
+ORDER_RULES.fabbricaUtilita=function(o){
+  return countType("banco")>=1&&!!UTILS[o.id]&&!hasUtil(o.id)&&!utilQueued(o.id)&&state.craft.queue.length<CRAFT_QUEUE_MAX;
+};
+ORDER_EXEC.fabbricaUtilita=function(o){
+  craftEnqueue({what:o.id,util:true,qty:1});
+  diaryAdd("Ordine al Banco: "+UTILS[o.id].name+".");
+  toast("Al Banco: "+UTILS[o.id].name+". La faranno quando ci sono i materiali.",4200);
+  SFX.card();
+  if(benchOpen())renderBench();
+};
 ORDER_RULES.annullaFabbrica=function(o){return typeof o.id==="string"&&!!projectById(o.id)};
 ORDER_EXEC.annullaFabbrica=function(o){cancelCraftJob(o.id)};
 if(document.readyState==="loading")document.addEventListener("DOMContentLoaded",craftWireUI);else craftWireUI();
+/* C2: utilità della Pietra (UTILS), ordine fabbricaUtilita, scheda Utilità, oggetti accanto al Banco */
 /* ================= fine CRAFTING ================= */
 /* ---------------- Salvataggio ---------------- */
 var SAVE_KEY="impero-di-carte-diorama-save-v3-prima-fetta"; /* stessa chiave: le cittadine v3 migrano */
@@ -8283,6 +8383,7 @@ function restoreFromSave(data){
   if(data.dog)spawnDog(data.dog.x||0,data.dog.z||0);
   refreshAllLooks();
   refreshStockVisuals();
+  refreshUtilVisuals(true);
   applyLook(SEASON_LOOK[state.season]||SEASON_LOOK[0]);
   updateDayNightVisual(true);
   updateMuteBtn();
