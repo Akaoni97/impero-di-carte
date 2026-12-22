@@ -2627,7 +2627,7 @@ var CARDS={
   orto:{id:"orto",kind:"progetto",name:"Orto di prova",tag:"Ordine",mats:{legno:3},buildTime:9,
     eff:"Semi scelti in solchi di terra scura: il primo passo agricolo."},
   ascia:{id:"ascia",kind:"scoperta",name:"Ascia di pietra",tag:"Scoperta",mats:{legno:1,pietra:1},buildTime:6,tool:true,
-    eff:"La fabbricano loro. Poi il legno si taglia in metà tempo."},
+    eff:"La fabbricano loro. Poi gli alberi veri si abbattono in metà tempo, e chi taglia diventa boscaiolo."},
   cesta:{id:"cesta",kind:"scoperta",name:"Cesta di vimini",tag:"Scoperta",mats:{legno:2},buildTime:6,tool:true,
     eff:"La intrecciano loro. Doppio legno e una cesta piena di bacche a ogni raccolta."},
   argilla:{id:"argilla",kind:"scoperta",name:"Vasi d’argilla",tag:"Scoperta",mats:{pietra:2},buildTime:7,tool:true,
@@ -2757,6 +2757,9 @@ function defCard(id,kind,name,tag,era,rarity,mats,buildTime,eff,extra){
   defCard("cerchio","progetto","Cerchio delle Storie","Comunità",0,1,{legno:4},9,
     "Tronchi intorno a uno spazio sacro: legami, desideri chiari, esperienza.",
     {symbol:"totem",motif:"cerchio",req:"fuoco"});
+  defCard("bosco","progetto","Pianta un Bosco","Bosco gestito",0,1,{legno:2},9,
+    "Piantine curate in cerchio, protette e innaffiate: un bosco giovane che crescerà con la cittadina e darà legna senza allontanarsi.",
+    {unique:false,symbol:"sole",motif:"foresta",req:"fuoco"});
   defCard("festaFuoco","evento","Festa del Primo Fuoco","Evento",0,1,null,0,
     "Tamburi di pelle, cibo condiviso e storie: felicità grande ed esperienza.",
     {symbol:"fuoco",motif:"festa",req:"fuoco"});
@@ -2964,6 +2967,7 @@ function freshState(){
     desire:{type:null,active:false,cooldown:38,acceptedType:null,lastFesta:-999,who:null},
     stocks:{legno:0,pietra:0,cibo:0,fibre:0,selce:0,pelli:0,ossa:0,vasellame:0,paglia:0,farina:0,lingotti:0,assi:0,tessuti:0,carbone:0,ferro:0,chiodi:0,laterizi:0,vetro:0,papiro:0,marmo:0,tessere:0,porpora:0},
     food:freshFood(),
+    land:freshLand(),
     craft:{queue:[],nextId:1,util:{},minimi:{}},
     scoperte:{fatte:{},tracce:{},chi:{},ultimoGiorno:-1,nuove:0},
     ere:{bronzo:{offered:false,chosen:null},ferro:{offered:false,chosen:null},citta:{offered:false,chosen:null},impero:{offered:false,chosen:null,epilogo:false}},
@@ -3004,7 +3008,7 @@ function happiness(){
   h+=countType("fuoco")*5+(countType("tenda")+countType("capanna")+countType("casaFango")*2+countType("mattoni")*3)*5
     +countType("totem")*7+countType("recinto")*3+countType("deposito")*4+countType("pozzo")*3+countType("orto")*3
     +countType("cerchio")*6+countType("pitture")*6+countType("consiglio")*6+countType("tempio")*8
-    +countType("miele")*4+countType("apiario")*4+countType("grotta")*3+countType("mura")*4
+    +countType("miele")*4+countType("apiario")*4+countType("bosco")*5+countType("grotta")*3+countType("mura")*4
     +countType("cisterna")*3+countType("santuario")*6+countType("casaCapo")*4+countType("vasaio")*2+countType("tessitore")*2
     +countType("casaPietra")*3+countType("muraPietra")*6+countType("torreGuardia")*2+countType("fucina")*2+countType("pascolo")*2+(hasUtil("lanterne")?3:0)
     +countType("foro")*5+countType("tempioPietra")*8+countType("casaDuePiani")*4+countType("teatro")*8+countType("fontana")*4
@@ -3035,6 +3039,8 @@ var OBJECTIVES=[
    check:function(){return state.level>=5}},
   {id:"popolo",label:"Quattro abitanti",prog:function(){return Object.keys(state.humans).length+"/4"},
    check:function(){return Object.keys(state.humans).length>=4}},
+  {id:"bosco",label:"Bosco vivo: abbattere e ripiantare",
+   check:function(){return !!(state.land&&state.land.stats.felled>0&&state.land.stats.planted>0)}},
   {id:"bronzo",label:"Assaggio di Bronzo",check:function(){return state.eraStage>=2}}
 ];
 var CHAT_LINES=[
@@ -3404,6 +3410,12 @@ var SFX={
   chop:function(h){var v=h?distVol(h.g.position.x,h.g.position.z):0.8;
     if(v<0.04)return;
     if(!playSample("chop",0.34*v,rand(0.9,1.05)))SFX.hammer()},
+  treeFall:function(t){var v=t?distVol(t.x,t.z):0.8;
+    if(v<0.03)return;
+    /* scricchiolio CC0 + fruscio di foglie: la caduta si sente */
+    if(!playSample(["creak","squeak"],0.34*v,rand(0.62,0.78)))
+      noiseBurst(0.7,0.05*v,0,700);
+    playSample(["rustle1","rustle2"],0.26*v,rand(0.8,0.95),0.55);},
   stone:function(){if(!playSample(["stone1","stone2"],0.34,1)){noiseBurst(0.18,0.13,0,520);tone(74,0.24,"sine",0.11,0,52)}},
   rustle:function(h){var v=h?distVol(h.g.position.x,h.g.position.z):0.8;
     if(v<0.04)return;
@@ -5286,44 +5298,291 @@ function scatterInstances(){
   scatterTrees();
   buildPathsAndFords();
 }
-/* Boschi veri ma leggeri: centinaia di alberi instanziati in poche
-   draw call, ognuno nel suo territorio della tavola. */
+/* ============================================================
+   PAESAGGIO VIVO — alberi veri, radure, ricrescita
+   La pianura si modifica in base a come lavorano gli abitanti:
+   ogni albero ha specie, età e stato (piantina, giovane, adulto,
+   vecchio, tronco a terra, ceppo). Chi raccoglie legna abbatte un
+   albero vero: cade, resta il ceppo, il tronco dà legna per più
+   viaggi. I ceppi ributtano e i semi degli alberi maturi fanno
+   nascere piantine, piano, con le stagioni. Se si taglia troppo
+   vicino a casa il bosco si allontana e i viaggi si allungano:
+   conseguenza naturale, nessuna punizione. I cantieri su terreno
+   alberato liberano prima la radura (taglio, sradicamento,
+   livellamento) e la città mangia la foresta un lotto alla volta,
+   mentre edifici, sentieri e campi sopprimono la ricrescita.
+   Alberi madre (i punti Legno della tavola), alberi antichi sacri
+   e alberi vicino a totem/miele/bosco piantato non si abbattono.
+   Anche le cave si consumano: restano ghiaia e ricarica lentissima.
+   Tutto instanziato: poche draw call, matrici aggiornate solo per
+   gli alberi che cambiano. Registro deterministico (seme fisso):
+   lo stato salvato combacia sempre con gli stessi alberi.
+   ============================================================ */
+var LAND_TREES=[],LAND_BUSHES=[],LAND_MESH={},LAND_ANIMS=[],LAND_EARTH={};
+var LAND_EXTRA_START=0,LAND_OCCUPIED=[],LAND_STATS_CACHE=null;
+var HERO_TREES=[],HERO_ROCKS=[]; /* alberi madre e cave della tavola */
+var LAND_SPECIES={
+  pino:{name:"pino",yield:3,round:false},
+  quercia:{name:"quercia",yield:4,round:true},
+  salice:{name:"salice",yield:2,round:true},
+  frutto:{name:"melo selvatico",yield:3,round:true}
+};
+var LAND_EXEMPT={foresta:1,bosco:1,miele:1,totem:1,cerchio:1,santuario:1,apiario:1,raccolta:1};
+var landDummy=null,landColor=null,landTickT=0,landSeedT=18,landBatchI=0,landHealthT=0;
+function freshLand(){
+  return {v:1,stats:{felled:0,planted:0,cleared:0,uprooted:0,seeds:0},
+    flags:{},plantCooldown:0,thinDay:-1,richDay:-1};
+}
+function landStage(age){
+  if(age<0.18)return {id:"piantina",label:"piantina"};
+  if(age<0.45)return {id:"giovane",label:"giovane"};
+  if(age<0.82)return {id:"adulto",label:"adulto"};
+  return {id:"vecchio",label:"vecchio"};
+}
+function treeYieldFor(species,age,skillLvl){
+  var base=(LAND_SPECIES[species]||LAND_SPECIES.quercia).yield;
+  var y=age<0.45?Math.max(1,Math.ceil(base/2)):base+(age>=0.82?1:0);
+  if(skillLvl>=4)y+=1; /* boscaiolo maestro: niente sprechi */
+  return y;
+}
+function growthStep(age,season,dt){
+  /* giorni di gioco: una piantina diventa giovane in ~3 giorni,
+     adulta in ~8-10; l'inverno quasi ferma tutto */
+  var rate=[0.0003,0.00033,0.00021,0.00005][season]||0.0003;
+  return age+dt*rate*(1-Math.min(1,age)*0.55);
+}
+function stumpSproutAfter(season){
+  return [520,560,700,1500][season]||560; /* secondi di gioco: ~2 giorni */
+}
+function treeGrowthScale(age){
+  return Math.min(1.1,0.16+0.94*Math.pow(clamp(age,0,1.05),0.62));
+}
+function landRng(seed){
+  var s=seed>>>0;
+  return function(){
+    s=(s+0x6D2B79F5)>>>0;
+    var t=s;t=Math.imul(t^(t>>>15),t|1);t^=t+Math.imul(t^(t>>>7),t|61);
+    return ((t^(t>>>14))>>>0)/4294967296;
+  };
+}
+/* codifica compatta degli alberi cambiati rispetto alla foresta
+   iniziale: delta indice + stato + età + legna/ceppo, in base64 */
+function encodeTreeStates(trees){
+  var bytes=[],last=-1;
+  var codes={vivo:0,tronco:1,ceppo:2,gone:3};
+  trees.forEach(function(t,i){
+    var changed=t.state!=="vivo"||Math.abs(t.age-(t.age0||0))>0.03||t.wood>0;
+    if(!changed)return;
+    var delta=i-last-1;last=i;
+    do{var b=delta&127;delta>>=7;bytes.push(delta?b|128:b)}while(delta);
+    bytes.push(codes[t.state]!=null?codes[t.state]:0);
+    bytes.push(Math.round(clamp(t.age,0,1.2)/1.2*255));
+    bytes.push(t.state==="tronco"?Math.min(15,t.wood)
+      :t.state==="ceppo"?Math.min(15,Math.floor((t.stumpT||0)/90)):0);
+  });
+  var bin="";
+  for(var j=0;j<bytes.length;j+=4096)
+    bin+=String.fromCharCode.apply(null,bytes.slice(j,j+4096));
+  return btoa(bin);
+}
+function decodeTreeStates(str,trees){
+  if(!str||typeof str!=="string")return 0;
+  var names=["vivo","tronco","ceppo","gone"],n=0;
+  try{
+    var bin=atob(str),idx=-1,i=0;
+    while(i<bin.length){
+      var delta=0,shift=0,b;
+      do{b=bin.charCodeAt(i++);delta|=(b&127)<<shift;shift+=7}while(b&128);
+      idx+=delta+1;
+      var code=bin.charCodeAt(i++),age=bin.charCodeAt(i++)/255*1.2,extra=bin.charCodeAt(i++);
+      var t=trees[idx];if(!t)continue;
+      t.state=names[code]||"vivo";t.age=age;
+      t.wood=t.state==="tronco"?extra:0;
+      t.stumpT=t.state==="ceppo"?extra*90:0;
+      t.yieldTotal=t.state==="tronco"?Math.max(extra,treeYieldFor(t.species,t.age,0)):0;
+      n++;
+    }
+  }catch(e){}
+  return n;
+}
+function markInstance(mesh,i){
+  if(!mesh)return;
+  var attr=mesh.instanceMatrix;
+  try{
+    if(attr.addUpdateRange)attr.addUpdateRange(i*16,16);
+  }catch(e){}
+  attr.needsUpdate=true;
+}
+function landMesh(geo,material,capacity,shadow){
+  var mesh=new THREE.InstancedMesh(geo,material,capacity);
+  mesh.count=capacity;
+  mesh.castShadow=!!shadow;mesh.receiveShadow=true;
+  mesh.frustumCulled=false;
+  decorRoot.add(mesh);
+  return mesh;
+}
+function setZeroInstance(mesh,i){
+  landDummy.position.set(0,-60,0);landDummy.rotation.set(0,0,0);
+  landDummy.scale.set(0.0001,0.0001,0.0001);landDummy.updateMatrix();
+  mesh.setMatrixAt(i,landDummy.matrix);markInstance(mesh,i);
+}
+function treeColor(t){
+  var st=landStage(t.age).id;
+  var li=t.li+(st==="piantina"?0.07:st==="giovane"?0.04:st==="vecchio"?-0.035:0);
+  var sat=t.sat*(st==="vecchio"?0.72:1);
+  landColor.setHSL(t.hue,sat,clamp(li,0.08,0.5));
+  return landColor;
+}
+function updateTreeVisual(t,fallAngle){
+  if(!LAND_MESH.trunk)return;
+  var i=t.i,sc=t.base*treeGrowthScale(t.age);
+  var falling=fallAngle!=null&&fallAngle>0.001;
+  if(t.state==="vivo"||falling){
+    landDummy.position.set(t.x,t.y-0.05,t.z);
+    landDummy.rotation.order="YXZ";
+    landDummy.rotation.set(falling?fallAngle:(t.shake||0),falling?t.fallDir:t.rot,t.tilt||0);
+    landDummy.scale.set(sc*(t.sx||1),sc,sc*(t.sz||1));
+    landDummy.updateMatrix();
+    LAND_MESH.trunk.setMatrixAt(i,landDummy.matrix);markInstance(LAND_MESH.trunk,i);
+    var canopy=t.round?LAND_MESH.round:(LAND_MESH.pineLow);
+    canopy.setMatrixAt(i,landDummy.matrix);markInstance(canopy,i);
+    if(!t.round){LAND_MESH.pineHigh.setMatrixAt(i,landDummy.matrix);markInstance(LAND_MESH.pineHigh,i)}
+    else setZeroInstance(LAND_MESH.pineHigh,i);
+    if(t.round)setZeroInstance(LAND_MESH.pineLow,i);
+    var col=treeColor(t);
+    canopy.setColorAt(i,col);
+    if(canopy.instanceColor)canopy.instanceColor.needsUpdate=true;
+    if(!t.round&&LAND_MESH.pineHigh.instanceColor){
+      LAND_MESH.pineHigh.setColorAt(i,col);
+      LAND_MESH.pineHigh.instanceColor.needsUpdate=true;
+    }
+  }else{
+    setZeroInstance(LAND_MESH.trunk,i);
+    setZeroInstance(LAND_MESH.pineLow,i);
+    setZeroInstance(LAND_MESH.pineHigh,i);
+    setZeroInstance(LAND_MESH.round,i);
+  }
+  /* ceppo: resta dopo la caduta, sparisce solo se sradicato */
+  if(t.state==="tronco"||t.state==="ceppo"){
+    var ss=t.base*(0.55+0.45*treeGrowthScale(t.age));
+    landDummy.position.set(t.x,t.y-0.02,t.z);
+    landDummy.rotation.order="YXZ";landDummy.rotation.set(0,t.rot,0);
+    landDummy.scale.set(ss,ss*(t.state==="ceppo"?0.85:1),ss);
+    landDummy.updateMatrix();
+    LAND_MESH.stump.setMatrixAt(i,landDummy.matrix);markInstance(LAND_MESH.stump,i);
+  }else setZeroInstance(LAND_MESH.stump,i);
+  /* tronco a terra: si accorcia man mano che la legna viene portata via */
+  if(t.state==="tronco"&&!falling){
+    var frac=t.yieldTotal?clamp(t.wood/t.yieldTotal,0.15,1):0.5;
+    var len=sc*(0.45+0.75*frac);
+    var dx=Math.sin(t.fallDir||0),dz=Math.cos(t.fallDir||0);
+    landDummy.position.set(t.x+dx*len*0.85,t.y+0.15*sc,t.z+dz*len*0.85);
+    landDummy.rotation.order="YXZ";
+    landDummy.rotation.set(0,(t.fallDir||0)-Math.PI/2,0);
+    landDummy.scale.set(len,sc,sc);
+    landDummy.updateMatrix();
+    LAND_MESH.log.setMatrixAt(i,landDummy.matrix);markInstance(LAND_MESH.log,i);
+  }else setZeroInstance(LAND_MESH.log,i);
+}
+function updateBushVisual(b){
+  if(!LAND_MESH.bush)return;
+  if(b.state==="vivo"){
+    var grow=b.grow==null?1:b.grow;
+    landDummy.position.set(b.x,b.y-0.03,b.z);
+    landDummy.rotation.order="YXZ";landDummy.rotation.set(0,b.rot,0);
+    landDummy.scale.set(b.base*grow,b.base*grow,b.base*grow);
+    landDummy.updateMatrix();
+    LAND_MESH.bush.setMatrixAt(b.i,landDummy.matrix);markInstance(LAND_MESH.bush,b.i);
+    landColor.setHSL(b.hue,b.sat,b.li);
+    LAND_MESH.bush.setColorAt(b.i,landColor);
+    if(LAND_MESH.bush.instanceColor)LAND_MESH.bush.instanceColor.needsUpdate=true;
+    for(var k=0;k<3;k++){
+      var di=b.i*3+k,a=b.rot+k*2.1;
+      landDummy.position.set(b.x+Math.cos(a)*0.34*b.base,
+        b.y+(0.3+0.14*k)*b.base*grow,b.z+Math.sin(a)*0.3*b.base);
+      landDummy.rotation.set(0,0,0);
+      landDummy.scale.setScalar(grow>0.6?1:0.0001);
+      landDummy.updateMatrix();
+      LAND_MESH.berryDot.setMatrixAt(di,landDummy.matrix);
+      markInstance(LAND_MESH.berryDot,di);
+    }
+  }else{
+    setZeroInstance(LAND_MESH.bush,b.i);
+    for(var k2=0;k2<3;k2++)setZeroInstance(LAND_MESH.berryDot,b.i*3+k2);
+  }
+}
+function refreshAllLandVisuals(){
+  var lastUsed=LAND_EXTRA_START;
+  for(var li=LAND_TREES.length-1;li>=LAND_EXTRA_START;li--)
+    if(LAND_TREES[li].state!=="gone"){lastUsed=li+1;break}
+  ["trunk","pineLow","pineHigh","round","stump","log"].forEach(function(k){
+    if(LAND_MESH[k])LAND_MESH[k].count=lastUsed;
+  });
+  LAND_TREES.forEach(function(t){updateTreeVisual(t)});
+  LAND_BUSHES.forEach(updateBushVisual);
+  HERO_ROCKS.forEach(updateRockVisual);
+  refreshEarthVisuals();
+}
+function updateRockVisual(r){
+  if(!r||!r.group)return;
+  var amt=r.amount==null?1:r.amount;
+  var s=0.38+0.62*amt;
+  r.group.scale.set(s,0.45+0.55*amt,s);
+  if(r.gravel){
+    var g=0.25+1.15*(1-amt);
+    r.gravel.scale.set(g,1,g);
+    r.gravel.visible=amt<0.92;
+  }
+}
+/* Boschi veri e vivi: registro deterministico + istanze.
+   Stesse densità e territori di prima, ma ogni albero è un
+   individuo con specie, età e stato che il gioco ricorda. */
 function scatterTrees(){
-  var pineSpots=[],roundSpots=[],bushSpots=[],allTreeSpots=[];
+  var rng=landRng(20261222);
+  function rr(a,b){return a+rng()*(b-a)}
+  function rpick(arr){return arr[Math.floor(rng()*arr.length)]}
+  function landPointSeeded(codes){
+    var code=rpick(codes),tile=rpick(LAND_TILES[code]);
+    var c=tileCenter(tile[0],tile[1]);
+    return [c.x+rr(-0.65,0.65),c.z+rr(-0.65,0.65),code,tile];
+  }
+  var pineSpots=[],roundSpots=[],bushSpots=[],allSpots=[];
   function spaced(p,minD){
-    for(var si=0;si<allTreeSpots.length;si++){
-      var q=allTreeSpots[si];
+    for(var si=0;si<allSpots.length;si++){
+      var q=allSpots[si];
       if(Math.hypot(p[0]-q[0],p[1]-q[1])<minD)return false;
+    }
+    for(var hi=0;hi<HERO_TREES.length;hi++){
+      var h=HERO_TREES[hi];
+      if(Math.hypot(p[0]-h.x,p[1]-h.z)<1.7)return false; /* spazio agli alberi madre */
     }
     return true;
   }
   function trySpot(list,codes,minD){
     for(var t=0;t<24;t++){
-      var p=landPoint(codes);
+      var p=landPointSeeded(codes);
       if(!clearOfWater(p[0],p[1]))continue;
-      if(terrainTile(p[3][0],p[3][1])==="N")continue;      /* nucleo libero */
-      if(inNucleusClearing(p[0],p[1],2.4))continue;         /* radura centrale libera */
-      if(pathTile(p[3][0],p[3][1])==="p")continue;          /* piste libere */
-      if(Math.hypot(p[0]+2.25,p[1]+33.75)<4.6)continue;     /* grotta libera */
-      if(!spaced(p,minD||1.05))continue;                    /* alberi distanziati, leggibili */
-      list.push(p);allTreeSpots.push(p);return;
+      if(terrainTile(p[3][0],p[3][1])==="N")continue;
+      if(inNucleusClearing(p[0],p[1],2.4))continue;
+      if(pathTile(p[3][0],p[3][1])==="p")continue;
+      if(Math.hypot(p[0]+2.25,p[1]+33.75)<4.6)continue;
+      if(!spaced(p,minD||1.05))continue;
+      list.push(p);allSpots.push(p);return;
     }
   }
   function trySpotVillageMargin(list,count,scaleMin,scaleMax,minD){
-    /* Villaggio B2: pochi alberi SOLO nella fascia di margine, mai tra le tende */
     var placedN=0,guard=0;
     while(placedN<count&&guard++<count*90){
-      var p=landPoint(["B2"]);
+      var p=landPointSeeded(["B2"]);
       var tx=p[3][0],ty=p[3][1];
-      var onMargin=(tx<=23||tx>=38||ty<=23||ty>=38);
-      if(!onMargin)continue;
+      if(!(tx<=23||tx>=38||ty<=23||ty>=38))continue;
       if(!clearOfWater(p[0],p[1]))continue;
       if(terrainTile(tx,ty)==="N")continue;
       if(pathTile(tx,ty)==="p"||pathTile(tx,ty)==="g")continue;
       if(inNucleusClearing(p[0],p[1],3.2))continue;
       if(!spaced(p,minD))continue;
-      p._s=rand(scaleMin,scaleMax);
-      list.push(p);allTreeSpots.push(p);placedN++;
+      p._s=rr(scaleMin,scaleMax);p._margin=true;
+      list.push(p);allSpots.push(p);placedN++;
     }
   }
   var i;
@@ -5336,58 +5595,723 @@ function scatterTrees(){
   for(i=0;i<60;i++)trySpot(roundSpots,["A3"]);
   for(i=0;i<45;i++)trySpot(roundSpots,["B3"]);
   for(i=0;i<35;i++)trySpot(roundSpots,["C3"]);
-  trySpotVillageMargin(roundSpots,9,0.5,0.74,4.6); /* B2: 9 alberi piccoli solo ai margini */
+  trySpotVillageMargin(roundSpots,9,0.62,0.9,4.6);
   for(i=0;i<160;i++)trySpot(bushSpots,["A3"],0.85);
   for(i=0;i<60;i++)trySpot(bushSpots,["A2"],0.85);
   for(i=0;i<40;i++)trySpot(bushSpots,["C2"],0.85);
-  trySpotVillageMargin(bushSpots,8,0.5,0.8,3.8); /* cespugli bassi solo al bordo del Villaggio */
+  trySpotVillageMargin(bushSpots,8,0.55,0.85,3.8);
+
+  LAND_TREES=[];LAND_BUSHES=[];
+  function makeTree(p,species){
+    var r=rng(),age;
+    if(p._margin)age=rr(0.3,0.62);
+    else if(r<0.08)age=rr(0.05,0.2);
+    else if(r<0.22)age=rr(0.2,0.45);
+    else if(r<0.85)age=rr(0.45,0.82);
+    else age=rr(0.82,1.05);
+    var zone=p[2];
+    var hue,sat,li;
+    if(species==="pino"){hue=rr(0.26,0.34);sat=rr(0.3,0.45);li=rr(0.17,0.27)}
+    else if(species==="salice"){hue=rr(0.19,0.25);sat=rr(0.36,0.5);li=rr(0.27,0.37)}
+    else if(species==="frutto"){hue=rr(0.16,0.24);sat=rr(0.4,0.52);li=rr(0.26,0.36)}
+    else{hue=rr(0.2,0.3);sat=rr(0.32,0.48);li=rr(0.22,0.34)}
+    var t={
+      i:LAND_TREES.length,x:p[0],z:p[1],y:terrainHeight(p[0],p[1]),
+      zone:zone,species:species,round:LAND_SPECIES[species].round,
+      age:age,age0:age,
+      base:p._s||(species==="pino"?rr(0.95,1.55):rr(0.88,1.3)),
+      rot:rr(0,6.28),tilt:rr(-0.03,0.03),sx:rr(0.88,1.12),sz:rr(0.88,1.12),
+      hue:hue,sat:sat,li:li,
+      state:"vivo",wood:0,yieldTotal:0,stumpT:0,claimedBy:null,
+      sacred:false,planted:false,suppress:false,fallDir:0,shake:0,extra:false
+    };
+    /* alberi antichi sacri: pochi, vecchi, nei due boschi */
+    if(age>=0.9&&(zone==="A1"||zone==="A3")&&rng()<0.16)t.sacred=true;
+    LAND_TREES.push(t);
+    return t;
+  }
+  pineSpots.forEach(function(p){makeTree(p,"pino")});
+  roundSpots.forEach(function(p){
+    var sp=p[2]==="C2"||p[2]==="C3"?(rng()<0.65?"salice":"quercia")
+      :p[2]==="B3"?(rng()<0.42?"frutto":"quercia"):"quercia";
+    makeTree(p,sp);
+  });
+  LAND_EXTRA_START=LAND_TREES.length;
+  var EXTRA=260;
+  for(i=0;i<EXTRA;i++){
+    LAND_TREES.push({i:LAND_TREES.length,x:0,z:0,y:0,zone:"A2",species:"quercia",
+      round:true,age:0.06,age0:0.06,base:1,rot:0,tilt:0,sx:1,sz:1,
+      hue:0.24,sat:0.4,li:0.28,state:"gone",wood:0,yieldTotal:0,stumpT:0,
+      claimedBy:null,sacred:false,planted:false,suppress:false,fallDir:0,shake:0,extra:true});
+  }
+  bushSpots.forEach(function(p){
+    LAND_BUSHES.push({i:LAND_BUSHES.length,x:p[0],z:p[1],
+      y:terrainHeight(p[0],p[1]),zone:p[2],
+      base:p._s||rr(0.8,1.5),rot:rr(0,6.28),
+      hue:rr(0.24,0.33),sat:rr(0.34,0.5),li:rr(0.18,0.3),
+      state:"vivo",grow:1,t:0,suppress:false});
+  });
+
+  landDummy=new THREE.Object3D();landColor=new THREE.Color();
+  var cap=LAND_TREES.length;
   var trunkGeo=new THREE.CylinderGeometry(0.09,0.19,1.25,7);trunkGeo.translate(0,0.6,0);
   var pineLowGeo=jitterGeo(new THREE.ConeGeometry(1.0,2.5,9),0.07);pineLowGeo.translate(0,2.05,0);
   var pineHighGeo=jitterGeo(new THREE.ConeGeometry(0.62,1.8,8),0.06);pineHighGeo.translate(0,3.15,0);
   var roundGeo=jitterGeo(new THREE.IcosahedronGeometry(1.05,1),0.1);
   roundGeo.scale(1.08,0.85,1.02);roundGeo.translate(0,1.95,0);
+  var stumpGeo=jitterGeo(new THREE.CylinderGeometry(0.2,0.28,0.36,9),0.03);
+  stumpGeo.translate(0,0.17,0);
+  var logGeo=jitterGeo(new THREE.CylinderGeometry(0.13,0.17,1.9,8),0.02);
+  logGeo.rotateZ(Math.PI/2);
   var bushGeo=jitterGeo(new THREE.IcosahedronGeometry(0.55,1),0.08);
   bushGeo.scale(1.15,0.72,1.05);bushGeo.translate(0,0.36,0);
-  function treeField(geo,material,spots,scaleMin,scaleMax,colorFn,shadow){
-    var idx=0;
-    return makeField(geo,material,spots.length,function(d,c){
-      var p=spots[idx++];
-      d.position.set(p[0],terrainHeight(p[0],p[1])-0.05,p[1]);
-      d.rotation.set(rand(-0.03,0.03),rand(0,6.28),rand(-0.03,0.03));
-      var sc=p._s||(p._s=rand(scaleMin,scaleMax));
-      d.scale.set(sc*rand(0.88,1.12),sc,sc*rand(0.88,1.12));
-      if(colorFn)colorFn(c,p);
-      return true;
-    },shadow);
+  var leafMat=function(){return mat(0xffffff,{map:TEX.leaf,rough:0.98,flat:true})};
+  LAND_MESH.trunk=landMesh(trunkGeo,mat(0xffffff,{map:TEX.bark,rough:1,flat:true}),cap,false);
+  LAND_MESH.pineLow=landMesh(pineLowGeo,leafMat(),cap,true);
+  LAND_MESH.pineHigh=landMesh(pineHighGeo,leafMat(),cap,false);
+  LAND_MESH.round=landMesh(roundGeo,leafMat(),cap,true);
+  LAND_MESH.stump=landMesh(stumpGeo,mat(0xffffff,{map:TEX.bark,rough:1,flat:true}),cap,false);
+  LAND_MESH.log=landMesh(logGeo,mat(0xffffff,{map:TEX.bark,rough:1,flat:true}),cap,false);
+  LAND_MESH.bush=landMesh(bushGeo,leafMat(),LAND_BUSHES.length,false);
+  LAND_MESH.berryDot=landMesh(new THREE.SphereGeometry(0.05,7,6),
+    mat(0x8a3430,{rough:0.55}),LAND_BUSHES.length*3,false);
+  LAND_MESH.earth=landMesh(irregularDiscGeo(0.98,4.7,20),
+    mat(0x8a6f4a,{map:TEX.dirt,rough:1,transparent:true,opacity:0.62}),900,false);
+  LAND_MESH.earth.receiveShadow=true;
+  /* colori fissi di tronchi, ceppi, tronchi a terra */
+  LAND_TREES.forEach(function(t){
+    landColor.setHSL(0.07,0.32+((t.i*37)%10)/10*0.14,0.26+((t.i*53)%10)/10*0.1);
+    LAND_MESH.trunk.setColorAt(t.i,landColor);
+    LAND_MESH.log.setColorAt(t.i,landColor);
+    landColor.setHSL(0.08,0.3,0.4);
+    LAND_MESH.stump.setColorAt(t.i,landColor);
+  });
+  /* anello di pietre degli alberi sacri */
+  var sacred=LAND_TREES.filter(function(t){return t.sacred});
+  if(sacred.length){
+    var ringGeo=new THREE.TorusGeometry(0.62,0.09,6,14);
+    ringGeo.rotateX(Math.PI/2);ringGeo.scale(1,0.55,1);
+    var ringMesh=landMesh(ringGeo,mat(0xa8895e,{map:TEX.stone,rough:1,flat:true}),sacred.length,true);
+    sacred.forEach(function(t,k){
+      landDummy.position.set(t.x,t.y+0.03,t.z);
+      landDummy.rotation.order="YXZ";landDummy.rotation.set(0,t.rot,0);
+      var s=t.base*treeGrowthScale(t.age);
+      landDummy.scale.set(s,s,s);landDummy.updateMatrix();
+      ringMesh.setMatrixAt(k,landDummy.matrix);
+    });
+    ringMesh.instanceMatrix.needsUpdate=true;
+    LAND_MESH.sacredRing=ringMesh;
   }
-  var trunkMat=mat(0xffffff,{map:TEX.bark,rough:1,flat:true});
-  treeField(trunkGeo,trunkMat,pineSpots.concat(roundSpots),0.85,1.55,function(c){
-    c.setHSL(0.07,rand(0.3,0.45),rand(0.24,0.36));
-  },false);
-  treeField(pineLowGeo,mat(0xffffff,{map:TEX.leaf,rough:0.98,flat:true}),pineSpots,0.75,1.35,function(c){
-    c.setHSL(rand(0.26,0.34),rand(0.3,0.45),rand(0.16,0.27));
-  },true);
-  treeField(pineHighGeo,mat(0xffffff,{map:TEX.leaf,rough:0.98,flat:true}),pineSpots,0.75,1.35,function(c){
-    c.setHSL(rand(0.26,0.34),rand(0.3,0.45),rand(0.2,0.31));
-  },true);
-  treeField(roundGeo,mat(0xffffff,{map:TEX.leaf,rough:0.97,flat:true}),roundSpots,0.62,1.08,function(c,p){
-    if(p[2]==="B3"&&Math.random()<0.3)c.setHSL(0.1,0.45,rand(0.3,0.4));
-    else c.setHSL(rand(0.2,0.3),rand(0.32,0.48),rand(0.22,0.34));
-  },true);
-  treeField(bushGeo,mat(0xffffff,{map:TEX.leaf,rough:0.97,flat:true}),bushSpots,0.8,1.5,function(c){
-    c.setHSL(rand(0.24,0.33),rand(0.34,0.5),rand(0.18,0.3));
-  },true);
-  /* bacche rosse sui cespugli di A3 e A2 */
-  var berryGeo=new THREE.SphereGeometry(0.05,7,6);
-  makeField(berryGeo,mat(0xffffff,{rough:0.55}),420,function(d,c){
-    var p=pick(bushSpots),a=rand(0,6.28),rr=rand(0.3,0.62)*(p._s||1);
-    var bx=p[0]+Math.cos(a)*rr,bz=p[1]+Math.sin(a)*rr*0.9;
-    d.position.set(bx,terrainHeight(p[0],p[1])+rand(0.25,0.75)*(p._s||1),bz);
-    d.rotation.set(0,0,0);d.scale.setScalar(rand(0.8,1.3));
-    c.setHex(pick([0x8a3430,0xa63d2e,0x6e2a3a]));
-    return true;
-  },false);
+  LAND_MESH.earth.count=0;
+  ["trunk","pineLow","pineHigh","round","stump","log"].forEach(function(k){
+    if(LAND_MESH[k])LAND_MESH[k].count=LAND_EXTRA_START;
+  });
+  refreshAllLandVisuals();
 }
+/* ---- protezione e soppressione della ricrescita ---- */
+function landOccupiedList(){
+  var out=[];
+  placed.forEach(function(p,i){
+    if(!p)return;
+    var lp=lotPos(i);
+    out.push({x:lp.x,z:lp.z,type:p.type,lot:i,built:true});
+  });
+  if(state&&state.projects)state.projects.forEach(function(pr){
+    if(CARDS[pr.type]&&CARDS[pr.type].tool)return;
+    var lp=lotPos(pr.lot);
+    out.push({x:lp.x,z:lp.z,type:pr.type,lot:pr.lot,built:false});
+  });
+  return out;
+}
+function landSuppressRadius(type){
+  if(LAND_EXEMPT[type])return 0;
+  if(type==="campoGrano"||type==="orto"||type==="campo")return 1.35;
+  if(type==="sentiero"||type==="strada"||type==="stradaCarri")return 0.9;
+  return 1.18;
+}
+function landProtectedAt(x,z){
+  for(var i=0;i<HERO_TREES.length;i++)
+    if(Math.hypot(x-HERO_TREES[i].x,z-HERO_TREES[i].z)<2.1)return true;
+  for(var j=0;j<LAND_OCCUPIED.length;j++){
+    var o=LAND_OCCUPIED[j];
+    if(LAND_EXEMPT[o.type]&&Math.hypot(x-o.x,z-o.z)<2.3)return true;
+  }
+  return false;
+}
+function treeProtected(t){
+  return t.sacred||landProtectedAt(t.x,t.z);
+}
+function refreshLandSuppression(instant){
+  LAND_OCCUPIED=landOccupiedList();
+  LAND_TREES.forEach(function(t){
+    if(t.state==="gone")return;
+    var sup=false,supBuilt=false;
+    for(var j=0;j<LAND_OCCUPIED.length;j++){
+      var o=LAND_OCCUPIED[j],r=landSuppressRadius(o.type);
+      if(r&&Math.hypot(t.x-o.x,t.z-o.z)<r){sup=true;if(o.built)supBuilt=true}
+    }
+    var was=t.suppress;t.suppress=sup;
+    if(supBuilt&&instant&&t.state!=="gone"&&!treeProtected(t)){
+      /* edificio già lì (salvataggio vecchio o spostamento):
+         la radura esiste già, l'albero non ricresce lì */
+      t.state="gone";t.wood=0;t.claimedBy=null;updateTreeVisual(t);
+    }else if(sup!==was&&t.state==="ceppo"){
+      /* ceppo in radura: resta, ma non ributta finché c'è la città */
+    }
+  });
+  LAND_BUSHES.forEach(function(b){
+    var sup=false,supBuilt=false;
+    for(var j=0;j<LAND_OCCUPIED.length;j++){
+      var o=LAND_OCCUPIED[j],r=landSuppressRadius(o.type);
+      if(r&&Math.hypot(b.x-o.x,b.z-o.z)<r){sup=true;if(o.built)supBuilt=true}
+    }
+    b.suppress=sup;
+    if(supBuilt&&instant&&b.state==="vivo"){
+      b.state="tagliato";b.t=0;updateBushVisual(b);
+    }
+  });
+  refreshEarthVisuals();
+}
+function refreshEarthVisuals(){
+  if(!LAND_MESH.earth)return;
+  var seen={},slot=0;
+  LAND_OCCUPIED.forEach(function(o){
+    if(LAND_EXEMPT[o.type]||seen[o.lot]||slot>=900)return;
+    seen[o.lot]=1;
+    landDummy.position.set(o.x,terrainHeight(o.x,o.z)+0.035,o.z);
+    landDummy.rotation.order="YXZ";
+    landDummy.rotation.set(0,(o.lot%7)*0.9,0);
+    landDummy.scale.set(1.12,1,1.12);landDummy.updateMatrix();
+    LAND_MESH.earth.setMatrixAt(slot,landDummy.matrix);
+    markInstance(LAND_MESH.earth,slot);slot++;
+  });
+  LAND_MESH.earth.count=slot; /* solo le radure vere, niente istanze vuote */
+  LAND_EARTH=seen;
+}
+/* ---- radura del cantiere ---- */
+function clearingTreesFor(lot,type){
+  if(!type||LAND_EXEMPT[type]||(CARDS[type]&&CARDS[type].tool))return [];
+  var p=lotPos(lot),r=landSuppressRadius(type)||1.18;
+  return LAND_TREES.filter(function(t){
+    return t.state!=="gone"&&!treeProtected(t)&&
+      Math.hypot(t.x-p.x,t.z-p.z)<r;
+  });
+}
+function clearingBushesFor(lot,type){
+  if(!type||LAND_EXEMPT[type]||(CARDS[type]&&CARDS[type].tool))return [];
+  var p=lotPos(lot),r=landSuppressRadius(type)||1.18;
+  return LAND_BUSHES.filter(function(b){
+    return b.state==="vivo"&&Math.hypot(b.x-p.x,b.z-p.z)<r;
+  });
+}
+function projectClearing(pr){
+  if(!pr||(CARDS[pr.type]&&CARDS[pr.type].tool))return null;
+  if(!pr.clearing){
+    var trees=clearingTreesFor(pr.lot,pr.type);
+    var bushes=clearingBushesFor(pr.lot,pr.type);
+    pr.clearing={total:trees.length+bushes.length,leveled:trees.length+bushes.length===0};
+  }
+  return pr.clearing;
+}
+function clearingRemaining(pr){
+  var trees=clearingTreesFor(pr.lot,pr.type);
+  var bushes=clearingBushesFor(pr.lot,pr.type);
+  return {trees:trees,bushes:bushes,count:trees.length+bushes.length};
+}
+function clearingDone(pr){
+  var c=projectClearing(pr);
+  if(!c)return true;
+  return c.leveled&&clearingRemaining(pr).count===0;
+}
+/* ---- scelta dell'albero / della cava ---- */
+function woodCarryCap(h,forStock){
+  var cap=forStock?((state.tools.cesta||state.tools.ascia||state.tools.corda)?2:1)
+    :((state.tools.cesta||state.tools.corda)?2:1);
+  cap+=(state.tools.slitta?1:0)+(state.tools.carro?(forStock?2:1):0)
+    +(countType("cavalli")?1:0);
+  if(skillLevel(h.profile.skills.boscaiolo||0)>=3)cap+=1;
+  return cap;
+}
+function chooseWoodTarget(h,dest){
+  var p=h.g.position,bs=-1e9,best=null;
+  var distW=hasTrait(h,"prudente")?1.25:hasTrait(h,"curioso")?0.72:
+    hasTrait(h,"coraggioso")?0.85:1;
+  var skill=skillLevel(h.profile.skills.boscaiolo||0);
+  LAND_TREES.forEach(function(t){
+    if(t.state==="gone"||t.state==="ceppo")return;
+    if(t.claimedBy&&t.claimedBy!==h.id)return;
+    if(treeProtected(t))return;
+    if(t.state==="vivo"&&t.age<0.3)return; /* le piantine si lasciano crescere */
+    var dH=Math.hypot(t.x-p.x,t.z-p.z);
+    var dD=dest?Math.hypot(t.x-dest.x,t.z-dest.z):dH;
+    var score=-(dH*distW+dD*0.55)+placeAffinity(h,ZONES[t.zone].name)*0.3
+      +rand(0,2.5);
+    if(t.state==="tronco")score+=14+t.wood*2; /* prima il tronco già a terra */
+    else{
+      score+=treeYieldFor(t.species,t.age,skill)*1.7+t.age*4;
+      if(t.age<0.45)score-=9; /* giovane: solo se non c'è di meglio */
+      if(t.zone==="B2")score-=7; /* ombra del villaggio: si conserva */
+      if(skill>=2&&t.age>=0.82)score+=2.5; /* il boscaiolo sceglie il vecchio */
+    }
+    if(score>bs){bs=score;best=t}
+  });
+  return best;
+}
+function chooseStoneTarget(h,dest){
+  var p=h.g.position,bs=-1e9,best=null;
+  HERO_ROCKS.forEach(function(r,i){
+    var dH=Math.hypot(r.x-p.x,r.z-p.z);
+    var dD=dest?Math.hypot(r.x-dest.x,r.z-dest.z):dH;
+    var score=-(dH+dD*0.5)+(r.amount==null?1:r.amount)*9+rand(0,2);
+    if(score>bs){bs=score;best={rock:r,index:i}}
+  });
+  return best;
+}
+function standPointFor(h,tx,tz,dest){
+  var ax=dest?dest.x:h.g.position.x,az=dest?dest.z:h.g.position.z;
+  var dx=ax-tx,dz=az-tz,d=Math.hypot(dx,dz)||1;
+  return {x:tx+dx/d*0.98,z:tz+dz/d*0.98};
+}
+function startWoodGather(h,dest,next,activity){
+  var t=chooseWoodTarget(h,dest);
+  if(t){
+    t.claimedBy=h.id;h.chopTree=t.i;
+    var sp=standPointFor(h,t.x,t.z,dest);
+    next.tree=t.i;next.sx=t.x;next.sz=t.z;
+    var what=t.state==="tronco"?"il tronco di "+LAND_SPECIES[t.species].name+" già a terra"
+      :"un "+LAND_SPECIES[t.species].name+" "+landStage(t.age).label;
+    goTo(h,sp.x,sp.z,next,activity+" ("+what+" in "+ZONES[t.zone].name+")");
+    return true;
+  }
+  /* bosco esaurito: rami caduti ai piedi degli alberi madre, mai bloccati */
+  var w=preferredSpot(WOOD_SPOTS,h);
+  h.chopTree=null;next.tree=null;next.mother=true;next.sx=w[0];next.sz=w[1];
+  goTo(h,w[0]*0.93+0.6,w[1]*0.93+0.6,next,
+    activity+" (rami caduti ai piedi di un albero madre)");
+  landDiaryOnce("mother","Il bosco maturo è lontano: raccolgono rami caduti ai piedi degli alberi madre, che restano in piedi a dare semi.");
+  return true;
+}
+function startStoneGather(h,dest,next,activity){
+  var c=chooseStoneTarget(h,dest);
+  if(c){
+    h.quarryRock=c.index;
+    next.rock=c.index;next.sx=c.rock.x;next.sz=c.rock.z;
+    var sp=standPointFor(h,c.rock.x,c.rock.z,dest);
+    goTo(h,sp.x,sp.z,next,activity+" (cava in "+zoneNameAt(c.rock.x,c.rock.z)+")");
+    return true;
+  }
+  var s=preferredSpot(STONE_SPOTS,h);
+  next.sx=s[0];next.sz=s[1];
+  goTo(h,s[0],s[1],next,activity);
+  return true;
+}
+function releaseLandClaims(h){
+  LAND_TREES.forEach(function(t){if(t.claimedBy===h.id)t.claimedBy=null});
+  h.chopTree=null;h.quarryRock=null;
+}
+function chopDuration(h,t){
+  var skill=skillLevel(h.profile.skills.boscaiolo||0);
+  var base;
+  if(!t)base=2.6; /* rami caduti */
+  else if(t.state==="tronco")base=0.95;
+  else base=1.7+t.age*2.6+(t.species==="quercia"?0.5:0);
+  var tool=state.tools.asciaBronzo?0.4:state.tools.ascia?0.58:1;
+  return base*tool*(1-0.06*skill);
+}
+function fellTree(t,h){
+  if(t.state!=="vivo")return 0;
+  var skill=h?skillLevel(h.profile.skills.boscaiolo||0):0;
+  t.yieldTotal=treeYieldFor(t.species,t.age,skill);
+  if(skill>=3&&Math.random()<0.4)t.yieldTotal+=1;
+  t.wood=t.yieldTotal;
+  t.state="tronco";t.stumpT=0;
+  /* cade lontano da chi taglia e dalle case, verso il bosco */
+  var away=h?Math.atan2(t.x-h.g.position.x,t.z-h.g.position.z):rand(0,6.28);
+  t.fallDir=away+rand(-0.45,0.45);
+  LAND_ANIMS.push({tree:t,t:0,dur:REDUCED?0.35:1.65,thudded:false});
+  if(state&&state.land){
+    state.land.stats.felled++;
+    if(state.land.stats.felled===1){
+      diaryAdd((h?h.def.name:"Gli abitanti")+" abbatte il primo albero vero: un "+
+        LAND_SPECIES[t.species].name+" "+landStage(t.age).label+" in "+ZONES[t.zone].name+
+        ". Resta il ceppo, e il tronco darà legna per più viaggi. Gli alberi madre e quelli sacri restano in piedi.");
+      toast("Primo albero abbattuto: il bosco è vivo, i ceppi ributteranno.",5600);
+    }
+  }
+  if(h){
+    gainSkill(h,"boscaiolo",2.6);
+    remember(h,"bosco","l'albero abbattuto in "+ZONES[t.zone].name,3,{zone:ZONES[t.zone].name});
+  }
+  depositWear(t.x,t.z,0.16,0.9);
+  burst(t.x,t.y+1.6*treeGrowthScale(t.age),t.z,0x7a9a58,16,1.2,0.9,0.16,1.1);
+  if(typeof SFX!=="undefined"&&SFX.treeFall)SFX.treeFall(t);
+  updateTreeVisual(t,0.02);
+  return t.yieldTotal;
+}
+function takeWoodFromTree(t,h,cap){
+  if(!t)return 0;
+  if(t.state==="vivo")fellTree(t,h);
+  if(t.state!=="tronco")return 0;
+  var amt=Math.min(cap,t.wood);
+  t.wood-=amt;
+  if(t.wood<=0){
+    t.state="ceppo";t.stumpT=0;t.wood=0;
+    if(h&&Math.random()<0.3)say(h,pick([
+      "Ceppo pulito: da qui ributterà.","Il tronco è finito, il ceppo resta.",
+      "Legna presa tutta, senza sprechi."]),2.8);
+  }
+  t.claimedBy=null;
+  updateTreeVisual(t);
+  return amt;
+}
+function uprootTree(t,h){
+  if(t.state==="vivo")fellTree(t,h);
+  var wood=t.state==="tronco"?t.wood:0;
+  t.state="gone";t.wood=0;t.claimedBy=null;
+  if(state&&state.land)state.land.stats.uprooted++;
+  if(h)gainSkill(h,"boscaiolo",1.4);
+  depositWear(t.x,t.z,0.3,1.05);
+  burst(t.x,t.y+0.35,t.z,0x8a6f4a,14,1.0,0.8,0.15,1.6);
+  updateTreeVisual(t);
+  return wood;
+}
+function quarryStone(h,idx){
+  var r=HERO_ROCKS[idx];
+  if(!r)return;
+  r.amount=clamp((r.amount==null?1:r.amount)-0.075,0,1);
+  updateRockVisual(r);
+  burst(r.x,terrainHeight(r.x,r.z)+0.7,r.z,0xb8c2cc,9,0.9,0.65,0.13,1.8);
+  if(r.amount<0.18)
+    landDiaryOnce("quarryLow","Una cava è quasi consumata: resta ghiaia chiara e la roccia si riformerà lentissima. Le altre cave portano il carico.");
+}
+function landDiaryOnce(key,text){
+  if(!state||!state.land)return;
+  if(state.land.flags[key])return;
+  state.land.flags[key]=1;
+  diaryAdd(text);
+}
+/* ---- piantare e semi ---- */
+function saplingSpotValid(x,z){
+  if(!inWorld(x,z)||!clearOfWater(x,z))return false;
+  if(terrainTile(tileXAt(x),tileYAt(z))==="N")return false;
+  if(inNucleusClearing(x,z,1.6))return false;
+  if(pathTile(tileXAt(x),tileYAt(z))==="p")return false;
+  if(wearAt(x,z)>0.42)return false; /* non sul sentiero battuto */
+  for(var i=0;i<LAND_TREES.length;i++){
+    var t=LAND_TREES[i];
+    if(t.state!=="gone"&&Math.hypot(t.x-x,t.z-z)<1.05)return false;
+  }
+  for(var j=0;j<LAND_OCCUPIED.length;j++){
+    var o=LAND_OCCUPIED[j];
+    if(Math.hypot(o.x-x,o.z-z)<(LAND_EXEMPT[o.type]?0.7:1.7))return false;
+  }
+  return true;
+}
+function plantSaplingAt(x,z,species,byHuman,silent){
+  var slot=null;
+  for(var i=LAND_EXTRA_START;i<LAND_TREES.length;i++)
+    if(LAND_TREES[i].state==="gone"){slot=LAND_TREES[i];break}
+  if(!slot)return null;
+  var zone=territoryTile(tileXAt(x),tileYAt(z));
+  slot.x=x;slot.z=z;slot.y=terrainHeight(x,z);slot.zone=zone;
+  slot.species=species||(zone==="C2"||zone==="C3"?"salice":zone==="A1"||zone==="B1"?"pino":"quercia");
+  slot.round=LAND_SPECIES[slot.species].round;
+  slot.age=0.07;slot.age0=0.07;slot.base=slot.species==="pino"?rand(1.0,1.45):rand(0.9,1.25);
+  slot.rot=rand(0,6.28);slot.tilt=rand(-0.03,0.03);
+  slot.sx=rand(0.9,1.1);slot.sz=rand(0.9,1.1);
+  slot.hue=slot.species==="pino"?rand(0.26,0.34):slot.species==="salice"?rand(0.19,0.25):rand(0.2,0.3);
+  slot.sat=rand(0.36,0.5);slot.li=rand(0.24,0.34);
+  slot.state="vivo";slot.wood=0;slot.yieldTotal=0;slot.stumpT=0;
+  slot.claimedBy=null;slot.sacred=false;slot.planted=!!byHuman;slot.suppress=false;
+  if(state&&state.land&&!silent){
+    if(byHuman)state.land.stats.planted++;else state.land.stats.seeds++;
+  }
+  ["trunk","pineLow","pineHigh","round","stump","log"].forEach(function(k){
+    if(LAND_MESH[k]&&LAND_MESH[k].count<slot.i+1)LAND_MESH[k].count=slot.i+1;
+  });
+  updateTreeVisual(slot);
+  return slot;
+}
+function forestStats(){
+  var mature=0,young=0,saplings=0,stumps=0,logs=0,near=0,nearYoung=0;
+  var anchor=firePos()||{x:0,z:0};
+  LAND_TREES.forEach(function(t){
+    if(t.state==="vivo"){
+      if(t.age>=0.45)mature++;
+      else if(t.age>=0.18)young++;else saplings++;
+      var d=Math.hypot(t.x-anchor.x,t.z-anchor.z);
+      if(d<23&&t.age>=0.45)near++;
+      if(d<23&&t.age<0.45)nearYoung++;
+    }else if(t.state==="ceppo")stumps++;
+    else if(t.state==="tronco")logs++;
+  });
+  return {mature:mature,young:young,saplings:saplings,stumps:stumps,
+    logs:logs,near:near,nearYoung:nearYoung};
+}
+function nearestMatureDist(){
+  var anchor=firePos()||{x:0,z:0},bd=1e9;
+  LAND_TREES.forEach(function(t){
+    if(t.state==="vivo"&&t.age>=0.45&&!treeProtected(t)){
+      var d=Math.hypot(t.x-anchor.x,t.z-anchor.z);
+      if(d<bd)bd=d;
+    }
+  });
+  return bd===1e9?null:bd;
+}
+/* ---- tick del paesaggio ---- */
+function updateLandAnims(dt){
+  for(var i=LAND_ANIMS.length-1;i>=0;i--){
+    var a=LAND_ANIMS[i],t=a.tree;
+    a.t+=dt/a.dur;
+    var k=Math.min(1,a.t);
+    var ang=(k*k*(0.55+0.45*k))*1.42; /* accelera cadendo */
+    if(k>=0.82&&!a.thudded){
+      a.thudded=true;
+      burst(t.x+Math.sin(t.fallDir)*1.6,t.y+0.3,t.z+Math.cos(t.fallDir)*1.6,
+        0xa8895e,18,1.4,0.85,0.17,1.5);
+      depositWear(t.x+Math.sin(t.fallDir)*1.4,t.z+Math.cos(t.fallDir)*1.4,0.12,1.1);
+      if(typeof SFX!=="undefined"&&SFX.thud)SFX.thud();
+    }
+    if(k>=1){
+      LAND_ANIMS.splice(i,1);
+      updateTreeVisual(t);
+    }else updateTreeVisual(t,ang);
+  }
+}
+function landTick(dt){
+  if(!state||!state.land||dt<=0||!LAND_TREES.length)return;
+  var season=state.season;
+  if(state.land.plantCooldown>0)state.land.plantCooldown-=dt;
+  /* crescita e ricrescita dei ceppi, a lotti per restare leggeri */
+  landTickT-=dt;
+  var batch=landTickT<=0;
+  if(batch)landTickT=2.4;
+  var sproutAfter=stumpSproutAfter(season);
+  var n=LAND_TREES.length;
+  for(var k=0;k<n;k++){
+    var t=LAND_TREES[k];
+    if(t.state==="vivo"&&t.age<1.08){
+      var before=t.age;
+      t.age=growthStep(t.age,season,dt);
+      if(batch&&Math.abs(treeGrowthScale(t.age)-treeGrowthScale(before))>0.0001){
+        /* aggiorna solo una fetta per tick: la crescita è lenta */
+        if((k+landBatchI)%7===0)updateTreeVisual(t);
+      }
+      if(t.planted&&landStage(before).id!==landStage(t.age).id){
+        var st=landStage(t.age);
+        if(st.id==="giovane"||st.id==="adulto"){
+          diaryAdd("Una piantina piantata dagli abitanti in "+ZONES[t.zone].name+
+            " è diventata "+st.label+": il bosco gestito cresce con la cittadina.");
+          t.planted=false; /* raccontato una volta */
+        }
+      }
+    }else if(t.state==="ceppo"&&!t.suppress){
+      t.stumpT+=dt*([1,1,0.8,0.35][season]||1);
+      if(t.stumpT>=sproutAfter){
+        t.state="vivo";t.age=0.07;t.stumpT=0;t.planted=false;
+        updateTreeVisual(t);
+        burst(t.x,t.y+0.45,t.z,0x9ab86a,8,0.7,0.8,0.12,0.9);
+        landDiaryOnce("sprout","Da un ceppo in "+ZONES[t.zone].name+
+          " è spuntata una piantina: il bosco si riprende, piano, se gli si lascia tempo.");
+      }
+    }
+  }
+  if(batch)landBatchI++;
+  /* cespugli tagliati: ricrescono dove la città non li sopprime */
+  LAND_BUSHES.forEach(function(b){
+    if(b.state==="tagliato"&&!b.suppress){
+      b.t+=dt*([1,1,0.85,0.4][season]||1);
+      if(b.t>300){b.state="vivo";b.grow=0.25;b.t=0;updateBushVisual(b)}
+    }else if(b.state==="vivo"&&b.grow<1){
+      b.grow=Math.min(1,b.grow+dt/240);
+      if(batch)updateBushVisual(b);
+    }
+  });
+  /* cave: ricarica lentissima */
+  HERO_ROCKS.forEach(function(r){
+    if(r.amount!=null&&r.amount<1){
+      r.amount=Math.min(1,r.amount+dt/1500);
+      if(batch)updateRockVisual(r);
+    }
+  });
+  /* pioggia di semi dagli alberi maturi e dagli alberi madre */
+  landSeedT-=dt;
+  if(landSeedT<=0){
+    landSeedT=rand(26,44);
+    var seasonK=[1,0.55,1.25,0.05][season]||0.5;
+    if(Math.random()<seasonK&&bothPlaced()){
+      var parents=LAND_TREES.filter(function(t){
+        return t.state==="vivo"&&t.age>=0.55;
+      });
+      if(parents.length){
+        var par=pick(parents);
+        for(var tries=0;tries<7;tries++){
+          var a=rand(0,6.28),d=rand(1.7,3.6);
+          var x=par.x+Math.cos(a)*d,z=par.z+Math.sin(a)*d;
+          if(saplingSpotValid(x,z)){
+            plantSaplingAt(x,z,par.species,false);
+            break;
+          }
+        }
+      }
+    }
+  }
+  /* salute del bosco vicino: diario morbido, una volta al giorno */
+  landHealthT-=dt;
+  if(landHealthT<=0){
+    landHealthT=14;
+    LAND_STATS_CACHE=forestStats();
+    var fs=LAND_STATS_CACHE;
+    if(bothPlaced()&&state.land.stats.felled>=5){
+      if(fs.near<16&&state.land.thinDay!==state.time.day){
+        state.land.thinDay=state.time.day;
+        diaryAdd("Il bosco vicino a casa si è diradato ("+fs.near+
+          " alberi maturi nei dintorni): per la legna si cammina un po' più lontano. "+
+          fs.saplings+" piantine e "+fs.stumps+" ceppi stanno già ricrescendo.");
+      }else if(fs.near>=30&&state.land.flags.thinOnce&&state.land.richDay!==state.time.day){
+        state.land.richDay=state.time.day;
+        diaryAdd("Il bosco vicino a casa è tornato fitto: ceppi e piantine hanno fatto il loro lavoro, con calma.");
+      }
+      if(fs.near<16)state.land.flags.thinOnce=1;
+    }
+  }
+}
+/* ripiantare da soli: boscaiolo e raccoglitori, quando serve */
+function maybeReplant(h){
+  if(!state.land||state.land.plantCooldown>0||isNight())return false;
+  var skill=skillLevel(h.profile.skills.boscaiolo||0);
+  var keen=skill>=1||h.def.role==="Boscaiolo"||hasTrait(h,"raccoglitore");
+  if(!keen)return false;
+  var fs=LAND_STATS_CACHE||forestStats();
+  var need=fs.near<26||state.stocks.legno<3||state.land.stats.felled>state.land.stats.planted+8;
+  if(!need)return false;
+  if(HUMANS.some(function(o){return o.next&&o.next.action==="plant"}))return false;
+  var anchor=firePos()||{x:0,z:0};
+  for(var tries=0;tries<26;tries++){
+    var a=rand(0,6.28),d=rand(10.5,21);
+    var x=anchor.x+Math.cos(a)*d,z=anchor.z+Math.sin(a)*d;
+    if(!saplingSpotValid(x,z))continue;
+    var zone=territoryTile(tileXAt(x),tileYAt(z));
+    if(zone==="B3"||zone==="C1")continue; /* campi e cave restano liberi */
+    state.land.plantCooldown=95;
+    goTo(h,x+0.55,z+0.55,{action:"plant",x:x,z:z},
+      h.def.name+" va a piantare una piantina in "+ZONES[zone].name);
+    if(Math.random()<0.6)say(h,pick([
+      "Un albero tagliato, uno piantato.","Qui il bosco tornerà.",
+      "Piano piano, anche la foresta cresce."]),3);
+    return true;
+  }
+  return false;
+}
+/* ---- salvataggio / ripristino ---- */
+function encodeLand(){
+  var extra=[];
+  for(var i=LAND_EXTRA_START;i<LAND_TREES.length;i++){
+    var t=LAND_TREES[i];
+    if(t.state==="gone")continue;
+    extra.push({x:Math.round(t.x*100)/100,z:Math.round(t.z*100)/100,
+      sp:t.species,age:Math.round(t.age*100)/100,st:t.state,
+      wood:t.wood||0,planted:t.planted?1:0});
+  }
+  var bushCut=[];
+  LAND_BUSHES.forEach(function(b,i){if(b.state!=="vivo")bushCut.push(i)});
+  return {
+    v:1,
+    trees:encodeTreeStates(LAND_TREES.slice(0,LAND_EXTRA_START)),
+    extra:extra,
+    rocks:HERO_ROCKS.map(function(r){return Math.round((r.amount==null?1:r.amount)*100)/100}),
+    bushes:bushCut,
+    stats:state.land?state.land.stats:freshLand().stats,
+    flags:state.land?state.land.flags:{},
+    thinDay:state.land?state.land.thinDay:-1,
+    richDay:state.land?state.land.richDay:-1
+  };
+}
+function applyLandState(data){
+  /* foresta iniziale deterministica, poi le differenze salvate */
+  LAND_ANIMS=[];
+  LAND_TREES.forEach(function(t){
+    t.state=t.extra?"gone":"vivo";
+    t.age=t.age0;t.wood=0;t.yieldTotal=0;t.stumpT=0;
+    t.claimedBy=null;t.shake=0;t.suppress=false;
+    if(t.extra)t.planted=false;
+  });
+  LAND_BUSHES.forEach(function(b){
+    b.state="vivo";b.grow=1;b.t=0;b.suppress=false;
+  });
+  HERO_ROCKS.forEach(function(r){r.amount=1});
+  if(!state.land)state.land=freshLand();
+  if(data&&typeof data==="object"){
+    decodeTreeStates(data.trees,LAND_TREES);
+    (data.extra||[]).slice(0,260).forEach(function(e){
+      if(!e||typeof e.x!=="number"||typeof e.z!=="number")return;
+      var slot=plantSaplingAt(e.x,e.z,LAND_SPECIES[e.sp]?e.sp:"quercia",!!e.planted,true);
+      if(!slot)return;
+      slot.age=clamp(e.age||0.07,0.03,1.15);slot.age0=slot.age;
+      slot.state=["vivo","tronco","ceppo"].indexOf(e.st)>=0?e.st:"vivo";
+      slot.wood=slot.state==="tronco"?Math.max(1,e.wood||1):0;
+      slot.yieldTotal=slot.state==="tronco"?Math.max(slot.wood,treeYieldFor(slot.species,slot.age,0)):0;
+      slot.fallDir=rand(0,6.28);
+      updateTreeVisual(slot);
+    });
+    (data.rocks||[]).forEach(function(v,i){
+      if(HERO_ROCKS[i]&&typeof v==="number")HERO_ROCKS[i].amount=clamp(v,0,1);
+    });
+    (data.bushes||[]).forEach(function(i){
+      if(LAND_BUSHES[i]){LAND_BUSHES[i].state="tagliato";LAND_BUSHES[i].t=0}
+    });
+    if(data.stats)state.land.stats=Object.assign(freshLand().stats,data.stats);
+    if(data.flags)state.land.flags=data.flags;
+    state.land.thinDay=data.thinDay!=null?data.thinDay:-1;
+    state.land.richDay=data.richDay!=null?data.richDay:-1;
+  }
+  LAND_STATS_CACHE=null;
+  refreshLandSuppression(true);
+  if(state&&state.projects)state.projects.forEach(function(pr){
+    if(pr.stage==="costruzione"){
+      clearingTreesFor(pr.lot,pr.type).forEach(function(t){
+        t.state="gone";t.wood=0;t.claimedBy=null;
+      });
+      clearingBushesFor(pr.lot,pr.type).forEach(function(b){b.state="tagliato"});
+      if(pr.clearing)pr.clearing.leveled=true;
+    }
+  });
+  refreshAllLandVisuals();
+}
+function devLand(action){
+  if(action==="fell"){
+    var anchor=firePos()||{x:0,z:0},n=0;
+    LAND_TREES.slice().sort(function(a,b){
+      return Math.hypot(a.x-anchor.x,a.z-anchor.z)-Math.hypot(b.x-anchor.x,b.z-anchor.z);
+    }).forEach(function(t){
+      if(n<10&&t.state==="vivo"&&t.age>=0.45&&!treeProtected(t)){fellTree(t,null);n++}
+    });
+    return n+" alberi abbattuti vicino a casa";
+  }
+  if(action==="grow"){
+    LAND_TREES.forEach(function(t){
+      if(t.state==="vivo")t.age=Math.min(1.08,t.age+0.18);
+      if(t.state==="ceppo"&&!t.suppress){t.state="vivo";t.age=0.12;t.stumpT=0}
+    });
+    refreshAllLandVisuals();
+    return "ricrescita +2 giorni circa";
+  }
+  if(action==="plant"){
+    var anchor2=firePos()||{x:0,z:0},m=0;
+    for(var tries=0;tries<90&&m<12;tries++){
+      var a=rand(0,6.28),d=rand(10.5,20);
+      var x=anchor2.x+Math.cos(a)*d,z=anchor2.z+Math.sin(a)*d;
+      if(saplingSpotValid(x,z)&&plantSaplingAt(x,z,null,true))m++;
+    }
+    return m+" piantine piantate";
+  }
+  if(action==="reset"){applyLandState(null);return "foresta ripristinata"}
+  var fs=forestStats(),nd=nearestMatureDist();
+  return "maturi "+fs.mature+" · giovani "+fs.young+" · piantine "+fs.saplings+
+    " · ceppi "+fs.stumps+" · tronchi "+fs.logs+" · vicino a casa "+fs.near+
+    (nd!=null?" · legna matura a "+Math.round(nd):"");
+}
+
 /* piste e guadi della tavola: nessun cartello nel mondo, i nomi zona vivono in minimappa e diario */
 function buildPathsAndFords(){
   /* Niente dischi di sentiero pre-disegnati: le piste della tavola sono
@@ -5742,19 +6666,37 @@ function buildWorld(){
       x,terrainHeight(x,z)+0.02,z);
     tsh.castShadow=false;tsh.receiveShadow=false;
   }
+  /* alberi madre della tavola: protetti, danno semi e ombra;
+     la legna si prende dagli alberi veri intorno a loro */
   MAP_RESOURCES.Legno.forEach(function(pt){
     var c=tileCenter(pt[0],pt[1]),terr=territoryTile(pt[0],pt[1]);
-    var t=(terr==="A1"||terr==="A3"||terr==="B1")?makePine(1.3):makeRoundTree(1.2);
+    var t=(terr==="A1"||terr==="A3"||terr==="B1")?makePine(1.42):makeRoundTree(1.32);
     t.position.set(c.x,terrainHeight(c.x,c.z)-0.04,c.z);
     t.rotation.y=rand(0,Math.PI*2);
     decorRoot.add(t);heroShadow(c.x,c.z,1.1);
+    for(var ri2=0;ri2<7;ri2++){
+      var ra2=ri2/7*Math.PI*2;
+      rock(decorRoot,rand(0.1,0.16),c.x+Math.cos(ra2)*0.78,
+        terrainHeight(c.x,c.z)+0.06,c.z+Math.sin(ra2)*0.78);
+    }
+    var band=addMesh(decorRoot,new THREE.TorusGeometry(0.24,0.045,7,16),
+      mat(0xa63d1e,{rough:.9}),c.x,terrainHeight(c.x,c.z)+0.72,c.z,Math.PI/2,0,0);
+    band.castShadow=false;
+    HERO_TREES.push({x:c.x,z:c.z,group:t});
   });
+  /* cave della tavola: si consumano, resta la ghiaia */
   MAP_RESOURCES.Pietra.forEach(function(pt){
     var c=tileCenter(pt[0],pt[1]),y=terrainHeight(c.x,c.z);
-    rock(decorRoot,0.62,c.x,y+0.24,c.z);
-    rock(decorRoot,0.42,c.x+0.55,y+0.14,c.z+0.3);
-    rock(decorRoot,0.34,c.x-0.5,y+0.1,c.z-0.25);
+    var g=new THREE.Group();g.position.set(c.x,y,c.z);decorRoot.add(g);
+    rock(g,0.62,0,0.24,0);
+    rock(g,0.42,0.55,0.14,0.3);
+    rock(g,0.34,-0.5,0.1,-0.25);
+    var gravel=addMesh(decorRoot,irregularDiscGeo(0.72,c.x*0.31+c.z*0.47,18),
+      mat(0xb8a888,{map:TEX.stone,rough:1,transparent:true,opacity:0.85}),
+      c.x,y+0.045,c.z);
+    gravel.castShadow=false;gravel.visible=false;
     heroShadow(c.x,c.z,0.95);
+    HERO_ROCKS.push({x:c.x,z:c.z,group:g,gravel:gravel,amount:1});
   });
   /* cespugli veri delle provviste: punti Cibo della tavola + cespugli
      naturali in A3/A2 e ai margini di C2; grappoli = maturazione */
@@ -7738,7 +8680,7 @@ var BUILDERS={fuoco:buildFuoco,tenda:buildTenda,totem:buildTotem,recinto:buildRe
  "canale","stalla","ponte","strada","tempio","mura","piazzaFuoco","consiglio"].forEach(function(id){
   BUILDERS[id]=(function(k){return function(){return buildGeneric(k)}})(id);
 });
-BUILDERS.granaio=buildMagazzino;BUILDERS.casaFango=buildCasa;
+BUILDERS.granaio=buildMagazzino;BUILDERS.bosco=buildForesta;BUILDERS.casaFango=buildCasa;
 BUILDERS.mercatino=buildMercato;BUILDERS.campoGrano=buildCampo;
 BUILDERS.apiario=buildApiario;BUILDERS.forno=buildForno;BUILDERS.mulino=buildMulino;
 /* Miniature su lotto. Punto di ingresso sul lato +Z. */
@@ -8270,7 +9212,7 @@ function handGear(h,work){
   if(work==="eat"&&n.action==="carryStock")return t.cesta?"cesta":t.coltello?"coltello":null;
   if(work)return null;
   if(p.newGear&&clockTime<p.showUntil)return p.newGear;
-  if(n.action==="chop"||n.action==="gatherStock"&&n.mat==="legno")return axe;
+  if(n.action==="chop"||n.action==="clearTree"||n.action==="gatherStock"&&n.mat==="legno")return axe;
   if(n.action==="build")return t.martello?"martello":null;
   if(n.action==="pickStone"||n.action==="gatherStock"||n.action==="stockPickup")return t.cesta?"cesta":null;
   if(isNight()&&t.torcia&&h.mode==="walk")return "torcia";
@@ -9113,7 +10055,7 @@ var AGE_START={ugo:26,lia:24,bram:47,rurik:31,sella:29,tam:68,nia:6};
    tratti, routine e desideri — mai assegnata dal giocatore. */
 var SKILL_NAMES={raccolta:"Raccolta",caccia:"Caccia",pesca:"Pesca",
   agricoltura:"Agricoltura",costruzione:"Costruzione",
-  artigianato:"Artigianato · Banco",cucina:"Cucina"};
+  artigianato:"Artigianato · Banco",cucina:"Cucina",boscaiolo:"Boscaiolo"};
 var SKILL_KEYS=Object.keys(SKILL_NAMES);
 var SKILL_XP=[0,12,32,65,115,180]; /* soglie XP livelli 0..5 */
 var SKILL_TITLES=["Novizio","Pratico","Abile","Esperto","Maestro","Maestro"];
@@ -9410,6 +10352,8 @@ function learnMult(h,skill){
   if(skill==="costruzione"&&hasTrait(h,"laborioso"))v*=1.12;
   if(skill==="cucina"&&hasTrait(h,"goloso"))v*=1.25;
   if(skill==="cucina"&&hasTrait(h,"generoso"))v*=1.12;
+  if(skill==="boscaiolo"&&hasTrait(h,"raccoglitore"))v*=1.3;
+  if(skill==="boscaiolo"&&hasTrait(h,"laborioso"))v*=1.18;
   return v;
 }
 function preferredSpot(spots,h){
@@ -9493,7 +10437,7 @@ function mindTick(dt){
   /* si impara guardando: chi è vicino a uno specialista al lavoro
      assorbe il mestiere, piano e senza messaggi */
   var workSkill={huntAim:"caccia",huntWait:"caccia",fishWait:"pesca",fishReel:"pesca",
-    eat:"raccolta",chop:"raccolta",pick:"raccolta",build:"costruzione",tend:"agricoltura"};
+    eat:"raccolta",chop:"boscaiolo",pick:"raccolta",build:"costruzione",tend:"agricoltura"};
   HUMANS.forEach(function(h){
     if(h.mode==="work")return;
     var p=h.g.position;
@@ -10580,7 +11524,7 @@ function urgentNeed(h){
 }
 function satisfyNeed(h,need){
   var p=h.g.position;
-  clearHuntFish(h);
+  clearHuntFish(h);releaseLandClaims(h);
   if(h.stockReserved){addStock(h.stockReserved,1);h.stockReserved=null}
   h.projectId=null;h.gatherMat=null;
   if(need==="fame"){
@@ -10996,6 +11940,12 @@ function applyQualityExtras(){
     if(mesh===grassInstances)return; /* l'erba ha la sua scala nel loop fps */
     mesh.count=Math.max(8,Math.floor(mesh.userData.fullCount*keep));
   });
+  /* bosco vivo: mai diradato (logica e vista devono coincidere),
+     ma a qualita' bassa le chiome smettono di proiettare ombra */
+  if(typeof LAND_MESH!=="undefined"){
+    if(LAND_MESH.pineLow)LAND_MESH.pineLow.castShadow=qualityLevel<2;
+    if(LAND_MESH.round)LAND_MESH.round.castShadow=qualityLevel<2;
+  }
 }
 /* ============================================================
    TRAPPOLE PASSIVE + TICK PROVVISTE
@@ -11296,6 +12246,9 @@ function decideIdle(h){
         :" si stira e respira l'aria della valle"));
     return;
   }
+  /* bosco gestito: chi sa farlo ripianta quando il bosco vicino
+     si dirada o la legna scarseggia, senza ordini */
+  if(!isNight()&&bothPlaced()&&Math.random()<0.5&&maybeReplant(h))return;
   /* Scorte: una persona alla volta rifornisce il deposito, con la
      voglia di lavorare che dipende da tratti, umore e ora del giorno. */
   var dep=buildingPos("deposito");
@@ -11312,12 +12265,10 @@ function decideIdle(h){
     if(bestMat){
       h.gatherMat=bestMat;
       if(bestMat==="legno"){
-        var w=preferredSpot(WOOD_SPOTS,h);
-        goTo(h,w[0]*0.93,w[1]*0.93,{action:"gatherStock",mat:bestMat,sx:w[0],sz:w[1]},
+        startWoodGather(h,dep,{action:"gatherStock",mat:bestMat},
           h.def.name+" raccoglie legno per il deposito");
       }else if(bestMat==="pietra"){
-        var st=preferredSpot(STONE_SPOTS,h);
-        goTo(h,st[0],st[1],{action:"gatherStock",mat:bestMat,sx:st[0],sz:st[1]},
+        startStoneGather(h,dep,{action:"gatherStock",mat:bestMat},
           h.def.name+" cerca pietre per il deposito");
       }else{
         var rac=buildingPos("raccolta"),ort=buildingPos("orto");
@@ -11457,15 +12408,22 @@ function onArrive(h){
   }else if(n.action==="gatherStock"){
     h.faceX=n.sx;h.faceZ=n.sz;
     h.gatherNode=(n.node!=null?n.node:null);h.gatherKind=n.srcKind||null;
+    h.chopTree=n.tree!=null?n.tree:null;h.quarryRock=n.rock!=null?n.rock:null;
     var ripeNow=h.gatherNode!=null?state.food.bushes[h.gatherNode].ripe:0.8;
-    var gatherSec=(n.mat==="legno"?(state.tools.asciaBronzo?0.7:state.tools.ascia?1.1:2.0)
+    var gatherTree=n.tree!=null?LAND_TREES[n.tree]:null;
+    var gatherSec=(n.mat==="legno"?chopDuration(h,gatherTree)
       :(n.mat==="pietra"?(state.tools.martello?1.5:2.1)
       :(countType("raccolta")||countType("orto")||state.tools.coltello||h.id==="sella"?1.6:2.6)))
-      *(1-0.06*skillLevel(h.profile.skills.raccolta))*(n.mat==="cibo"&&hasUtil("lame")?0.82:1)
+      *(n.mat==="legno"?1:(1-0.06*skillLevel(h.profile.skills.raccolta)))
+      *(n.mat==="cibo"&&hasUtil("lame")?0.82:1)
       *(n.mat==="cibo"&&h.gatherNode!=null?(1.35-ripeNow*0.55):1);
     startWork(h,n.mat==="legno"?"chop":(n.mat==="pietra"?"pick":"eat"),gatherSec,
-      {action:"carryStock",mat:n.mat},
-      h.def.name+" "+(n.mat==="legno"?"taglia legno per le scorte":(n.mat==="pietra"?"raccoglie pietre per le scorte":"raccoglie cibo per le scorte")));
+      {action:"carryStock",mat:n.mat,tree:n.tree,rock:n.rock,mother:!!n.mother},
+      h.def.name+" "+(n.mat==="legno"
+        ?(gatherTree&&gatherTree.state==="tronco"?"spezza il tronco a terra per le scorte"
+          :gatherTree?"abbatte un "+LAND_SPECIES[gatherTree.species].name+" per le scorte"
+          :"raccoglie rami caduti per le scorte")
+        :(n.mat==="pietra"?"estrae pietre dalla cava per le scorte":"raccoglie cibo per le scorte")));
   }else if(n.action==="stockPickup"){
     startWork(h,"pick",0.85,{action:"carryBack",projectId:n.projectId,mat:n.mat,fromStock:true},
       h.def.name+" prende "+MAT_NAMES[n.mat].toLowerCase()+" dal deposito");
@@ -11581,14 +12539,43 @@ function onArrive(h){
     startWork(h,"tend",rand(3.5,5.5),null,h.def.name+" cura le piante dell’orto");
   }else if(n.action==="chop"){
     h.faceX=n.sx;h.faceZ=n.sz;
-    startWork(h,"chop",(state.tools.asciaBronzo?0.65:state.tools.ascia?1.0:1.9)
-      *(1-0.06*skillLevel(h.profile.skills.raccolta)),
-      {action:"carryBack",projectId:n.projectId,mat:"legno"},
-      h.def.name+" taglia il legno");
+    h.chopTree=n.tree!=null?n.tree:null;
+    var chopTree=n.tree!=null?LAND_TREES[n.tree]:null;
+    startWork(h,"chop",chopDuration(h,chopTree),
+      {action:"carryBack",projectId:n.projectId,mat:"legno",tree:n.tree,mother:!!n.mother},
+      h.def.name+" "+(chopTree&&chopTree.state==="tronco"?"spezza il tronco a terra"
+        :chopTree?"abbatte un "+LAND_SPECIES[chopTree.species].name+" "+landStage(chopTree.age).label
+        :"raccoglie rami caduti"));
   }else if(n.action==="pickStone"){
     h.faceX=n.sx;h.faceZ=n.sz;
-    startWork(h,"pick",2.0,{action:"carryBack",projectId:n.projectId,mat:"pietra"},
-      h.def.name+" raccoglie una pietra");
+    h.quarryRock=n.rock!=null?n.rock:null;
+    startWork(h,"pick",state.tools.martello?1.5:2.0,
+      {action:"carryBack",projectId:n.projectId,mat:"pietra",rock:n.rock},
+      h.def.name+" estrae una pietra dalla cava");
+  }else if(n.action==="clearTree"){
+    h.faceX=n.sx;h.faceZ=n.sz;
+    h.chopTree=n.tree!=null?n.tree:null;
+    var clearTree=n.tree!=null?LAND_TREES[n.tree]:null;
+    startWork(h,"chop",chopDuration(h,clearTree),
+      {action:"clearCarry",projectId:n.projectId,tree:n.tree},
+      h.def.name+" libera la radura: "+(clearTree&&clearTree.state==="tronco"
+        ?"spezza il tronco":"abbatte un "+(clearTree?LAND_SPECIES[clearTree.species].name:"albero")));
+  }else if(n.action==="uproot"){
+    h.faceX=n.sx;h.faceZ=n.sz;
+    startWork(h,"pick",2.3,{action:"uprootDone",projectId:n.projectId,tree:n.tree},
+      h.def.name+" sradica il ceppo dalla radura");
+  }else if(n.action==="clearBush"){
+    h.faceX=n.sx;h.faceZ=n.sz;
+    startWork(h,"pick",1.3,{action:"clearBushDone",projectId:n.projectId,bush:n.bush},
+      h.def.name+" taglia un cespuglio dalla radura");
+  }else if(n.action==="levelLot"){
+    h.faceX=n.sx;h.faceZ=n.sz;
+    startWork(h,"pick",2.5,{action:"levelDone",projectId:n.projectId},
+      h.def.name+" livella la radura liberata");
+  }else if(n.action==="plant"){
+    h.faceX=n.x;h.faceZ=n.z;
+    startWork(h,"tend",2.6,{action:"plantDone",x:n.x,z:n.z},
+      h.def.name+" pianta una piantina con cura");
   }else if(n.action==="drop"){
     dropMaterial(h,n.projectId);
   }else if(n.action==="build"){
@@ -11633,7 +12620,7 @@ function onWorkDone(h){
       remember(h,"pasto","un pasto particolarmente buono",2);
     h.mealKind=null;h.mealNode=null;
   }
-  if(kind==="chop")gainSkill(h,"raccolta",1.2);
+  if(kind==="chop"){gainSkill(h,"boscaiolo",1.1);gainSkill(h,"raccolta",0.4)}
   if(kind==="pick")gainSkill(h,"raccolta",1);
   if(kind==="drink"){h.needs.sete=100;scopTraccia("bevute",h)}
   if(kind==="sleep"){
@@ -11852,9 +12839,15 @@ function onWorkDone(h){
     if(n.mat==="cibo"&&h.gatherNode!=null){
       h.carryAmt=harvestBerryNode(h,h.gatherNode);
       h.gatherNode=null;
+    }else if(n.mat==="legno"){
+      h.carryAmt=n.tree!=null
+        ?takeWoodFromTree(LAND_TREES[n.tree],h,woodCarryCap(h,true))
+        :1+(state.tools.slitta?1:0);
+      h.chopTree=null;
     }else{
-      h.carryAmt=n.mat==="legno"?((state.tools.cesta||state.tools.ascia||state.tools.corda)?2:1)+(state.tools.slitta?1:0)+(state.tools.carro?2:0)+(countType("cavalli")?1:0):
-        (n.mat==="cibo"?((countType("raccolta")||countType("orto")||state.tools.coltello||h.id==="sella")?3:2)+(hasUtil("cesti")?1:0):
+      if(n.mat==="pietra"&&n.rock!=null)quarryStone(h,n.rock);
+      h.quarryRock=null;
+      h.carryAmt=(n.mat==="cibo"?((countType("raccolta")||countType("orto")||state.tools.coltello||h.id==="sella")?3:2)+(hasUtil("cesti")?1:0):
         1+(state.tools.slitta?1:0)+(state.tools.carro?1:0)+(countType("cavalli")?1:0));
     }
     setCarryVisual(h,n.mat);
@@ -11868,8 +12861,15 @@ function onWorkDone(h){
     h.carry=n.mat;
     h.fromStock=!!n.fromStock;
     if(n.fromStock)h.stockReserved=null;
-    h.carryAmt=n.fromStock?1:((n.mat==="legno"&&(state.tools.cesta||state.tools.corda))?2:1)
-      +(state.tools.slitta?1:0)+(!n.fromStock&&countType("cavalli")?1:0);
+    if(!n.fromStock&&n.mat==="legno"&&n.tree!=null){
+      h.carryAmt=takeWoodFromTree(LAND_TREES[n.tree],h,woodCarryCap(h,false));
+      h.chopTree=null;
+    }else{
+      if(!n.fromStock&&n.mat==="pietra"&&n.rock!=null)quarryStone(h,n.rock);
+      h.quarryRock=null;
+      h.carryAmt=n.fromStock?1:((n.mat==="legno"&&(state.tools.cesta||state.tools.corda))?2:1)
+        +(state.tools.slitta?1:0)+(!n.fromStock&&countType("cavalli")?1:0);
+    }
     setCarryVisual(h,n.mat);
     var sp=lotPos(pr.lot);
     var side=(HUMANS.indexOf(h)%2===0)?-1:1;
@@ -11880,6 +12880,83 @@ function onWorkDone(h){
   if(n&&n.action==="buildLoop"){
     /* il cantiere decide nel tick dei progetti */
     h.mode="idle";h.timer=0.3;h.projectId=null;
+    return;
+  }
+  if(n&&n.action==="clearCarry"){
+    var cpr=projectById(n.projectId);
+    var ctree=n.tree!=null?LAND_TREES[n.tree]:null;
+    var camt=ctree?takeWoodFromTree(ctree,h,woodCarryCap(h,false)):0;
+    h.chopTree=null;
+    if(camt>0&&cpr){
+      h.carry="legno";h.carryAmt=camt;h.fromStock=false;
+      setCarryVisual(h,"legno");
+      var needWood=(CARDS[cpr.type].mats&&CARDS[cpr.type].mats.legno||0)
+        -(cpr.delivered.legno||0);
+      var depC=buildingPos("deposito");
+      if(needWood>0){
+        var spC=lotPos(cpr.lot);
+        goTo(h,spC.x-0.95,spC.z+0.75,{action:"drop",projectId:cpr.id},
+          h.def.name+" porta la legna della radura al cantiere");
+      }else if(depC){
+        h.projectId=null;
+        goTo(h,depC.x+0.95,depC.z+0.72,{action:"dropStock"},
+          h.def.name+" porta la legna della radura al deposito");
+      }else{
+        clearCarry(h);addStock("legno",camt);
+        h.projectId=null;h.mode="idle";h.timer=0.3;h.think=0.1;
+      }
+    }else{
+      h.projectId=null;h.mode="idle";h.timer=0.3;h.think=0.1;
+    }
+    return;
+  }
+  if(n&&n.action==="uprootDone"){
+    var utree=n.tree!=null?LAND_TREES[n.tree]:null;
+    if(utree)uprootTree(utree,h);
+    h.projectId=null;h.mode="idle";h.timer=0.3;h.think=0.1;
+    return;
+  }
+  if(n&&n.action==="clearBushDone"){
+    var cbush=n.bush!=null?LAND_BUSHES[n.bush]:null;
+    if(cbush){cbush.state="tagliato";cbush.t=0;updateBushVisual(cbush)}
+    if(state.land)state.land.stats.cleared++;
+    h.projectId=null;h.mode="idle";h.timer=0.3;h.think=0.1;
+    return;
+  }
+  if(n&&n.action==="levelDone"){
+    var lpr=projectById(n.projectId);
+    if(lpr){
+      var lc=projectClearing(lpr);if(lc)lc.leveled=true;
+      var lp2=lotPos(lpr.lot);
+      depositWear(lp2.x,lp2.z,0.55,1.15);
+      refreshLandSuppression(false);
+      diaryAdd("Radura liberata per "+CARDS[lpr.type].name+
+        ": alberi tagliati, ceppi sradicati, terreno livellato. La cittadina avanza nel bosco, un lotto alla volta.");
+      toast("Radura liberata: ora il cantiere di "+CARDS[lpr.type].name+" può partire.",5200);
+      refreshProjectLabel(lpr);
+    }
+    h.projectId=null;h.mode="idle";h.timer=0.3;h.think=0.1;
+    saveGame(true);
+    return;
+  }
+  if(n&&n.action==="plantDone"){
+    var planted=plantSaplingAt(n.x,n.z,null,true);
+    if(planted){
+      gainSkill(h,"boscaiolo",2.2);gainSkill(h,"agricoltura",0.8);
+      burst(n.x,terrainHeight(n.x,n.z)+0.55,n.z,0x9ab86a,12,0.9,0.85,0.14,0.9);
+      depositWear(n.x,n.z,0.08,0.6);
+      if(state.land.stats.planted===1){
+        diaryAdd(h.def.name+" pianta la prima piantina in "+ZONES[planted.zone].name+
+          ": il bosco gestito comincia. Crescerà in giorni di gioco, con le stagioni.");
+        toast("Prima piantina piantata: il bosco ricresce con voi.",5400);
+        checkObjectives();
+      }else if(Math.random()<0.35){
+        diaryAdd(h.def.name+" pianta una piantina in "+ZONES[planted.zone].name+
+          " ("+state.land.stats.planted+" piantate finora).");
+      }
+      saveGame(true);
+    }
+    h.mode="idle";h.timer=rand(0.6,1.4);h.think=0.2;
     return;
   }
   h.mode="idle";h.timer=rand(0.8,2.2);h.think=0.2;
@@ -11906,7 +12983,7 @@ function matsInTransit(pr,mat){
     else if(h.projectId===pr.id&&h.stockReserved===mat)n+=1;
     else if(h.projectId===pr.id&&h.next&&h.next.action==="carryBack"&&h.next.mat===mat)n+=1;
     else if(h.projectId===pr.id&&h.next&&h.next.action==="stockPickup"&&h.next.mat===mat)n+=1;
-    else if(h.projectId===pr.id&&h.mode==="walk"&&h.next&&(h.next.action==="chop"&&mat==="legno"||h.next.action==="pickStone"&&mat==="pietra"))n+=1;
+    else if(h.projectId===pr.id&&h.mode==="walk"&&h.next&&((h.next.action==="chop"||h.next.action==="clearTree")&&mat==="legno"||h.next.action==="pickStone"&&mat==="pietra"))n+=1;
   });
   return n;
 }
@@ -11914,7 +12991,13 @@ function createProject(type,lot,turn){
   var pr={id:state.nextProjectId++,turn:turns(turn),type:type,lot:lot,delivered:{},progress:0,stage:"raccolta"};
   state.projects.push(pr);
   buildProjectVisual(pr);
+  var clearing=projectClearing(pr);
+  refreshLandSuppression(false);
   diaryAdd("Ordine dato: "+CARDS[type].name+". Gli abitanti si mettono al lavoro.");
+  if(clearing&&clearing.total>0)
+    diaryAdd("Il lotto di "+CARDS[type].name+" è alberato: prima libereranno la radura ("+
+      clearing.total+" tra alberi e cespugli da tagliare e sradicare), poi partirà il cantiere. "+
+      "La legna della radura non si spreca.");
   renderAll();saveGame();
   return pr;
 }
@@ -11974,7 +13057,13 @@ function projectProgress01(pr){
   var card=CARDS[pr.type],tot=0,got=0;
   for(var k in card.mats){tot+=card.mats[k];got+=Math.min(card.mats[k],pr.delivered[k]||0)}
   var gather=tot?got/tot:1;
-  return gather*0.62+pr.progress*0.38;
+  var clearing=projectClearing(pr),clearK=1;
+  if(clearing&&clearing.total>0){
+    var rem=clearingRemaining(pr).count;
+    clearK=clamp(1-rem/(clearing.total+1),0,1);
+    if(clearing.leveled)clearK=1;
+  }
+  return clearK*0.18+gather*0.5+pr.progress*0.32;
 }
 function projectChipIcon(type){
   if(type==="fuoco"||type==="focolare"||type==="piazzaFuoco"||type==="festaFuoco")
@@ -11992,8 +13081,12 @@ function refreshProjectLabel(pr){
   var need=matsNeeded(pr),needTxt=[];
   for(var k in need)needTxt.push(MAT_NAMES[k]+"×"+need[k]+(typeof CRAFT_MATS!=="undefined"&&CRAFT_MATS[k]
     ?(countType("banco")?" dal Banco":" (serve il Banco)"):""));
+  var clearingNow=idx===0&&!clearingDone(pr)?clearingRemaining(pr):null;
   var status=idx>0?("In coda · "+(idx+1)+"°"):
-    (pr.stage==="costruzione"?(v.site?sitePhase(pr)[1]:"Costruzione in corso"):"Raccolta: "+(needTxt.join(" · ")||"materiali pronti"));
+    (pr.stage==="costruzione"?(v.site?sitePhase(pr)[1]:"Costruzione in corso")
+    :clearingNow?("Liberazione radura: "+(clearingNow.count>0
+        ?clearingNow.count+" da tagliare/sradicare":"livellamento"))
+    :"Raccolta: "+(needTxt.join(" · ")||"materiali pronti"));
   var pct=Math.round(projectProgress01(pr)*100);
   var key=pct+"|"+status+"|"+idx;
   if(v.label._chipKey===key)return;
@@ -12022,11 +13115,13 @@ function cancelProject(id){
     if(h.projectId===id){
       if(h.stockReserved)addStock(h.stockReserved,1);
       if(h.carry&&h.fromStock)addStock(h.carry,h.carryAmt);
+      releaseLandClaims(h);
       h.projectId=null;h.stockReserved=null;clearCarry(h);
       h.mode="idle";h.timer=0.4;h.next=null;
     }
   });
   state.projects=state.projects.filter(function(x){return x.id!==id});
+  refreshLandSuppression(false); /* i ceppi rimasti possono ributtare */
   if(CARDS[pr.type].tool&&state.hand.indexOf(pr.type)<0)state.hand.push(pr.type);
   toast("Ordine annullato: "+CARDS[pr.type].name+". Nessun problema, si riparte quando vuoi.");
   diaryAdd("Ordine annullato: "+CARDS[pr.type].name+".");
@@ -12058,6 +13153,50 @@ function assignWork(h){
   var pr=activeProject();
   if(!pr)return false;
   var p=h.g.position,sp=lotPos(pr.lot);
+  /* radura prima del cantiere: tagliare, sradicare, livellare.
+     Chi è libero libera il terreno; gli altri portano materiali. */
+  if(!clearingDone(pr)){
+    var rem=clearingRemaining(pr);
+    var targetTree=null;
+    rem.trees.forEach(function(t){
+      if(!targetTree&&(!t.claimedBy||t.claimedBy===h.id))targetTree=t;
+    });
+    if(targetTree){
+      h.projectId=pr.id;
+      if(targetTree.state==="ceppo"){
+        var up=standPointFor(h,targetTree.x,targetTree.z,sp);
+        goTo(h,up.x,up.z,{action:"uproot",projectId:pr.id,tree:targetTree.i,
+          sx:targetTree.x,sz:targetTree.z},
+          h.def.name+" va a sradicare un ceppo dalla radura di "+CARDS[pr.type].name);
+      }else{
+        targetTree.claimedBy=h.id;h.chopTree=targetTree.i;
+        var cp=standPointFor(h,targetTree.x,targetTree.z,sp);
+        goTo(h,cp.x,cp.z,{action:"clearTree",projectId:pr.id,tree:targetTree.i,
+          sx:targetTree.x,sz:targetTree.z},
+          h.def.name+" libera la radura di "+CARDS[pr.type].name+
+          ": un "+LAND_SPECIES[targetTree.species].name+" da abbattere");
+      }
+      return true;
+    }
+    if(rem.bushes.length){
+      var bush=rem.bushes[0];
+      h.projectId=pr.id;
+      goTo(h,bush.x+0.55,bush.z+0.55,{action:"clearBush",projectId:pr.id,
+        bush:bush.i,sx:bush.x,sz:bush.z},
+        h.def.name+" libera la radura di "+CARDS[pr.type].name+": cespugli da tagliare");
+      return true;
+    }
+    var lc2=projectClearing(pr);
+    if(lc2&&!lc2.leveled&&!HUMANS.some(function(o){
+      return o!==h&&o.next&&o.next.action==="levelLot"&&o.next.projectId===pr.id;
+    })){
+      h.projectId=pr.id;
+      goTo(h,sp.x+0.4,sp.z+0.55,{action:"levelLot",projectId:pr.id,sx:sp.x,sz:sp.z},
+        h.def.name+" livella la radura di "+CARDS[pr.type].name);
+      return true;
+    }
+    /* radura in mano agli altri: si portano materiali intanto */
+  }
   var need=matsNeeded(pr);
   var mats=Object.keys(need);
   mats.sort(function(a,b){
@@ -12081,19 +13220,17 @@ function assignWork(h){
         goTo(h,dep.x+0.95,dep.z+0.72,{action:"stockPickup",projectId:pr.id,mat:mat},
           h.def.name+" prende "+MAT_NAMES[mat].toLowerCase()+" dalle scorte");
       }else if(mat==="legno"){
-        var w=preferredSpot(WOOD_SPOTS,h);
-        goTo(h,w[0]*0.93,w[1]*0.93,{action:"chop",projectId:pr.id,sx:w[0],sz:w[1]},
-          h.def.name+" va alla foresta per il legno");
+        startWoodGather(h,sp,{action:"chop",projectId:pr.id},
+          h.def.name+" va nel bosco per il legno di "+CARDS[pr.type].name);
       }else{
-        var s=preferredSpot(STONE_SPOTS,h);
-        goTo(h,s[0],s[1],{action:"pickStone",projectId:pr.id,sx:s[0],sz:s[1]},
-          h.def.name+" va a cercare pietre");
+        startStoneGather(h,sp,{action:"pickStone",projectId:pr.id},
+          h.def.name+" va alla cava per le pietre di "+CARDS[pr.type].name);
       }
       return true;
     }
   }
-  if(mats.length===0){
-    /* tutti i materiali ci sono: si costruisce */
+  if(mats.length===0&&clearingDone(pr)){
+    /* materiali pronti e radura liberata: si costruisce */
     if(pr.stage!=="costruzione"){
       pr.stage="costruzione";
       refreshProjectLabel(pr);
@@ -12202,6 +13339,19 @@ function completeProject(pr){
     }
     builders.concat(helperIds.map(humanById)).forEach(function(h){if(h&&h.profile.age>=12)gainSkill(h,"costruzione",4)});
     gainXP(card.evolves?20:14,card.evolves?"edificio evoluto":"costruzione completata");
+    refreshLandSuppression(false);
+    if(pr.type==="bosco"){
+      var plantedN=0;
+      for(var pt2=0;pt2<26&&plantedN<6;pt2++){
+        var pa2=pt2/6*Math.PI*2+rand(-0.3,0.3),pd2=rand(1.25,2.5);
+        var px2=p.x+Math.cos(pa2)*pd2,pz2=p.z+Math.sin(pa2)*pd2;
+        if(saplingSpotValid(px2,pz2)&&plantSaplingAt(px2,pz2,null,true))plantedN++;
+      }
+      diaryAdd("Bosco piantato: "+plantedN+" piantine intorno al lotto, protette dal taglio. "+
+        "Cresceranno in giorni di gioco e la legna resterà vicina a casa.");
+      toast("Bosco piantato: "+plantedN+" piantine protette cresceranno con la cittadina.",6000);
+      checkObjectives();
+    }
   }
   HUMANS.forEach(function(h){
     var helped=builders.indexOf(h)>=0||helperIds.indexOf(h.id)>=0;
@@ -12416,7 +13566,15 @@ function updateGame(dt){
         h.g.rotation.y+=dfr*Math.min(1,dt*7);
       }
       if(Math.random()<dt*0.06)depositWear(p.x,p.z,0.02,0.72);
-      if(h.workKind==="chop"&&Math.random()<dt*1.6)SFX.chop(h);
+      if(h.workKind==="chop"){
+        if(Math.random()<dt*1.6)SFX.chop(h);
+        if(h.chopTree!=null&&LAND_TREES[h.chopTree]&&LAND_TREES[h.chopTree].state==="vivo"){
+          var shakeTree=LAND_TREES[h.chopTree];
+          updateTreeVisual(shakeTree,Math.sin(clockTime*26+h.phase)*0.009);
+          if(Math.random()<dt*2.2)
+            burst(shakeTree.x,shakeTree.y+0.55,shakeTree.z,0xc9a06a,4,0.8,0.55,0.11,1.9);
+        }
+      }
       if((h.workKind==="pick"||h.workKind==="tend")&&Math.random()<dt*0.55)SFX.rustle(h);
       if(h.timer<=0)onWorkDone(h);
     }else{ /* idle */
@@ -12453,6 +13611,7 @@ function updateGame(dt){
   });
   mindTick(dt);
   foodTick(dt);
+  landTick(dt);
   updateDog(dt);
   updateProjects(dt);
   craftTick(dt);
@@ -12718,7 +13877,7 @@ var DESIRE_TRAITS={
   essiccatoio:["goloso","prudente","raccoglitore"],raccolta:["raccoglitore","laborioso"],
   capanna:["prudente","artigiano","laborioso"],famiglia:["socievole","generoso"],
   cerchio:["socievole","sognatore"],campoGrano:["raccoglitore","laborioso"],
-  forno:["goloso","artigiano"],totem:["sognatore","curioso"],
+  forno:["goloso","artigiano"],totem:["sognatore","curioso"],bosco:["raccoglitore","sognatore"],
   pitture:["curioso","sognatore","artigiano"],fuoco:["prudente","socievole"],
   tenda:["prudente","pigro"],deposito:["laborioso","prudente","artigiano"]
 };
@@ -12729,7 +13888,7 @@ function desireWho(type){
     var score=rand(0,4)+(computeMood(h)-55)*0.04;
     traits.forEach(function(t){if(hasTrait(h,t))score+=7});
     var skillFor={caccia:"caccia",pesca:"pesca",raccolta:"raccolta",
-      essiccatoio:"cucina",campoGrano:"agricoltura",forno:"cucina"}[type];
+      essiccatoio:"cucina",campoGrano:"agricoltura",forno:"cucina",bosco:"boscaiolo"}[type];
     if(skillFor)score+=skillLevel(h.profile.skills[skillFor])*3.2;
     var mem=memoryAbout(h,"desiderioRimandato");
     if(mem)score+=memoryStrength(mem)*0.4; /* chi aspetta da piu' tempo insiste */
@@ -12767,6 +13926,9 @@ function updateDesire(dt){
     cand("campoGrano",26,state.eraStage>=1&&missing("campoGrano"));
     cand("forno",24,state.eraStage>=1&&missing("forno"));
     cand("totem",14,missing("totem"));
+    cand("bosco",21,missing("bosco")&&countType("bosco")<3&&
+      ((state.land&&state.land.stats.felled>=6)||
+       (LAND_STATS_CACHE&&LAND_STATS_CACHE.near<22)));
     cand("pitture",12,missing("pitture"));
     candidates.forEach(function(c){
       var who=desireWho(c.type);
@@ -12798,6 +13960,7 @@ function updateDesire(dt){
     campoGrano:"«I semi buoni meritano un <b>campo di grano</b> tutto loro.»",
     forno:"«Il grano chiede un <b>forno d’argilla</b>: pane caldo per tutti.»",
     totem:"«Vorremmo un <b>totem</b> che racconti chi siamo e da dove veniamo.»",
+    bosco:"«Il bosco vicino si allontana a ogni albero tagliato. Vorremmo <b>piantare un bosco</b> nostro, protetto, che cresca con la cittadina.»",
     pitture:"«La nostra storia merita la roccia: <b>pitture rupestri</b>, come gli antichi.»",
     caccia:"«Le provviste sono basse e i cervi pascolano ai margini del Bosco alto. Possiamo andare a <b>caccia</b>, seguendo le tracce controvento?»",
     pesca:"«I pesci saltano in C2 e le provviste sono basse. Possiamo andare a <b>pesca</b> con canna o rete, all'alba o al tramonto?»"
@@ -12977,7 +14140,7 @@ function chooseDiscovery(level,id){
 }
 /* La sequenza dei viandanti appartiene alla partita. La galleria usa
    un generatore separato e non influenza né i nomi né i tratti. */
-const valleySkills={Vasaia:"artigianato",Boscaiolo:"raccolta",Tessitrice:"artigianato",Muratore:"costruzione",Raccoglitrice:"raccolta",Pescatore:"pesca"};
+const valleySkills={Vasaia:"artigianato",Boscaiolo:"boscaiolo",Tessitrice:"artigianato",Muratore:"costruzione",Raccoglitrice:"raccolta",Pescatore:"pesca"};
 const valleyStories={
  Vasaia:"Ho imparato a modellare l’argilla sulla riva del fiume. Posso darvi una mano al banco.",
  Boscaiolo:"Conosco i sentieri del bosco. Vi aiuterò a raccogliere legna.",
@@ -15043,6 +16206,35 @@ function drawMinimap(){
       g.strokeStyle="rgba(255,246,216,.9)";g.lineWidth=1.2;g.stroke();
     });
   });
+  /* bosco vivo: maturi scuri, giovani chiari, ceppi marroni,
+     alberi madre e sacri con anello dorato */
+  if(typeof LAND_TREES!=="undefined"){
+    LAND_TREES.forEach(function(t){
+      if(t.state==="gone")return;
+      if(t.state==="vivo"){
+        g.fillStyle=t.age>=0.45?"rgba(34,66,36,.92)":
+          t.age>=0.18?"rgba(84,128,66,.9)":"rgba(150,190,110,.95)";
+        g.beginPath();g.arc(mx(t.x),mz(t.z),t.age>=0.45?2.1:1.5,0,6.29);g.fill();
+        if(t.sacred){
+          g.strokeStyle="#e8c987";g.lineWidth=1.4;
+          g.beginPath();g.arc(mx(t.x),mz(t.z),3.6,0,6.29);g.stroke();
+        }
+      }else if(t.state==="ceppo"||t.state==="tronco"){
+        g.fillStyle=t.state==="tronco"?"#8a6238":"rgba(122,90,56,.9)";
+        g.beginPath();g.arc(mx(t.x),mz(t.z),1.6,0,6.29);g.fill();
+      }
+    });
+    HERO_TREES.forEach(function(ht){
+      g.strokeStyle="#e8c987";g.lineWidth=1.8;
+      g.beginPath();g.arc(mx(ht.x),mz(ht.z),4.6,0,6.29);g.stroke();
+    });
+    HERO_ROCKS.forEach(function(r){
+      if(r.amount!=null&&r.amount<0.55){
+        g.fillStyle="rgba(216,204,178,.95)";
+        g.beginPath();g.arc(mx(r.x),mz(r.z),2.2,0,6.29);g.fill();
+      }
+    });
+  }
   /* cespugli: punto rosso grande = pieno, piccolo e spento = vuoto */
   if(state&&state.food){
     BERRY_NODES.forEach(function(node,i){
@@ -15406,6 +16598,7 @@ function frame(now){if(document.getElementById('lifeView')?.open||document.getEl
     updateRiverLife(visualDt);
     WIND_TIME.value=REDUCED?0:clockTime;
     updateLivingDetails(dt);
+    updateLandAnims(dt);
     updateProjectiles(visualDt);
     if(pollenPoints&&!REDUCED){
       pollenPoints.rotation.y=clockTime*0.012;
@@ -15773,6 +16966,15 @@ function cardArtPremium(id){
           +'<g fill="#e8c987"><circle cx="70"cy="52"r="3.4"/><circle cx="136"cy="44"r="3.2"/><circle cx="124"cy="88"r="3.4"/></g>'
           +basket(52,72,0.85,false);
       }
+    }else if(motif==="foresta"){
+      body=shadow(80,90,52)
+        +'<path d="M38 90 V52 M80 90 V38 M122 90 V54"stroke="'+woodD+'"stroke-width="7"stroke-linecap="round"/>'
+        +'<circle cx="38" cy="40" r="21" fill="#3f4d2c"/><circle cx="80" cy="26" r="25" fill="#44512f"/>'
+        +'<circle cx="122" cy="42" r="19" fill="#3a472a"/>'
+        +'<circle cx="62" cy="58" r="13" fill="#55663a"/><circle cx="102" cy="60" r="12" fill="#4c5c34"/>'
+        +'<path d="M58 90 q4 -14 10 0 M92 90 q4 -12 9 0"stroke="#7a9a58"stroke-width="3.4"fill="none"/>'
+        +'<g fill="#e8c987"><circle cx="66" cy="22" r="3"/><circle cx="94" cy="34" r="3"/><circle cx="44" cy="48" r="2.6"/></g>'
+        +stones(80,88,5,86);
     }else if(motif==="cerchio"||motif==="tempio"||motif==="mura"){
       body=shadow(80,90,56);
       if(motif==="cerchio"){
@@ -16158,14 +17360,15 @@ function stopLot(){
 }
 function canMove(o){
   return o.card!=="banco"&&validCell(o.from)&&validCell(o.lot)&&placed[o.from]&&placed[o.from].type===o.card&&
-    isBuildableLot(o.lot)&&
+    isBuildableLot(o.lot)&&(o.from===o.lot||clearingTreesFor(o.lot,o.card).length===0)&&
     !(state.craft&&state.craft.queue.some(function(job){return workplaceLot(job)===o.from}))&&!projectOnLot(o.from)&&(o.from===o.lot||isFreeLot(o.lot))&&turns(o.turn)===o.turn;
 }
 function moveStructure(o){
   var b=placed[o.from],p=lotPos(o.lot);
   placed[o.from]=null;placed[o.lot]=b;b.turn=o.turn;
   b.group.visible=true;b.group.position.set(p.x,terrainHeight(p.x,p.z)+0.01,p.z);b.group.userData.lotIndex=o.lot;
-  faceLot(b.group,o.turn);SFX.card();refreshUtilVisuals(true);renderAll();saveGame(true);
+  faceLot(b.group,o.turn);SFX.card();refreshUtilVisuals(true);
+  refreshLandSuppression(true);renderAll();saveGame(true);
 }
 function placementText(){
   var bar=$("placeBar"),id=ui.selected,c=CARDS[id];
@@ -16176,10 +17379,13 @@ function placementText(){
   $("turnBtn").hidden=!rot;
   $("turnBtn").textContent="↻ "+turns(ui.turn)*90+"°";
   $("placeFirstBtn").textContent=c.kind==="evento"?"Sì, festeggiamo":pending?"Sì, conferma ✓":"Primo lotto libero";
+  var clearN=valid&&i!=null&&!move&&c.kind==="progetto"
+    ?clearingTreesFor(i,id).length+clearingBushesFor(i,id).length:0;
   var info=i==null?(c.evolves&&!move?"Tocca "+CARDS[c.evolves].name+" per farla evolvere":"Tocca una tessera di terra con l’anello ocra"):
     cellName(i)+" · "+(valid?(pending?"Conferma o cambia lotto":"Disponibile"):
       projectOnLot(i)?"Cantiere attivo":c.evolves&&!move?"Serve "+CARDS[c.evolves].name:
-      !isBuildableLot(i)?"Mai su mare e fiume":"Occupato");
+      !isBuildableLot(i)?"Mai su mare e fiume":"Occupato")
+    +(clearN>0?" · bosco da liberare ("+clearN+"): prima taglieranno e sradicheranno":"");
   $("placeText").textContent=(move?"Sposta ":"")+(c.kind==="umano"||c.kind==="compagno"?"Mettere ":"")+c.name+(c.kind==="evento"?" · Cibo condiviso e legami":"  /  "+info);
 }
 function firstFreeLot(){
@@ -16193,7 +17399,8 @@ function firstFreeLot(){
     if(!isFreeLot(i))continue;
     var p=lotPos(i);
     var score=Math.hypot(p.x-anchor.x,p.z-anchor.z)
-      +(terrainTile(i%COLS+1,Math.floor(i/COLS)+1)==="N"?0:7);
+      +(terrainTile(i%COLS+1,Math.floor(i/COLS)+1)==="N"?0:7)
+      +(ui.selected?clearingTreesFor(i,ui.selected).length*2.2:0);
     if(score<bs){bs=score;best=i}
   }
   return best;
@@ -16428,6 +17635,11 @@ function renderHumanPanel(){
     +'<div class="mindSec"><h4>Personalità</h4><div class="traitChips">'+traitHtml+"</div></div>"
     +'<div class="mindSec"><h4>Mestieri · si sale praticando</h4>'
     +'<div class="moodLine">Inclina a: <b>'+foodInclination(h)+'</b> · provviste: '+pantryText()+'</div>'
+    +(typeof forestStats==="function"
+      ?'<div class="moodLine">Bosco vicino: <b>'+forestStats().near+' alberi maturi</b>'
+        +(nearestMatureDist()!=null?' · legna matura a circa '+Math.round(nearestMatureDist())+' passi':'')
+        +' · abbattuti '+(state.land?state.land.stats.felled:0)
+        +' · piantati '+(state.land?state.land.stats.planted:0)+'</div>':"")
     +'<div class="skills">'+skillHtml+"</div></div>"
     +(bondLines?'<div class="bond">'+bondLines+"</div>":"")
     +(memHtml?'<div class="mindSec"><h4>Ricordi</h4><ul class="memList">'+memHtml+"</ul></div>"
@@ -16835,16 +18047,16 @@ function assignCraftWork(h){
         return true;
       }
       if(mat==="legno"){
-        var w=nearestSpot(WOOD_SPOTS,p.x,p.z);
         h.projectId=job.id;
-        goTo(h,w[0],w[1],{action:"chop",projectId:job.id,sx:w[0],sz:w[1]},
+        var jobLot=lotPos(job.lot);
+        startWoodGather(h,jobLot,{action:"chop",projectId:job.id},
           h.def.name+" taglia legno per: "+craftJobName(job));
         return true;
       }
       if(mat==="pietra"){
-        var st=nearestSpot(STONE_SPOTS,p.x,p.z);
         h.projectId=job.id;
-        goTo(h,st[0],st[1],{action:"pickStone",projectId:job.id,sx:st[0],sz:st[1]},
+        var jobLot2=lotPos(job.lot);
+        startStoneGather(h,jobLot2,{action:"pickStone",projectId:job.id},
           h.def.name+" cerca pietre per: "+craftJobName(job));
         return true;
       }
@@ -18584,6 +19796,12 @@ var DEV_ACTIONS=[
     ["Costruisci Deposito",function(){if(!countType("deposito"))devBuild("deposito")}],
     ["Costruisci Banco",function(){if(!countType("deposito"))devBuild("deposito");if(!countType("banco"))devBuild("banco")}],
     ["Apri il Banco",function(){$("devOverlay").classList.remove("show");openBench("materiali");return "skip"}]]},
+  {box:"Paesaggio vivo",items:[
+    ["Stato del bosco",function(){toast(devLand("stats"),7000);return "skip"}],
+    ["Abbatti 10 alberi vicino",function(){toast(devLand("fell"),4200)}],
+    ["Ricrescita +2 giorni",function(){toast(devLand("grow"),4200)}],
+    ["Pianta 12 piantine",function(){toast(devLand("plant"),4200)}],
+    ["Ripristina foresta",function(){toast(devLand("reset"),4200)}]]},
   {box:"Abitanti ed eventi",items:[
     ["Bisogni al massimo",function(){HUMANS.forEach(function(h){for(var k in h.needs)h.needs[k]=100})}],
     ["Viandante ora",function(){state.wanderer.cooldown=0;if(!state.wanderer.accepted){$("devOverlay").classList.remove("show");showWanderer();return "skip"}}],
@@ -18637,7 +19855,7 @@ function saveGame(silent){
   if(!state||!state.started)return;
   try{
     var data={
-      v:12,wear:encodeWear(),muted:state.muted,food:state.food,season:state.season,eraStage:state.eraStage,hand:state.hand,humans:state.humans,
+      v:13,wear:encodeWear(),land:encodeLand(),muted:state.muted,food:state.food,season:state.season,eraStage:state.eraStage,hand:state.hand,humans:state.humans,
       xp:state.xp,level:state.level,pendingSpins:state.pendingSpins,spinsDone:state.spinsDone,
       owned:state.owned,seen:state.seen,reserve:state.reserve,people:state.people,dog:state.dog,
       firstNightDone:state.firstNightDone,
@@ -18658,7 +19876,7 @@ function loadSaveData(){
     var raw=localStorage.getItem(SAVE_KEY);
     if(!raw)return null;
     var d=JSON.parse(raw);
-    return d&&(d.v>=3&&d.v<=12)?d:null; /* v3..v12 migrano: tratti, provviste, skill, sentieri, ere Bronzo e viandanti */
+    return d&&(d.v>=3&&d.v<=13)?d:null; /* v3..v13 migrano: tratti, provviste, skill, sentieri, ere, viandanti e paesaggio vivo */
   }catch(e){return null}
 }
 function clearSave(){try{localStorage.removeItem(SAVE_KEY)}catch(e){}}
@@ -18678,6 +19896,8 @@ function clearWorld(){
   if(typeof utilVisual!=="undefined"&&utilVisual.group&&utilVisual.group.parent)utilVisual.group.parent.remove(utilVisual.group);
   if(typeof utilVisual!=="undefined"){utilVisual.group=null;utilVisual.sig=""}
   placed=new Array(COLS*ROWS).fill(null);
+  LAND_ANIMS=[];
+  LAND_TREES.forEach(function(t){t.claimedBy=null});
   flames=[];smokeEmitters=[];lanternGlows=[];
   windmillBlades=[];wheatHeads=[];
   hideGhost();
@@ -18775,6 +19995,9 @@ function restoreFromSave(data){
     spawnHuman(id,humans[id].x||0,humans[id].z||0,humans[id].needs);
   });
   if(data.dog)spawnDog(data.dog.x||0,data.dog.z||0);
+  applyLandState(data.land||null);
+  if(!data.land)
+    diaryAdd("Il bosco intorno alla cittadina è vivo: alberi veri con età e specie, ceppi che ributtano, piantine dai semi. Gli alberi madre e quelli sacri restano in piedi; i cantieri nel bosco libereranno prima la radura.");
   refreshAllLooks();
   refreshStockVisuals();
   refreshUtilVisuals(true);
@@ -18795,6 +20018,8 @@ function resetGame(){
   $("desireBar").classList.remove("show");
   $("choiceOverlay").classList.remove("show");
   setEraVisuals();
+  applyLandState(null);
+  diaryAdd("Campo vuoto e bosco vivo intorno: alberi veri da abbattere per la legna, ceppi che ributteranno, piantine dai semi degli alberi madre. Se la cittadina crescerà nel bosco, prima si libererà la radura.");
   refreshBerryVisuals();
   refreshTrapVisuals();
   $("slotOverlay").classList.remove("show");
