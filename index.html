@@ -8480,7 +8480,7 @@ MAP_PATH.forEach(function(row,y){
 var state=null;
 /* Stato SOLO di interfaccia, locale a ogni giocatore: non va nel salvataggio
    e in coop non si condivide (ognuno ha la sua selezione e la sua camera). */
-var ui={selected:null,pendingLot:null,selectedHuman:null,_userCam:false,source:null,turn:0,turned:false,frame:null};
+var ui={selected:null,pendingLot:null,selectedHuman:null,_userCam:false,source:null,turn:0,turned:false,footprint:null,footprintValid:true};
 function resetUI(){ui.source=null;ui.turn=0;ui.turned=false;ui.selected=null;ui.pendingLot=null;ui.selectedHuman=null;ui._userCam=false}
 function freshState(){
   return {
@@ -9296,7 +9296,7 @@ function resIcon(k){
 
 /* ---------------- Scena 3D: diorama in miniatura ---------------- */
 var renderer,scene,camera,sunLight,hemiLight;
-var lotMeshes=[],lotRings=null,seaMat=null,buildingRoot,decorRoot,villagerRoot;
+var lotMeshes=[],seaMat=null,buildingRoot,decorRoot,villagerRoot;
 var flames=[],smokeEmitters=[],clouds=[],swayTrees=[],snowCaps=[];
 var waterTex=null,grassMat,lotMats=[],foliageMats=[],pineMat,riverMat;
 var camAz=0,camPol=0.80,camDist=31,camTarget=null,sunOffset=null;
@@ -12444,17 +12444,9 @@ function buildWorld(){
   scatterInstances();
   buildPrehistoricDecor();
   buildLivingDetails();
-  /* lotti edificabili su tutta la terra della tavola: niente mesh invisibili;
-     gli anelli ocra dei lotti liberi sono UNA InstancedMesh */
+  /* posizionamento: nessuna griglia sulla scena, solo impronta e fantasma
+     sotto il cursore (vedi markLot) */
   lotMeshes=[];
-  lotRings=new THREE.InstancedMesh(
-    new THREE.TorusGeometry(LOT*0.44,0.035,8,36),
-    mat(0xc49a58,{emissive:0x8f6b35,ei:0.55,transparent:true,opacity:0.92}),
-    COLS*ROWS);
-  lotRings.rotation.x=0; /* le matrici portano gia' la rotazione */
-  lotRings.count=0;lotRings.castShadow=false;lotRings.receiveShadow=false;
-  lotRings.frustumCulled=false;
-  decorRoot.add(lotRings);
   /* uccelli lenti nel cielo del tramonto */
   for(var bd=0;bd<7;bd++){
     var bird=new THREE.Group();
@@ -14266,12 +14258,23 @@ function makeScaffold(){
   g.traverse(function(o){o.castShadow=false});
   return g;
 }
+function tintGhost(valid){
+  if(!ghostGroup)return;
+  ghostGroup.traverse(function(o){
+    if(o.isMesh&&o.material&&o.material.emissive){
+      o.material.emissive.setHex(valid?0x7a5214:0xb71c1c);
+      if(o.material.emissiveIntensity!=null)o.material.emissiveIntensity=valid?0.42:0.55;
+      o.material.opacity=valid?0.62:0.5;
+    }
+  });
+}
 function showGhost(cardId,lotIndex,valid){
   if(ghostGroup&&ghostCardId===cardId){
     ghostGroup.visible=true;
     var gp=lotPos(lotIndex);
     ghostGroup.position.set(gp.x,terrainHeight(gp.x,gp.z)+0.02,gp.z);
     faceLot(ghostGroup,ui.turn);
+    tintGhost(valid);
     markLot(lotIndex,valid);
     return;
   }
@@ -14305,9 +14308,9 @@ function showGhost(cardId,lotIndex,valid){
     if(o.isMesh&&o.material&&o.material.clone){
       o.material=o.material.clone();
       o.material.transparent=true;
-      o.material.opacity=0.6;
-      if(o.material.emissive)o.material.emissive=new THREE.Color(valid?0x2e7d32:0xb71c1c);
-      if(o.material.emissiveIntensity!=null)o.material.emissiveIntensity=0.5;
+      o.material.opacity=valid?0.62:0.5;
+      if(o.material.emissive)o.material.emissive=new THREE.Color(valid?0x7a5214:0xb71c1c);
+      if(o.material.emissiveIntensity!=null)o.material.emissiveIntensity=valid?0.42:0.55;
     }
     if(o.isLight||o.isSprite)o.visible=false;
   });
@@ -14316,7 +14319,7 @@ function showGhost(cardId,lotIndex,valid){
   markLot(lotIndex,valid);
 }
 function hideGhost(){
-  if(ui.frame&&ui.frame.parent)ui.frame.parent.remove(ui.frame);
+  if(ui.footprint)ui.footprint.visible=false;
   if(ghostGroup){
     scene.remove(ghostGroup);
     ghostGroup.traverse(function(m){if(m.isMesh&&m.material&&m.material.dispose)m.material.dispose()});
@@ -22836,7 +22839,7 @@ function handleSceneTap(clientX,clientY){
   }
   var lotIndex=lotAtPoint(clientX,clientY);
   if(lotIndex==null){
-    if(ui.selected)toast("Tocca una tessera di terra con l’anello ocra: si costruisce ovunque, mai su mare e fiume.");
+    if(ui.selected)toast("Tocca una tessera di terra libera: si costruisce ovunque, mai su mare e fiume.");
     else if(ui.selectedHuman){ui.selectedHuman=null;renderHumanPanel()}
     return;
   }
@@ -22991,9 +22994,9 @@ function frame(now){if(document.getElementById('wildView')?.open||document.getEl
           Math.sin(clockTime*0.22+sp.userData.phase)*0.025;
       });
     }
-    /* anelli dei lotti liberi: pulsano di luce, una sola mesh */
-    if(lotRings&&lotRings.visible)
-      lotRings.material.opacity=0.72+Math.sin(clockTime*4.5)*0.24;
+    /* impronta di posizionamento: respira appena, mai un anello */
+    if(ui.footprint&&ui.footprint.visible)
+      ui.footprint.material.opacity=(ui.footprintValid?0.82:0.74)+Math.sin(clockTime*3.2)*0.07;
     /* animazioni di costruzione */
     for(var i=anims.length-1;i>=0;i--){
       var a=anims[i];a.t+=dt/a.dur;
@@ -23709,25 +23712,8 @@ function renderAll(){
     else if(isNight())hint.textContent="Notte nella valle: dormono, il fuoco veglia. Tempo per pausa o velocità";
     else hint.textContent="Trascina sposta · rotella zoom · destro/Q-E ruota · WASD muovi · C villaggio · M mappa intera · H carte · Spazio pausa";
   }
-  /* anelli sui lotti validi solo quando una carta è selezionata: una draw call.
-     Attrezzi ed eventi non occupano lotti: niente anelli. */
-  if(lotRings){
-    if(ui.selected&&CARDS[ui.selected]&&!CARDS[ui.selected].tool&&CARDS[ui.selected].kind!=="evento"){
-      var dummy=new THREE.Object3D(),n=0;
-      for(var li=0;li<COLS*ROWS;li++){
-        if(!isValidTarget(ui.selected,li))continue;
-        var lp=lotPos(li);
-        dummy.position.set(lp.x,terrainHeight(lp.x,lp.z)+0.07,lp.z);
-        dummy.rotation.set(Math.PI/2,0,0);
-        dummy.scale.setScalar(1);
-        dummy.updateMatrix();
-        lotRings.setMatrixAt(n++,dummy.matrix);
-      }
-      lotRings.count=n;
-      lotRings.instanceMatrix.needsUpdate=true;
-      lotRings.visible=n>0;
-    }else{lotRings.count=0;lotRings.visible=false}
-  }
+  /* niente griglia/anelli sui lotti: la scena resta pulita, l'unico segno
+     e' l'impronta morbida col fantasma sotto il cursore (markLot) */
 }
 function isFreeLot(i){return isBuildableLot(i)&&!placed[i]&&!projectOnLot(i)}
 function isValidTarget(cardId,lotIndex,order){
@@ -23749,21 +23735,35 @@ function cellName(i){
 }
 function markLot(i,valid){
   var p=lotPos(i),y=terrainHeight(p.x,p.z);
-  if(!ui.frame){
-    var matEdge=new THREE.MeshBasicMaterial({color:0xffe6ae,depthTest:false,depthWrite:false,transparent:true,opacity:.94});
-    var f=ui.frame=new THREE.Group(),r=LOT*.465;
-    [-1,1].forEach(function(d){
-      [-1,1].forEach(function(e){
-        box(f,.32,.022,.04,matEdge,d*(r-.14),0,e*r);
-        box(f,.04,.022,.32,matEdge,d*r,0,e*(r-.14));
-      });
-    });
-    var arrow=cone(f,.125,.213,matEdge,0,0,r-.066,3);arrow.rotation.x=Math.PI/2;
-    f.traverse(function(m){m.renderOrder=900;m.castShadow=false;m.receiveShadow=false});
+  if(!ui.footprint){
+    /* impronta morbida: alone ocra sfumato, nessun bordo/anello */
+    var c=document.createElement("canvas");c.width=c.height=128;
+    var g=c.getContext("2d");
+    var grad=g.createRadialGradient(64,64,4,64,64,62);
+    grad.addColorStop(0,"rgba(255,255,255,.92)");
+    grad.addColorStop(0.45,"rgba(255,255,255,.58)");
+    grad.addColorStop(0.78,"rgba(255,255,255,.20)");
+    grad.addColorStop(1,"rgba(255,255,255,0)");
+    g.fillStyle=grad;g.fillRect(0,0,128,128);
+    var geo=new THREE.PlaneGeometry(LOT*1.22,LOT*1.22,10,10);
+    geo.rotateX(-Math.PI/2);
+    var fp=ui.footprint=new THREE.Mesh(geo,new THREE.MeshBasicMaterial({
+      map:new THREE.CanvasTexture(c),color:0xe8a83c,transparent:true,opacity:0.85,
+      depthWrite:false,polygonOffset:true,polygonOffsetFactor:-2}));
+    fp.renderOrder=20;fp.castShadow=false;fp.receiveShadow=false;fp.frustumCulled=false;
   }
-  var f=ui.frame;f.children[0].material.color.setHex(valid?0x95ffc2:0xff6047);
-  f.children[f.children.length-1].visible=valid&&!!BUILDERS[ui.selected];
-  f.position.set(p.x,y+0.06,p.z);faceLot(f,ui.turn);scene.add(f);
+  var fp=ui.footprint;
+  ui.footprintValid=!!valid;
+  fp.material.color.setHex(valid?0xe8a83c:0xd84a32);
+  /* l'impronta si adagia sul terreno del lotto, anche in pendenza */
+  var pos=fp.geometry.attributes.position;
+  for(var v=0;v<pos.count;v++){
+    pos.setY(v,terrainHeight(p.x+pos.getX(v),p.z+pos.getZ(v))-y+0.04);
+  }
+  pos.needsUpdate=true;
+  fp.position.set(p.x,y,p.z);
+  fp.visible=true;
+  scene.add(fp);
   if(ghostGroup){ghostGroup.position.set(p.x,y+0.02,p.z);faceLot(ghostGroup,ui.turn)}
   updatePlaceBar();
 }
@@ -23824,7 +23824,7 @@ function placementText(){
   $("placeFirstBtn").textContent=c.kind==="evento"?"Sì, festeggiamo":pending?"Sì, conferma ✓":"Primo lotto libero";
   var clearN=valid&&i!=null&&!move&&c.kind==="progetto"
     ?clearingTreesFor(i,id).length+clearingBushesFor(i,id).length:0;
-  var info=i==null?(c.evolves&&!move?"Tocca "+CARDS[c.evolves].name+" per farla evolvere":"Tocca una tessera di terra con l’anello ocra"):
+  var info=i==null?(c.evolves&&!move?"Tocca "+CARDS[c.evolves].name+" per farla evolvere":"Tocca una tessera di terra libera"):
     cellName(i)+" · "+(valid?(pending?"Conferma o cambia lotto":"Disponibile"):
       projectOnLot(i)?"Cantiere attivo":c.evolves&&!move?"Serve "+CARDS[c.evolves].name:
       !isBuildableLot(i)?"Mai su mare e fiume":"Occupato")
@@ -23883,9 +23883,9 @@ function onLotTapped(i){
     if(!isValidTarget(ui.selected,i)){
       toast(ui.source==null&&CARDS[ui.selected].evolves
         ?CARDS[ui.selected].name+" evolve "+CARDS[CARDS[ui.selected].evolves].name+": tocca il suo lotto."
-        :placed[i]&&i!==ui.source?"Lì c’è già "+(CARDS[placed[i].type]?CARDS[placed[i].type].name:placed[i].type)+". Scegli un lotto libero, con l’anello ocra."
-        :!isBuildableLot(i)?"Mai su mare e fiume: si costruisce su ogni tessera di terra, con l’anello ocra."
-        :"Lì c’è già un cantiere ordinato. Scegli un lotto libero, con l’anello ocra.");
+        :placed[i]&&i!==ui.source?"Lì c’è già "+(CARDS[placed[i].type]?CARDS[placed[i].type].name:placed[i].type)+". Scegli un lotto libero."
+        :!isBuildableLot(i)?"Mai su mare e fiume: si costruisce su ogni tessera di terra libera."
+        :"Lì c’è già un cantiere ordinato. Scegli un lotto libero.");
       SFX.deny();return;
     }
     if(ui.source==null&&CARDS[ui.selected].evolves&&!ui.turned)ui.turn=turns(placed[i].turn);
