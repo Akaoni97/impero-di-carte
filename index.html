@@ -18350,6 +18350,11 @@ function decideIdle(h){
   /* bisogni con soglie personali: il goloso mangia prima, il pigro
      riposa prima, il mattiniero crolla presto, il nottambulo veglia */
   var sleepAt=hasTrait(h,"mattiniero")?96:hasTrait(h,"nottambulo")?68:92;
+  if(isNight()&&guardiaDi(h)){
+    if(h.needs.sete<30)return satisfyNeed(h,"sete");
+    if(h.needs.fame<30)return satisfyNeed(h,"fame");
+    return faiGuardia(h);
+  }
   if(isNight()&&h.needs.sonno<sleepAt)return satisfyNeed(h,"sonno");
   if(h.needs.sete<52)return satisfyNeed(h,"sete");
   if(h.needs.fame<(hasTrait(h,"goloso")?68:55))return satisfyNeed(h,"fame");
@@ -18546,6 +18551,8 @@ function onArrive(h){
     var untilDawn=isNight()?clamp(((0.3-state.time.t+1)%1)*240,10,42):11;
     startWork(h,"sleep",n.inTent?untilDawn:untilDawn*0.82,null,
       h.def.name+" "+(n.inTent?"dorme al riparo":"dorme vicino al fuoco"));
+  }else if(n.action==="guardia"){
+    faiGuardia(h);
   }else if(n.action==="warm"||n.action==="sit"){
     h.faceX=n.fx;h.faceZ=n.fz;
     if(n.bench){h.g.position.x=h.tx;h.g.position.z=h.tz}
@@ -24124,7 +24131,7 @@ var ORDER_RULES={
     return !!d&&!d.chosen&&ok.indexOf(o.card)>=0;
   },
   viandante:function(o){return o.ospite?typeof o.accetta==="boolean"&&canInvite()&&nextGuest().id===o.ospite:!state.wanderer.accepted},
-  tempo:function(o){return [0,1,2].indexOf(o.speed)>=0},
+  tempo:function(o){return [0,1,2,4].indexOf(o.speed)>=0},
   slotGira:function(){return !slotState.spinning&&state.pendingSpins>0},
   slotScegli:function(o){return slotState.picksLeft>0&&!!CARDS[o.card]}
 };
@@ -25031,7 +25038,7 @@ function craftProjectOrders(){
 }
 function craftTick(dt){
   craftTickT+=dt;if(craftTickT<3)return;craftTickT=0;
-  if(state&&state.started){scopTick();maybeBivioBronzo();maybeBivioFerro();maybeBivioCitta();maybeBivioImpero();maybeEpilogo()}
+  if(state&&state.started){guardiaAggiorna();scopTick();maybeBivioBronzo();maybeBivioFerro();maybeBivioCitta();maybeBivioImpero();maybeEpilogo()}
   if(!state||!state.craft||!countType("banco"))return;
   craftProjectOrders();
   var m=state.craft.minimi||{};
@@ -26111,6 +26118,57 @@ ORDER_EXEC.scoperta=function(o){
   impEvento("impero:scoperta",{id:o.id,carta:SCOPERTE[o.id].carta,chi:f&&f.chi,viandante:!!(f&&f.viandante)});
 };
 /* ================= fine SCOPERTE S5 (Claude) ================= */
+/* ================= NOTTE · la guardia al fuoco (22/12/2026) =================
+   Di notte, se c'è il fuoco e almeno due adulti, uno resta sveglio a fare la guardia.
+   La notte è divisa in due turni (dal tramonto a mezzanotte, da mezzanotte all'alba):
+   al cambio la guardia sveglia il compagno più riposato e va a dormire lei. */
+function guardiaAdulti(){return HUMANS.filter(function(h){return h.profile&&h.profile.age>=12})}
+function guardiaTurno(){
+  if(!isNight())return null;
+  var t=state.time.t,notte=t>=0.82?state.time.day:state.time.day-1;
+  return {notte:notte,turno:(t>=0.82||t<0.02)?1:2};
+}
+function guardiaScegli(escludi){
+  var ad=guardiaAdulti().filter(function(h){return h.id!==escludi});
+  if(!ad.length)return null;
+  ad.sort(function(a,b){
+    var na=hasTrait(a,"nottambulo")?25:0,nb=hasTrait(b,"nottambulo")?25:0;
+    return (b.needs.sonno+nb)-(a.needs.sonno+na);
+  });
+  return ad[0];
+}
+function guardiaAggiorna(){
+  if(!state||!state.started)return;
+  var tu=guardiaTurno(),g=state.guardia||null;
+  if(!tu||!firePos()||guardiaAdulti().length<2){if(g&&g.chi)state.guardia=null;return}
+  if(g&&g.notte===tu.notte&&g.turno===tu.turno&&humanById(g.chi))return;
+  var prima=g&&g.notte===tu.notte?humanById(g.chi):null;
+  var nuova=guardiaScegli(prima?prima.id:null);
+  if(!nuova)return;
+  state.guardia={notte:tu.notte,turno:tu.turno,chi:nuova.id};
+  if(nuova.mode==="work"&&nuova.workKind==="sleep")nuova.timer=Math.min(nuova.timer,0.2);
+  if(prima&&prima!==nuova){
+    say(prima,pick(["Tocca a te, "+nuova.def.name+". Io vado a dormire.","Cambio turno: il fuoco è tuo, "+nuova.def.name+"."]),4);
+    setTimeout(function(){say(nuova,pick(["Vai pure, veglio io.","Ci penso io fino all'alba."]),3.5)},1200);
+    prima.timer=Math.min(prima.timer||0,0.2);
+  }else{
+    say(nuova,pick(["Faccio io il primo turno di guardia.","Stanotte veglio io sul fuoco."]),4);
+    if(!state.guardiaVista){state.guardiaVista=true;diaryAdd("Prima notte con la guardia: "+nuova.def.name+" veglia sul fuoco mentre gli altri dormono, poi si danno il cambio.")}
+  }
+}
+function guardiaDi(h){guardiaAggiorna();return !!(state.guardia&&state.guardia.chi===h.id)}
+function faiGuardia(h){
+  var f=firePos();if(!f)return false;
+  var a=(HUMANS.indexOf(h)*1.7)%(Math.PI*2),x=f.x+Math.cos(a)*1.15,z=f.z+Math.sin(a)*1.15;
+  var dx=x-f.x,dz=z-f.z,dist=Math.hypot(h.g.position.x-x,h.g.position.z-z);
+  if(dist>0.6)return goTo(h,x,z,{action:"guardia",fx:x+dx*3,fz:z+dz*3},h.def.name+" va a fare la guardia al fuoco");
+  h.faceX=x+dx*3;h.faceZ=z+dz*3;
+  startWork(h,"sit",rand(5,8),null,h.def.name+" fa la guardia al fuoco (turno "+state.guardia.turno+" di 2)");
+  if(Math.random()<0.12)say(h,pick(["Tutto tranquillo.","Si sentono i grilli.","Il fuoco tiene lontano il buio.","Che stelle, stanotte."]),3);
+  return true;
+}
+/* ================= fine NOTTE · la guardia ================= */
+
 
 
 
@@ -26534,7 +26592,7 @@ function init(){
   });
   $("speedBtn").addEventListener("click",function(){
     ensureAudio();
-    var ns=state.time.speed===1?2:(state.time.speed===2?0:1);
+    var ns=state.time.speed===1?2:state.time.speed===2?4:state.time.speed===4?0:1;
     applyOrder({t:"tempo",speed:ns,prevSpeed:ns>0?ns:state.time.prevSpeed});
     SFX.card();
     toast(state.time.speed===0?"Tempo in pausa. La valle trattiene il fiato.":
